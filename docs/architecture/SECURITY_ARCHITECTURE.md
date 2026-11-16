@@ -1,4 +1,4 @@
-# Security Architecture (Phase 2)
+# Security Architecture (Phases 2–4)
 
 Scope: tenant isolation, authentication, authorization, secrets and audit for the technical foundation.
 Everything claimed as *tested* is covered by the automated suite described in [TESTING.md](../development/TESTING.md). Limitations are stated honestly in §9.
@@ -63,6 +63,9 @@ Suspended profiles, memberships or organizations lose access immediately (checke
 ### 4b. Phase 3 policy additions
 Reference data (categories, services, variants, designations, products, groups) is readable through **any** grant carrying the read permission (so a branch-scoped staff member can read the organization catalogue) and writable only by **organization-wide** managers; non-managers only ever see **active** rows (drafts stay private). Branch overrides and branch-level mapping lines use `has_permission(org, branch, …)` so a branch-scoped grant reaches only its own branch. Staff rows follow branch assignments through `can_access_staff`. New SECURITY DEFINER helpers: `has_permission_anywhere`, `can_access_staff`, `branch_belongs_to_org` (all `search_path=''`). Tests: `test_phase3_rls.py`.
 
+### 4c. Phase 4 policy additions
+Bookings are visible to `appointment.read` holders of that branch, to the **assigned staff member** and to the **customer who owns** the booking (helpers `is_own_staff` / `is_own_customer`). Internal notes and history sit in separate tables readable only with `appointment.read`, so a customer-facing query cannot return them. Customers may insert only a `PENDING`, `source='customer'`, unassigned booking for their own customer record. Schedules, attendance, leave and notifications follow branch scope plus ownership; a person can never write or approve their own leave decision (policy **and** CHECK), forge attendance location/status, or create a notification as someone else. Two narrow definer functions (`staff_busy_intervals`, `approved_leave_spans`) give booking staff only time ranges and dates for availability. Triggers make final appointment states immutable, force branch assignment, restrict self attendance updates to the punch-out, and block reverting leave decisions. Tests: `test_phase4_rls.py` (restricted role), `test_phase4_migration.py`.
+
 ## 5. Tenant & branch isolation guarantees (and evidence)
 
 | Guarantee | Mechanism | Test |
@@ -111,3 +114,5 @@ Captured today: first-time profile creation, branch creation (API), organization
 | 8 | Membership management API and UI do not exist yet (CLI only) | proposed with Phase 3 staff management (needs approval) |
 | 9 | Role/permission definitions are global (not per-organization editable) | Per-organization custom bundles can be added without breaking the model |
 | 10 | Frontend bundle ~0.8 MB (no code splitting yet) | Performance work later |
+| 11 | **Attendance presence is not verified** (no location, no device binding); a punch proves only that the login pressed a button | Location enforcement is a postponed, separately approved enhancement; see `development/ATTENDANCE_SETUP.md` |
+| 12 | Double-booking protection is an application advisory lock, not a database constraint; staff `appointment.progress` is own-row only through RLS row selection (column grants are per table) | See `architecture/PHASE4_DESIGN.md` §7 |

@@ -54,6 +54,8 @@ Parity between SQL `has_permission` and the Python implementation is tested over
 
 Phase 3 adds `catalogue.read/manage`, `staff.read/manage`, `product.read/manage` and `mapping.read/manage` (bundles and rationale: [PHASE3_DESIGN.md](PHASE3_DESIGN.md) §4); owners get all, branch managers/accountants/staff are read-only, customers read the catalogue only. The list below is the Phase 2 *foundation* set. Module permissions (e.g. `billing.refund`, `inventory.adjust`, `payroll.approve`) are added with their modules.
 
+Phase 4 adds 18 permissions (`appointment.read/create/update/confirm/cancel/assign/progress/request`, `schedule.read/manage`, `attendance.read/punch/correct`, `leave.read/request/approve/manage`, `notification.read`) and a **Receptionist** role (branch or organization scope: bookings, walk-ins, confirmation, availability, schedule.read). Branch managers get the booking, schedule, attendance and leave-approval bundles for their branches; staff get `appointment.progress`, `attendance.punch`, `leave.request` and read access to their **own** schedule, attendance, leave and appointments through ownership rules; customers get `appointment.request` for their **own** bookings. Full matrix: [PHASE4_DESIGN.md](PHASE4_DESIGN.md) §3.
+
 ### 2.4 Backend enforcement
 - `Depends(require_org_permission(Perm.BRANCH_MANAGE))` — organization-level permission (403 if missing).
 - `Depends(require_any_org_permission(Perm.BRANCH_READ))` — through any grant; list queries are then narrowed by RLS.

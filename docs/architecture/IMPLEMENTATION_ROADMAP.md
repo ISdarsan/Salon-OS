@@ -16,7 +16,7 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 1 | Discovery, requirements and decisions | — | ✅ complete (documents approved; open items tracked by phase in `OPEN_QUESTIONS.md`) |
 | 2 | Technical foundation | M01 | ✅ implemented locally; **integration acceptance pending** (hosted Supabase, GitHub CI — see `development/INTEGRATION_ACCEPTANCE.md`) |
 | 3 | Catalogue, staff and service–product mapping | parts of M02/M03/M06 | ✅ implemented and tested locally (migration 0002); real data waits for the P3 business answers; hosted migration waits for credential rotation |
-| 4 | Scheduling, staff portal, attendance and leave | M04, M03 | ⏳ |
+| 4 | Scheduling, staff portal, attendance and leave | M04, M03 | ✅ implemented and tested locally (migration 0003), awaiting approval; hosted migration waits for credential rotation; real shifts, durations and policies wait for the P4 answers |
 | 5 | Customer portal | M02 | ⏳ |
 | 6 | Billing and payments | M05 | ⏳ |
 | 7 | Consumable and retail inventory | M06 | ⏳ |
@@ -27,7 +27,7 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 12 | AI agents and orchestration | M11 | ⏳ |
 | 13 | Churn prediction and production readiness | M12 | ⏳ |
 
-Phase 3 is **Catalogue, staff and service–product mapping**. Nothing from Phases 4–13 was pulled into Phase 3. Next: **Phase 4 — Scheduling, staff portal, attendance and leave**.
+Phases 3 and 4 are implemented locally. Nothing from Phases 5–13 was pulled into Phase 4 (no billing, payments, payroll, inventory consumption, CV, AI agents, churn or location enforcement). Next, after approval: **Phase 5 — Customer portal**.
 
 ## 1. Client module order vs. proposed order
 
@@ -67,9 +67,10 @@ Decisions and prerequisites that were gathered *within* this phase (formerly lab
 - Product master (consumable + retail), units/conversions, **service–product mapping with branch overrides** (from `PDT MAPPING`, `ADOOR`, `ATTINGAL`, `VARKALA`).
 - **Exit:** owner reviews/approves the imported catalogue and mapping line by line.
 
-### Phase 4 — Scheduling & appointments (M04) + Staff portal (M03) + attendance/leave (part of M03)
+### Phase 4 — Scheduling & appointments (M04) + Staff portal (M03) + attendance/leave (part of M03) ✅ implemented locally — see `PHASE4_DESIGN.md`
 - Availability engine, booking lifecycle, walk-ins, approval workflow, rosters, attendance, leave requests/approval, staff "my day" view; notifications (first channel).
-- **Exit:** a full day at a branch can be run on the system in a pilot.
+- **Delivered:** appointment lifecycle with confirm/reject, calendar (day/week/month), availability engine (unknown values reported, never invented), walk-ins, staff schedules/breaks/overrides, attendance with audited corrections (location **not** collected), leave with approval, in-app notifications, a receptionist role, staff my-day/punch/leave pages and a customer request page. **Not delivered by design:** GPS/geofence enforcement, external reminders, resources (chairs/rooms), billing.
+- **Exit:** a full day at a branch can be run on the system in a pilot (needs the owner's schedules, durations, time zone and policies — the P4 list).
 
 ### Phase 5 — Customer portal (M02)
 - Registration/login, browse services/staff, book/reschedule/cancel, history; consent capture; customer data rights.

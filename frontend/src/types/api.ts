@@ -44,6 +44,8 @@ export interface Branch {
   state: string | null
   country: string | null
   status: string
+  /** IANA zone (for example "Asia/Kolkata"); null until the owner sets it. */
+  timezone?: string | null
   created_at: string
   updated_at: string
 }
@@ -219,4 +221,214 @@ export interface EffectiveMapping {
   variant_id: string | null
   on: string
   components: ResolvedComponent[]
+}
+
+// --------------------------------------------------------------------------- Phase 4: scheduling and workforce
+export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW'
+export type ServiceState = 'awaiting_confirmation' | 'scheduled' | 'waiting' | 'in_service' | 'done' | 'closed'
+
+export interface PersonBrief {
+  id: string
+  name: string
+}
+
+export interface AppointmentLine {
+  service_id: string
+  variant_id: string | null
+  name: string
+  variant_label: string | null
+  duration_minutes: number | null
+}
+
+export interface Appointment {
+  id: string
+  branch_id: string
+  status: AppointmentStatus
+  source: 'internal' | 'customer' | 'walk_in'
+  starts_at: string
+  ends_at: string | null
+  needs_manual_scheduling: boolean
+  arrival_at: string | null
+  started_at: string | null
+  completed_at: string | null
+  customer: { id: string; full_name: string; phone: string | null } | null
+  staff: PersonBrief | null
+  requested_staff: PersonBrief | null
+  services: AppointmentLine[]
+  customer_note: string | null
+  cancelled_reason: string | null
+  service_state: ServiceState
+  timezone: string | null
+  created_at: string
+}
+
+export interface AppointmentCreateBody {
+  branch_id: string
+  customer_id: string
+  services: { service_id: string; variant_id?: string | null }[]
+  starts_at: string
+  ends_at?: string | null
+  staff_id?: string | null
+  requested_staff_id?: string | null
+  customer_note?: string | null
+  internal_note?: string | null
+  confirm?: boolean
+  override_schedule?: boolean
+}
+
+export interface AppointmentHistory {
+  id: string
+  event_type: string
+  from_status: string | null
+  to_status: string | null
+  from_starts_at: string | null
+  to_starts_at: string | null
+  reason: string | null
+  changed_by: string | null
+  created_at: string
+}
+
+export interface InternalNote {
+  id: string
+  body: string
+  created_by: string | null
+  created_at: string
+}
+
+export interface Customer {
+  id: string
+  full_name: string
+  phone: string | null
+  email: string | null
+  notes: string | null
+  status: string
+}
+
+export interface Stylist {
+  id: string
+  name: string
+  designation: string | null
+}
+
+export interface CandidateAvailability {
+  staff_id: string
+  name: string
+  status: 'available' | 'unavailable' | 'unverified'
+  reasons: string[]
+  requires_manual_scheduling: boolean
+  skill_match: boolean | null
+}
+
+export interface Availability {
+  branch_id: string
+  starts_at: string
+  ends_at: string | null
+  duration_minutes: number | null
+  duration_known: boolean
+  timezone: string | null
+  candidates: CandidateAvailability[]
+}
+
+export interface ScheduleRow {
+  id: string
+  staff_id: string
+  branch_id: string
+  weekday: number
+  start_time: string
+  end_time: string
+  effective_from: string
+  effective_to: string | null
+  status: string
+  breaks: { start_time: string; end_time: string }[]
+}
+
+export interface ScheduleOverride {
+  id: string
+  staff_id: string
+  branch_id: string
+  on_date: string
+  kind: 'day_off' | 'custom_hours'
+  start_time: string | null
+  end_time: string | null
+  reason: string | null
+  status: string
+}
+
+export interface StaffSchedule {
+  staff_id: string
+  name: string
+  schedule_configured: boolean
+  rows: ScheduleRow[]
+  overrides: ScheduleOverride[]
+}
+
+export interface ScheduleWriteBody {
+  branch_id: string
+  effective_from: string
+  days: { weekday: number; start_time: string; end_time: string; breaks: { start_time: string; end_time: string }[] }[]
+}
+
+export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'HALF_DAY' | 'ON_LEAVE' | 'PENDING_REVIEW'
+
+export interface Attendance {
+  id: string
+  staff_id: string
+  staff_name: string | null
+  branch_id: string
+  attendance_date: string
+  punched_in_at: string | null
+  punched_out_at: string | null
+  status: AttendanceStatus
+  source: string
+  location_status: string
+  notes: string | null
+  timezone: string | null
+  presence_verified: boolean
+}
+
+export interface LeaveType {
+  id: string
+  name: string
+  requires_attachment: boolean
+  status: string
+}
+
+export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+
+export interface LeaveRequest {
+  id: string
+  staff_id: string
+  staff_name: string | null
+  leave_type_id: string
+  leave_type_name: string | null
+  start_date: string
+  end_date: string
+  reason: string | null
+  attachment_reference: string | null
+  status: LeaveStatus
+  decided_by: string | null
+  decided_at: string | null
+  manager_comment: string | null
+  created_at: string
+}
+
+export interface AppNotification {
+  id: string
+  kind: string
+  title: string
+  body: string | null
+  resource_type: string | null
+  resource_id: string | null
+  read_at: string | null
+  created_at: string
+}
+
+export interface NotificationPage extends Page<AppNotification> {
+  unread: number
+}
+
+export interface MyStaff {
+  id: string
+  name: string
+  branch_ids: string[]
 }

@@ -1,6 +1,6 @@
 # Database Schema (Phases 2–3)
 
-Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 7 below). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
+Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 6b); Phase 4 tables by `0003_scheduling_workforce` (section 6c). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
 This is the technical foundation only: tenancy, identity, access control and audit. No business tables (customers, appointments, billing, inventory, …) exist yet.
 
 ## 1. Conventions
@@ -154,6 +154,25 @@ Only reference data: the 7 permissions, 5 roles and their 18 role-permission lin
 | `service_product_mappings` | Consumption lines | target = product **xor** group; mode fixed/range/actual/excluded with null-safe CHECKs; `source_text` verbatim; draft → active needs `approved_at`/`approved_by` |
 
 Every table: `organization_id`, composite tenant foreign keys, RLS enabled **and** forced, column-level UPDATE grants, no DELETE, `updated_at` trigger. New permission keys: `catalogue.*`, `staff.*`, `product.*`, `mapping.*` (read/manage). Design and decisions: [PHASE3_DESIGN.md](PHASE3_DESIGN.md).
+
+## 6c. Phase 4 tables (migration `0003_scheduling_workforce`)
+
+| Table | Purpose | Notable rules |
+|---|---|---|
+| `customers` | People who book or walk in | no login needed; optional `user_profile_id` (unique per organization) |
+| `appointments` | Bookings | status PENDING/CONFIRMED/IN_PROGRESS/COMPLETED/CANCELLED/NO_SHOW (final states guarded by trigger); `ends_at` nullable (unknown duration); `requested_staff_id` = preference, `staff_id` = assignment; a stylist must be actively assigned to the branch (trigger) |
+| `appointment_services` | Services on a booking | duration/buffer snapshot (NULL = unconfirmed); `is_active` instead of delete |
+| `appointment_status_history` | Append-only trail | no UPDATE/DELETE privilege |
+| `appointment_internal_notes` | Staff-only notes | separate table (customers can never read it); append-only |
+| `staff_schedules` / `staff_schedule_breaks` | Weekly working hours per person per branch | ISO weekday 1–7; local times in the branch time zone; unique active (person, branch, weekday, effective_from) |
+| `staff_schedule_overrides` | One-off day off / custom hours | one active per person, branch, date |
+| `attendance_records` | Punch sessions | one open session per person (partial unique index); location columns reserved and always `not_collected`; self punch-out is the only self-update (trigger) |
+| `attendance_corrections` | Audit of corrections | reason >= 3 chars, `before_state`/`after_state` JSONB; append-only |
+| `leave_types` | Owner-defined types | nothing seeded; no entitlements |
+| `leave_requests` | Requests and decisions | `decided_by <> requested_by`; REJECTED/CANCELLED final |
+| `notifications` | In-app messages | `channel IN ('in_app')`; unique per recipient/appointment for reminders |
+
+`branches` gains four nullable columns: `timezone`, `latitude`, `longitude`, `geofence_radius_m` (the last three are reserved for the postponed location enhancement and are not read anywhere). 18 permissions (`appointment.*`, `schedule.*`, `attendance.*`, `leave.*`, `notification.read`) and the `receptionist` role are inserted as reference data. Helper functions: `is_own_staff`, `is_own_customer`, `staff_serves_customer`, `appointment_perm`, `staff_assigned_to_branch`, `bookable_staff`, `staff_public_names`, `profiles_with_permission`, `profiles_for_staff_permission`, `can_check_availability`, `staff_busy_intervals`, `approved_leave_spans`. Details: [PHASE4_DESIGN.md](PHASE4_DESIGN.md).
 
 ## 6. Not in this schema (deliberately)
 

@@ -3,9 +3,11 @@
  * Other languages are partial: anything missing falls back to English.
  */
 import { phase3 } from './en.phase3'
+import { phase4 } from './en.phase4'
 
 export const en = {
   ...phase3,
+  ...phase4,
   app: {
     name: 'SalonOS',
     tagline: 'Multi-branch salon management',
@@ -32,9 +34,21 @@ export const en = {
     team: 'Team',
     products: 'Products',
     mapping: 'Product usage',
+    schedule: 'Calendar',
+    bookings: 'Booking requests',
+    walkIns: 'Walk-ins',
+    staffSchedules: 'Staff schedules',
+    attendance: 'Attendance',
+    leaveApprovals: 'Leave requests',
+    myDay: 'My day',
+    myAttendance: 'Punch in / out',
+    myLeave: 'My leave',
+    book: 'Book an appointment',
+    notifications: 'Notifications',
     portal: {
       owner: 'Owner',
       branch_manager: 'Branch admin',
+      receptionist: 'Reception',
       accountant: 'Accountant',
       staff: 'Staff',
       customer: 'Customer',
@@ -43,6 +57,7 @@ export const en = {
   roles: {
     owner: 'Owner',
     branch_manager: 'Branch admin / Manager',
+    receptionist: 'Receptionist',
     accountant: 'Accountant',
     staff: 'Staff',
     customer: 'Customer',
@@ -141,6 +156,8 @@ export const en = {
     notFound: 'We could not find what you were looking for.',
     validation: 'Some of the information is not valid.',
     conflict: 'That conflicts with existing information.',
+    appointmentConflict: 'That stylist already has an appointment at that time.',
+    stylistUnavailable: 'That stylist is not available at that time.',
     server: 'The server had a problem. Please try again shortly.',
     details: 'Details: {{message}}',
   },

@@ -13,10 +13,14 @@ Importing data prepared as CSV (always creates DRAFTS for the owner to review; d
     python -m app.cli import-catalogue  --org my-salon-group --file catalogue.csv --commit
     python -m app.cli import-mappings   --org my-salon-group --file mappings.csv
 Formats: docs/development/DATA_IMPORT.md
+
+In-app reminders for upcoming confirmed appointments (no default lead time exists: you must choose one):
+    python -m app.cli notify-upcoming --org my-salon-group --within-hours 24
 """
 
 import argparse
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import select
@@ -24,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_database
 from app.models import Branch, Membership, Organization, Role, UserProfile
-from app.services import import_service
+from app.services import import_service, notification_service
 from app.services.audit_service import record_audit_event
 
 
@@ -142,6 +146,19 @@ def _run_import(kind: str, org_slug: str, path: Path, commit: bool) -> int:
     return 0
 
 
+def _notify_upcoming(org_slug: str, within_hours: int) -> int:
+    database = get_database()
+    with database.admin_connection() as connection, Session(connection) as session, session.begin():
+        organization = session.scalars(
+            select(Organization).where(Organization.slug == org_slug)
+        ).one()
+        created = notification_service.send_upcoming_reminders(
+            session, organization.id, within_hours=within_hours, now=datetime.now(UTC)
+        )
+    print(f"Created {created} in-app reminder(s). Nothing was sent outside the system.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -171,7 +188,18 @@ def main(argv: list[str] | None = None) -> int:
         imp.add_argument("--file", required=True, type=Path)
         imp.add_argument("--commit", action="store_true", help="save as drafts (default: dry run)")
 
+    remind = commands.add_parser("notify-upcoming")
+    remind.add_argument("--org", required=True, help="organization slug")
+    remind.add_argument(
+        "--within-hours",
+        required=True,
+        type=int,
+        help="remind for appointments starting within N hours",
+    )
+
     args = parser.parse_args(argv)
+    if args.command == "notify-upcoming":
+        return _notify_upcoming(args.org, args.within_hours)
     if args.command.startswith("import-"):
         return _run_import(args.command.removeprefix("import-"), args.org, args.file, args.commit)
     database = get_database()

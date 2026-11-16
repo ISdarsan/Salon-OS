@@ -22,11 +22,17 @@ class AppError(Exception):
     message = "An unexpected error occurred."
 
     def __init__(
-        self, message: str | None = None, *, headers: dict[str, str] | None = None
+        self,
+        message: str | None = None,
+        *,
+        headers: dict[str, str] | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message or self.message)
         self.message = message or self.message
         self.headers = headers
+        # Safe, structured context for the client (e.g. why a stylist is unavailable). Never internals.
+        self.extra = extra
 
 
 class NotAuthenticatedError(AppError):
@@ -89,7 +95,9 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
         return JSONResponse(
-            _body(exc.code, exc.message, request), status_code=exc.status_code, headers=exc.headers
+            _body(exc.code, exc.message, request, exc.extra),
+            status_code=exc.status_code,
+            headers=exc.headers,
         )
 
     @app.exception_handler(RequestValidationError)

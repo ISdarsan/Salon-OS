@@ -22,9 +22,27 @@ export const Perm = {
   PRODUCT_MANAGE: 'product.manage',
   MAPPING_READ: 'mapping.read',
   MAPPING_MANAGE: 'mapping.manage',
+  APPOINTMENT_READ: 'appointment.read',
+  APPOINTMENT_CREATE: 'appointment.create',
+  APPOINTMENT_UPDATE: 'appointment.update',
+  APPOINTMENT_CONFIRM: 'appointment.confirm',
+  APPOINTMENT_CANCEL: 'appointment.cancel',
+  APPOINTMENT_ASSIGN: 'appointment.assign',
+  APPOINTMENT_PROGRESS: 'appointment.progress',
+  APPOINTMENT_REQUEST: 'appointment.request',
+  SCHEDULE_READ: 'schedule.read',
+  SCHEDULE_MANAGE: 'schedule.manage',
+  ATTENDANCE_READ: 'attendance.read',
+  ATTENDANCE_PUNCH: 'attendance.punch',
+  ATTENDANCE_CORRECT: 'attendance.correct',
+  LEAVE_READ: 'leave.read',
+  LEAVE_REQUEST: 'leave.request',
+  LEAVE_APPROVE: 'leave.approve',
+  LEAVE_MANAGE: 'leave.manage',
+  NOTIFICATION_READ: 'notification.read',
 } as const
 
-export const ROLE_KEYS = ['owner', 'branch_manager', 'accountant', 'staff', 'customer'] as const
+export const ROLE_KEYS = ['owner', 'branch_manager', 'receptionist', 'accountant', 'staff', 'customer'] as const
 export type RoleKey = (typeof ROLE_KEYS)[number]
 
 export function isRoleKey(value: string): value is RoleKey {
@@ -35,6 +53,7 @@ export function isRoleKey(value: string): value is RoleKey {
 export const PORTAL_PATHS: Record<RoleKey, string> = {
   owner: '/owner',
   branch_manager: '/branch',
+  receptionist: '/reception',
   accountant: '/accountant',
   staff: '/staff',
   customer: '/customer',

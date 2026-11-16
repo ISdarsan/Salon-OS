@@ -27,18 +27,24 @@ Technical foundation proceeds on team decisions T-01 – T-18. Non-blocking, tra
 | P3-08 | Staff **designations** and whether price depends on stylist level (menu has a "Senior Stylist" tier) | Catalogue/staff model | Q-STF-1, Q-APT-3 |
 
 ## Phase 4 — Scheduling, staff portal, attendance & leave
-| ID | Decision needed | Old ID |
-|---|---|---|
-| P4-01 ◆ | **Language:** English only, or Malayalam too (staff UI? customer UI?) | Q-GEN-3 |
-| P4-02 | Booking approval rule: which bookings auto-confirm vs need staff/manager approval (the *existence* of an approval step is established) | Q-APT-1 |
-| P4-03 | Cancellation / no-show policy; deposits | Q-APT-2 |
-| P4-04 | Physical resource limits (chairs, basins, rooms) that cap parallel bookings | Q-APT-4 |
-| P4-05 | Who decides hair length (booking vs at chair) and how price changes if it differs | Q-SVC-3 |
-| P4-06 | Walk-ins: do they need an account? | Q-CUS-4 |
-| P4-07 | Attendance capture method (register/app/biometric; GPS/selfie acceptable?) | Q-ATT-1 |
-| P4-08 | Shifts, weekly off, leave types/allowances, holiday calendar, late/overtime rules | Q-ATT-2 |
-| P4-09 | Reminder channel (SMS/WhatsApp/email) and monthly budget | Q-APT-5 |
-| P4-10 | Devices and connectivity at branches (front-desk PC/tablet, staff phones) | Q-UX-2 |
+Implemented locally with **no business value assumed**; the answers below only configure or tighten behaviour.
+
+| ID | Decision needed | Status | Old ID |
+|---|---|---|---|
+| P4-01 ◆ | **Language:** English only, or Malayalam too (staff UI? customer UI?) | Open — Phase 4 strings are English (fallback) | Q-GEN-3 |
+| P4-02 | Which bookings (if any) may be confirmed automatically | **Partly decided:** a receptionist or authorized manager confirms (C-01); customer requests are never auto-confirmed. Open: whether any staff-created or trusted-customer bookings should skip confirmation | Q-APT-1 |
+| P4-03 | Cancellation / no-show policy; deposits; cancellation deadline | Open — no deadline or fee is enforced | Q-APT-2 |
+| P4-04 | Physical resource limits (chairs, basins, rooms) that cap parallel bookings | Open — only per-stylist overlap is enforced; `salon_resources` not created | Q-APT-4 |
+| P4-05 | Who decides hair length (booking vs at chair) and how price changes if it differs | Open (billing, Phase 6) | Q-SVC-3 |
+| P4-06 | Walk-ins: do they need an account? | Handled by design: **no** (T-29); owner to confirm | Q-CUS-4 |
+| P4-07 | Attendance capture detail | **Partly decided:** location-based punching at the branch is intended (C-05), enforcement postponed (C-06). Open: geofence radius, GPS accuracy limit, selfie/biometric, how exceptions are handled | Q-ATT-1 |
+| P4-08 | Shifts, weekly off, leave types/allowances, holiday calendar, **late-arrival grace**, half-day rule, overtime | **Partly decided:** schedules are configurable (C-03), leave needs approval (C-07). Open: the actual shifts/hours, leave types and allowances, holidays, late/half-day/overtime rules (none applied) | Q-ATT-2 |
+| P4-09 | Reminder channel (SMS/WhatsApp/email), budget and reminder lead time | Open — in-app only; the reminder job requires an explicit lead time | Q-APT-5 |
+| P4-10 | Devices and connectivity at branches (front-desk PC/tablet, staff phones) | Open | Q-UX-2 |
+| P4-11 | **Branch time zone** for every branch (and opening hours, if wanted) | Open — unset until the owner sets it; unset means availability "cannot be verified" | new |
+| P4-12 | Should a customer's record be visible across all branches, or only where they have booked? | Open — currently organization-level for front-desk roles | new |
+| P4-13 | Leave supporting documents: allowed file types, where stored, who may view | Open — references only, no upload | new |
+| P4-14 | Whether staff working in two branches may be booked back-to-back across branches (travel time) | Open — currently any overlap is blocked | new |
 
 ## Phase 5 — Customer portal
 | ID | Decision needed | Old ID |

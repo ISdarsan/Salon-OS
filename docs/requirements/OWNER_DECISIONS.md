@@ -65,6 +65,36 @@
 | T-26 | Units `g`/`ml`/`piece`/`kit`; quantities in the product's own unit, no conversion; group members share a unit | Prevents silent unit errors | P3-07 |
 | T-27 | **Imports are CSV, draft-only, dry-run by default, all-or-nothing on commit**; unreadable cells are errors, never guesses | Owner reviews; no invented data | P3-04, P3-06, P3-07 |
 
+## B2. Phase 4 — scheduling and workforce
+
+### Confirmed by the owner (recorded from the Phase 4 approval message; source documents for these conversations are not in the repository)
+| ID | Decision | Effect in the system |
+|---|---|---|
+| C-01 | Booking confirmation is done by a **receptionist or authorized manager** | `appointment.confirm`; customer requests stay PENDING |
+| C-02 | **Customers can choose their preferred stylist** | `requested_staff_id`, kept on record even if another stylist is assigned |
+| C-03 | **Staff working schedules must be configurable** | schedules/breaks/overrides tables; nothing seeded |
+| C-04 | **Service durations are not yet confirmed** | durations stay NULL; no end time is assumed (P3-05 still open) |
+| C-05 | Attendance will **eventually be location-based at the branch** | prepared in the data model only |
+| C-06 | **GPS/geofence enforcement is postponed** to a later enhancement | not requested, accepted, stored or claimed |
+| C-07 | **Leave requests need an approval workflow** | PENDING → APPROVED/REJECTED/CANCELLED, audited |
+
+### Team decisions for Phase 4 (revisable)
+| ID | Decision | Why | Open question |
+|---|---|---|---|
+| T-28 | **Receptionist is a role defined as data** (branch- or organization-scoped) with the front-desk permission bundle; owners can edit it | The owner named receptionists as confirmers; T-04 already makes roles configurable | P6-01 (does a separate front-desk role bill?) |
+| T-29 | **Walk-ins need no customer account**; a lightweight `customers` record (name, optional phone) is enough | Instruction for this phase; accounts belong to Phase 5 | P4-06 |
+| T-30 | A booking made by a customer is **always PENDING and unassigned**; staff-made bookings are PENDING unless the creator may confirm and asks to | E-12 (approval step) and C-01 | P4-02 |
+| T-31 | **Statuses** PENDING, CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED, NO_SHOW; the last three are final; history is append-only | Auditable, no silent reversal | P4-03 |
+| T-32 | **Unknown duration ⇒ no end time**, flagged for manual scheduling; staff may enter an end time themselves | Never invent a duration | P3-05 |
+| T-33 | **Missing schedule or branch time zone ⇒ availability "unverified"**, booking still allowed; verified conflicts and approved leave block (leave is never overridable; schedule reasons are overridable by people who may assign) | Honest about unknowns without blocking the front desk | P4-08 |
+| T-34 | A stylist is never double-booked across branches; cancelled and no-show bookings free the slot | Basic correctness | P4-14 |
+| T-35 | Attendance records presence **claims**, not proof; LATE/HALF_DAY only set by a person with a reason; no thresholds | C-05/C-06 and "do not invent thresholds" | P4-07, P4-08 |
+| T-36 | Corrections are append-only with before/after and a mandatory reason | Traceability (E-08 spirit) | — |
+| T-37 | **Leave types are owner-defined; no entitlements or balances** | Policy unknown | P4-08 |
+| T-38 | **Notifications are in-app only**; external channels need a provider decision and approval | Nothing external is configured | P4-09 |
+| T-39 | Internal notes are staff-only (separate table); customers never see them or booking history | Privacy | — |
+| T-40 | The branch **time zone is a branch setting** (IANA), set by the owner; scheduling shows branch-local time | Correct local times; the value is the owner's to confirm | P4-11 |
+
 ## C. Reported as discussed — answer not in project materials (team to record)
 
 Fill the **Recorded answer** column from your owner discussions. Leave blank if unknown; do not guess. Anything still blank moves to OPEN (see `OPEN_QUESTIONS.md`, which already lists these by the phase that needs them).

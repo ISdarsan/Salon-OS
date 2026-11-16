@@ -7,10 +7,38 @@ from app.models.membership import Membership
 from app.models.organization import Organization
 from app.models.product import Product, ProductGroup, ProductGroupMember, ServiceProductMapping
 from app.models.role import Permission, Role, RolePermission
+from app.models.scheduling import (
+    Appointment,
+    AppointmentInternalNote,
+    AppointmentService,
+    AppointmentStatusHistory,
+    AttendanceCorrection,
+    AttendanceRecord,
+    Customer,
+    LeaveRequest,
+    LeaveType,
+    Notification,
+    StaffSchedule,
+    StaffScheduleBreak,
+    StaffScheduleOverride,
+)
 from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMember, StaffServiceSkill
 from app.models.user_profile import UserProfile
 
 __all__ = [
+    "Appointment",
+    "AppointmentInternalNote",
+    "AppointmentService",
+    "AppointmentStatusHistory",
+    "AttendanceCorrection",
+    "AttendanceRecord",
+    "Customer",
+    "LeaveRequest",
+    "LeaveType",
+    "Notification",
+    "StaffSchedule",
+    "StaffScheduleBreak",
+    "StaffScheduleOverride",
     "AuditLog",
     "Branch",
     "BranchVariantOverride",

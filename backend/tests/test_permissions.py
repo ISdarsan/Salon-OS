@@ -127,26 +127,26 @@ def test_new_role_is_pure_data_no_code_change(
     admin.execute(
         text(
             "INSERT INTO salonos.roles (key, name, allows_org_wide, allows_branch_scoped) "
-            "VALUES ('receptionist', 'Receptionist', false, true)"
+            "VALUES ('greeter', 'Greeter', false, true)"
         )
     )
     admin.execute(
         text(
             "INSERT INTO salonos.role_permissions (role_id, permission_id) "
             "SELECT r.id, p.id FROM salonos.roles r, salonos.permissions p "
-            "WHERE r.key = 'receptionist' AND p.key IN ('organization.read', 'branch.read', 'user.read')"
+            "WHERE r.key = 'greeter' AND p.key IN ('organization.read', 'branch.read', 'user.read')"
         )
     )
-    receptionist = _person(admin, "receptionist_a1")
-    _grant(admin, receptionist, world.org_a, "receptionist", world.branch_a1)
+    greeter = _person(admin, "greeter_a1")
+    _grant(admin, greeter, world.org_a, "greeter", world.branch_a1)
     admin.commit()
 
-    ctx = load_context(database, receptionist)
-    assert [g.role_key for g in ctx.grants] == ["receptionist"]
+    ctx = load_context(database, greeter)
+    assert [g.role_key for g in ctx.grants] == ["greeter"]
     assert ctx.has_permission(Perm.BRANCH_READ, world.org_a, world.branch_a1)
     assert not ctx.has_permission(Perm.BRANCH_READ, world.org_a, world.branch_a2)
     assert not ctx.has_permission(Perm.AUDIT_READ, world.org_a, world.branch_a1)
-    assert sql_has_permission(database, receptionist, world.org_a, world.branch_a1, Perm.USER_READ)
+    assert sql_has_permission(database, greeter, world.org_a, world.branch_a1, Perm.USER_READ)
 
 
 def test_grant_allows_semantics() -> None:

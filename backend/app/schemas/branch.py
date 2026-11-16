@@ -43,5 +43,6 @@ class BranchRead(BaseModel):
     state: str | None
     country: str | None
     status: str
+    timezone: str | None = None
     created_at: datetime
     updated_at: datetime

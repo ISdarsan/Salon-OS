@@ -2,7 +2,7 @@
 
 Multi-branch salon management platform: one owner, many branches, role-based workspaces (owner, branch manager, accountant, staff, customer). Business modules (appointments, billing, inventory, payroll, AI, computer vision, …) are delivered phase by phase.
 
-> **Status: Phase 3 complete (local).** Phase 2 foundation (authentication, multi-tenant database with Row Level Security, roles, audit, shell, localization, CI) plus Phase 3: **service catalogue, staff, product master and service–product mapping** with draft→approve review and CSV import. Hosted Supabase integration is pending credential rotation. Next: Phase 4 (scheduling).
+> **Status: Phase 4 complete (local), awaiting approval.** Phase 4 adds appointments, calendar, availability, walk-ins, staff schedules, attendance, leave and in-app notifications ([PHASE4_DESIGN](docs/architecture/PHASE4_DESIGN.md)). Earlier: Phase 3 complete (local). Phase 2 foundation (authentication, multi-tenant database with Row Level Security, roles, audit, shell, localization, CI) plus Phase 3: **service catalogue, staff, product master and service–product mapping** with draft→approve review and CSV import. Hosted Supabase integration is pending credential rotation. Next: Phase 5 (customer portal).
 
 ## What exists
 
@@ -14,7 +14,8 @@ Multi-branch salon management platform: one owner, many branches, role-based wor
 | API | FastAPI, versioned (`/api/v1`), centralized errors, pagination convention, `/health` and `/ready`. |
 | Frontend | React + TypeScript (strict) + Vite + Tailwind + shadcn/ui. Role workspaces, responsive shell, database-driven branch switcher, i18n (English; Malayalam scaffold). |
 | Phase 3 | Service catalogue (categories, priced options, Regular/Member prices, branch overrides), staff & skills, product master/groups, consumption mapping (fixed/range/actual/excluded, per branch, approved line by line), CSV importers. See [PHASE3_DESIGN](docs/architecture/PHASE3_DESIGN.md) and [DATA_IMPORT](docs/development/DATA_IMPORT.md). |
-| Quality | Backend 379 tests, frontend 87 tests, strict typing, lint, formatting, secret scan, GitHub Actions CI. |
+| Phase 4 | Appointments (pending → confirmed → in progress → completed / cancelled / no-show, with history), day/week/month calendar, availability engine that reports unknown values instead of inventing them, walk-ins, staff schedules and overrides, attendance (location **not** verified) with audited corrections, leave with approval, in-app notifications, receptionist role. See [PHASE4_DESIGN](docs/architecture/PHASE4_DESIGN.md), [BOOKING_WORKFLOWS](docs/development/BOOKING_WORKFLOWS.md), [ATTENDANCE_SETUP](docs/development/ATTENDANCE_SETUP.md). |
+| Quality | Backend 497 tests, frontend 132 tests, strict typing, lint, formatting, secret scan, GitHub Actions CI. |
 
 ## Repository layout
 

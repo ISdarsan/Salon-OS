@@ -4,9 +4,20 @@ export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly requestId: string | null
+  /** Structured reasons for scheduling refusals (for example why a stylist is unavailable). */
+  readonly reasons: string[]
+  readonly overridable: boolean
 
-  constructor(status: number, code: string, message: string, requestId: string | null = null) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    requestId: string | null = null,
+    extra: { reasons?: string[]; overridable?: boolean } = {},
+  ) {
     super(message)
+    this.reasons = extra.reasons ?? []
+    this.overridable = extra.overridable ?? false
     this.name = 'ApiError'
     this.status = status
     this.code = code
@@ -48,7 +59,7 @@ export function resetApiConfig(): void {
 
 export interface RequestOptions {
   body?: unknown
-  params?: Record<string, string | number | undefined>
+  params?: Record<string, string | number | string[] | undefined>
   signal?: AbortSignal
   /** Set false for endpoints that must work without a session. Default true. */
   authenticated?: boolean
@@ -59,7 +70,8 @@ const SESSION_ERROR_CODES = new Set(['token_expired', 'invalid_token', 'not_auth
 function buildUrl(path: string, params?: RequestOptions['params']): string {
   const url = new URL(`${env.apiBaseUrl}${path}`)
   for (const [key, value] of Object.entries(params ?? {})) {
-    if (value !== undefined) url.searchParams.set(key, String(value))
+    if (Array.isArray(value)) value.forEach((item) => url.searchParams.append(key, item))
+    else if (value !== undefined) url.searchParams.set(key, String(value))
   }
   return url.toString()
 }
@@ -68,15 +80,19 @@ async function toApiError(response: Response): Promise<ApiError> {
   let code = 'http_error'
   let message = `Request failed with status ${response.status}`
   let requestId: string | null = response.headers.get('X-Request-ID')
+  let extra: { reasons?: string[]; overridable?: boolean } = {}
   try {
-    const payload = (await response.json()) as { error?: { code?: string; message?: string; request_id?: string } }
+    const payload = (await response.json()) as {
+      error?: { code?: string; message?: string; request_id?: string; reasons?: string[]; overridable?: boolean }
+    }
     code = payload.error?.code ?? code
     message = payload.error?.message ?? message
     requestId = payload.error?.request_id ?? requestId
+    extra = { reasons: payload.error?.reasons ?? [], overridable: payload.error?.overridable ?? false }
   } catch {
     // Non-JSON error body: keep the generic values.
   }
-  return new ApiError(response.status, code, message, requestId)
+  return new ApiError(response.status, code, message, requestId, extra)
 }
 
 async function send(method: string, path: string, options: RequestOptions, token: string | null) {

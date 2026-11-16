@@ -142,3 +142,16 @@ def require_branch_permission(permission: str) -> Callable[..., AuthContext]:
         return ctx
 
     return dependency
+
+
+def require_any_org_permission_of(*permissions: str) -> Callable[..., AuthContext]:
+    """Needs at least one of `permissions` through any grant in the organization (RLS then narrows the rows)."""
+
+    def dependency(
+        organization_id: uuid.UUID, ctx: Annotated[AuthContext, Depends(get_auth_context)]
+    ) -> AuthContext:
+        if not any(ctx.has_permission_anywhere_in(p, organization_id) for p in permissions):
+            raise ForbiddenError()
+        return ctx
+
+    return dependency

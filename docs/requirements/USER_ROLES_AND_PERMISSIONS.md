@@ -15,6 +15,8 @@ Everything in the permission matrix below is **[PROPOSED]** unless marked; the c
 | **Staff** | Own bookings/schedule/attendance in assigned branch(es) | View assigned bookings, confirm/update status, enter product usage, attendance & leave, work schedule **[CONFIRMED]** |
 | **Customer** | Own data only | Register/login, browse services & staff, book/reschedule, reviews & complaints, history & invoices **[CONFIRMED]** |
 
+**Receptionist (implemented in Phase 4 as a configurable role, not a fixed one):** the owner confirmed that a receptionist or an authorized manager confirms bookings. The role is data (branch or organization scope): bookings, walk-ins, confirmation, cancellation, availability and the branch calendar; no attendance, leave, payroll or billing rights. Whether a receptionist also bills and takes payment is still open (P6-01).
+
 Additional system identity (non-human, **[PROPOSED]**): **AI Agent service identity** — least-privilege, read-mostly, writes only *recommendations/drafts*; consequential actions require a human approver.
 
 ### Role design principles **[PROPOSED]**
