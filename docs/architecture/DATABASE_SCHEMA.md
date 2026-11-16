@@ -1,0 +1,142 @@
+# Database Schema (Phase 2)
+
+Status: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
+This is the technical foundation only: tenancy, identity, access control and audit. No business tables (customers, appointments, billing, inventory, …) exist yet.
+
+## 1. Conventions
+
+| Topic | Convention |
+|---|---|
+| Schemas | Application tables in **`salonos`**; RLS helper functions in **`salonos_private`**; Alembic's version table in **`salonos_alembic`**. Nothing is created in `public` or in Supabase-managed schemas (`auth`, `storage`, …). |
+| Primary keys | `uuid`, `DEFAULT gen_random_uuid()` |
+| Timestamps | `timestamptz`; `created_at`/`updated_at` default `now()`; `updated_at` is maintained by a trigger (`salonos_private.set_updated_at`) |
+| Status columns | `varchar` + `CHECK` constraint (not native enums, so values can evolve through migrations) |
+| Naming | Deterministic constraint names (`pk_`, `fk_`, `uq_`, `ck_`, `ix_`) defined in `app/db/base.py` |
+| Deletion | **`ON DELETE RESTRICT`** everywhere except `role_permissions` (CASCADE). The application role has **no DELETE privilege**; records are retired through `status`. |
+| Tenant keys | Immutable for the app role: column-level `UPDATE` grants exclude `organization_id`, `auth_user_id`, `user_id`, etc. |
+
+## 2. Entity relationships
+
+```
+organizations 1───* branches
+      │                 │
+      │ 1               │ 1 (optional)
+      *                 *
+ memberships *───1 user_profiles          roles 1───* role_permissions *───1 permissions
+      │  (composite FK: branch must        │
+      │   belong to the same organization) └── memberships.role_id
+      *
+ audit_logs  (organization_id nullable, branch_id nullable, actor_user_id nullable)
+```
+
+## 3. Tables
+
+### `salonos.organizations` — a tenant (one salon business)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| name | varchar(200) | |
+| slug | varchar(80) **unique** | `CHECK` lowercase-kebab `^[a-z0-9]+(-[a-z0-9]+)*$` |
+| status | varchar(20) | `active` \| `suspended` \| `archived` (default `active`) |
+| created_at, updated_at | timestamptz | |
+
+### `salonos.branches`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| organization_id | uuid FK → organizations, RESTRICT | |
+| name | varchar(200) | **database-driven; never hard-coded** |
+| branch_code | varchar(40) | **unique per organization** |
+| address, city, state, country | varchar, nullable | |
+| status | varchar(20) | `active` \| `inactive` \| `archived` |
+| created_at, updated_at | timestamptz | |
+
+Also `UNIQUE (organization_id, id)` so other tables can use a **composite foreign key** and can never reference a branch of a different organization. Index on `organization_id`.
+
+### `salonos.user_profiles` — application profile of a Supabase identity
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| auth_user_id | uuid **unique** | the JWT `sub`. Deliberately **not** a FK to `auth.users` (keeps us independent of Supabase-managed tables) |
+| full_name, email, phone | nullable | email is synchronized from the identity on sign-in |
+| status | varchar(20) | `active` \| `suspended` \| `archived` |
+| created_at, updated_at | timestamptz | |
+
+No password column exists. Supabase Auth owns credentials.
+
+### `salonos.permissions` / `salonos.roles` / `salonos.role_permissions` — reference data
+- `permissions(id, key unique, description)`
+- `roles(id, key unique, name, description, allows_org_wide, allows_branch_scoped, created_at, updated_at)` — `CHECK (allows_org_wide OR allows_branch_scoped)`
+- `role_permissions(role_id, permission_id)` — composite PK, both FKs CASCADE
+
+Seeded by the migration:
+
+| Permission | Meaning |
+|---|---|
+| `organization.read` / `organization.manage` | view / edit the organization |
+| `branch.read` / `branch.manage` | view / create & edit branches |
+| `user.read` / `user.manage` | view users & memberships / grant & revoke |
+| `audit.read` | view the audit log |
+
+| Role | Scope allowed | Permissions |
+|---|---|---|
+| `owner` | organization-wide only | all seven |
+| `branch_manager` | branch-scoped only | organization.read, branch.read, user.read, audit.read |
+| `accountant` | either (configurable per membership) | organization.read, branch.read, audit.read |
+| `staff` | branch-scoped only | organization.read, branch.read |
+| `customer` | organization-wide only | organization.read, branch.read |
+
+A future **Receptionist** (or any role) is just new rows in `roles` and `role_permissions`; no code change (proved by a test).
+
+### `salonos.memberships` — who may do what, where
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| organization_id | uuid FK → organizations | |
+| branch_id | uuid, **nullable** | `NULL` = organization-wide; otherwise limited to that branch |
+| user_id | uuid FK → user_profiles | |
+| role_id | uuid FK → roles | |
+| status | varchar(20) | `active` \| `suspended` \| `revoked` |
+| created_at, updated_at | timestamptz | |
+
+Constraints and rules:
+- Composite FK `(organization_id, branch_id) → branches(organization_id, id)` — the branch must belong to the organization (skipped when `branch_id` is NULL).
+- Partial unique indexes: one org-wide membership per `(user, organization, role)`; one branch-scoped membership per `(user, organization, branch, role)`.
+- Trigger `check_membership_scope`: a role only accepts the scope it declares (an owner can never be limited to a branch).
+- A user may hold different roles in different organizations/branches.
+
+### `salonos.audit_logs` — append-only
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| occurred_at | timestamptz | |
+| actor_user_id | uuid FK → user_profiles, nullable | NULL = system/admin action |
+| organization_id | uuid FK, nullable | NULL = not tied to a tenant (e.g. first sign-in) |
+| branch_id | uuid, nullable | composite FK with organization; `CHECK (branch_id IS NULL OR organization_id IS NOT NULL)` |
+| action | varchar(100) | e.g. `branch.created`, `user.profile_created` |
+| resource_type, resource_id | varchar | |
+| metadata | jsonb | **redacted** before insert (passwords, tokens, keys never stored) |
+
+Indexes: `(organization_id, occurred_at)`, `(actor_user_id)`, `(resource_type, resource_id)`.
+Immutability: triggers reject `UPDATE`, `DELETE` and `TRUNCATE` even for the table owner; the application role additionally has no such privileges.
+
+## 4. Privileges granted to the application role `salonos_app`
+
+| Table | SELECT | INSERT | UPDATE (columns) | DELETE |
+|---|---|---|---|---|
+| organizations | ✅ (RLS) | — | `name`, `status` | — |
+| branches | ✅ | ✅ | `name, address, city, state, country, status` | — |
+| user_profiles | ✅ | ✅ | `full_name, email, phone` | — |
+| memberships | ✅ | ✅ | `role_id, branch_id, status` | — |
+| roles, permissions, role_permissions | ✅ | — | — | — |
+| audit_logs | ✅ | ✅ | — | — |
+
+Row access beyond these grants is decided by RLS policies; see [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md).
+
+## 5. Seed data
+
+Only reference data: the 7 permissions, 5 roles and their 18 role-permission links. **No** organizations, branches, people, customers or staff are inserted by migrations. The first organization, branch and owner are created by an operator with `python -m app.cli` (see [SUPABASE_SETUP.md](../development/SUPABASE_SETUP.md)).
+
+## 6. Not in this schema (deliberately)
+
+Customers, staff HR records, services, appointments, billing, inventory, payroll and every other business module arrive in later phases, each with the same conventions: `organization_id` (+ `branch_id` where branch-scoped), RLS enabled **and** forced, column-level grants, no DELETE for the app role, tests proving isolation.

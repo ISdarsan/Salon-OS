@@ -1,0 +1,110 @@
+# Security Architecture (Phase 2)
+
+Scope: tenant isolation, authentication, authorization, secrets and audit for the technical foundation.
+Everything claimed as *tested* is covered by the automated suite described in [TESTING.md](../development/TESTING.md). Limitations are stated honestly in §9.
+
+## 1. Defence in depth
+
+```
+Browser ──JWT──► FastAPI ──────────────────────► PostgreSQL
+ (UI hides)      1 verify token (JWKS)            4 SET LOCAL ROLE salonos_app (NOBYPASSRLS)
+                 2 load memberships               5 set_config('app.auth_user_id', <verified sub>, true)
+                 3 permission dependency (403)    6 Row Level Security policies (FORCE) decide every row
+```
+Three independent layers must all agree: UI (convenience only) → API authorization (clear 403s, business rules) → PostgreSQL RLS (cannot be skipped by a missed `if`).
+
+## 2. Request flow
+
+1. **Authenticate.** `Authorization: Bearer <Supabase access token>`. The API verifies signature (ES256/RS256/EdDSA via the project's JWKS endpoint, or HS256 only if a legacy secret is configured), `exp`, `iat`, `aud=authenticated`, issuer, and `role=authenticated`. `alg=none`, unknown algorithms, algorithm-confusion (HS256 with a public key), anonymous/service-role tokens and malformed subjects are rejected.
+2. **Open one transaction** (`Database.transaction`): `SET LOCAL ROLE salonos_app`, then `set_config('app.auth_user_id', <sub>, true)`. Both are transaction-local, so COMMIT/ROLLBACK discards them: **a pooled connection can never carry one user's identity into the next request** (tested with a pool of one connection).
+3. **Resolve context.** Profile is created on first sight of an identity (and audited); memberships and permissions are read from the database *under RLS*.
+4. **Authorize.** A dependency checks the required permission for the target organization/branch (403 otherwise). Even if skipped, RLS still limits rows.
+5. **Respond.** Errors use one shape; internals (SQL, stack traces, role names) are never returned.
+
+Client-supplied hints are *requests, not facts*: `X-Organization-Id` / `X-Branch-Id` are validated against the caller's memberships and RLS visibility on every request; user ids, roles and organization ids in bodies/headers/query strings are ignored for authorization.
+
+## 3. Database roles and why RLS is real here
+
+| Role | Used for | Properties |
+|---|---|---|
+| Owner role (`postgres` on Supabase) | migrations, CLI, readiness probe | owns the objects; has `BYPASSRLS`; **never used for user requests** |
+| `salonos_app` | every user-facing query | `NOLOGIN NOBYPASSRLS NOINHERIT`; reached only via `SET LOCAL ROLE` |
+| `anon`, `authenticated`, `service_role` (Supabase) | Supabase Data API | all privileges on our schemas are revoked; tables are in a schema the Data API does not expose |
+
+Key facts the design respects:
+- Table owners and `BYPASSRLS` roles ignore RLS. Connecting as `postgres` and relying on policies would be **no protection**. Hence the per-transaction switch to a non-bypass role.
+- `FORCE ROW LEVEL SECURITY` is enabled on every table so that, where the owner is not a bypass role, the owner is also subject to policies.
+- Tests assert that the request role has `rolbypassrls = false` and `rolsuper = false`, and that the owner connection used to *arrange* data does bypass RLS — i.e. isolation is proven using the restricted role, not the owner.
+
+## 4. RLS policy model
+
+Policies identify the caller only through `salonos_private.auth_user_id()` (the verified `sub` set by the API) and decide access from **verified rows in `memberships`** via `SECURITY DEFINER` helpers with `search_path = ''`:
+
+| Helper | Meaning |
+|---|---|
+| `current_profile_id()` | the active profile of the caller |
+| `is_org_member(org)` | caller has an active membership in an active organization |
+| `has_permission(org, branch, perm)` | `branch IS NULL` → organization-level: only **organization-wide** grants qualify; `branch` given → org-wide grants **or** a grant for that branch |
+| `can_read_profile(profile)` | caller has `user.read` over any membership of that profile |
+
+Effective rules:
+
+| Table | SELECT | INSERT / UPDATE |
+|---|---|---|
+| organizations | members | `organization.manage` (org-wide); only `name`,`status` writable |
+| branches | `branch.read` for that branch | `branch.manage` (org-wide) |
+| user_profiles | own row; others via `user.read` | insert only for own `auth_user_id`; update own, whitelisted columns |
+| memberships | own; others via `user.read` for that scope | `user.manage` (org-wide) only — prevents self-escalation |
+| roles / permissions / role_permissions | any authenticated caller | none (migrations only) |
+| audit_logs | `audit.read` for that scope; own org-less events | insert only as yourself, in an organization you belong to; never update/delete |
+
+Suspended profiles, memberships or organizations lose access immediately (checked inside the helpers on every query).
+
+## 5. Tenant & branch isolation guarantees (and evidence)
+
+| Guarantee | Mechanism | Test |
+|---|---|---|
+| Org A cannot read Org B | policies + membership join | `test_org_a_cannot_read_org_b_records`, `test_org_b_owner_cannot_read_org_a` |
+| Cross-tenant writes fail | `WITH CHECK`, column grants | `test_cross_tenant_writes_are_rejected`, `test_tenant_keys_cannot_be_changed_to_escape_a_tenant` |
+| Branch A ≠ Branch B | branch-scoped grants | `test_branch_manager_sees_only_assigned_branch`, `test_staff_…`, `test_accountant_scope_is_configurable_per_membership` |
+| Org-wide owner sees all authorized branches | org-wide grant | `test_owner_with_org_wide_access_…` |
+| Users cannot change their own branch/role | `memberships` writable only by org-wide `user.manage` | `test_user_cannot_grant_themselves_access_to_other_branches`, `test_privilege_escalation_to_owner_is_rejected` |
+| Unauthenticated = nothing | empty identity ⇒ every policy false | `test_unauthenticated_context_sees_nothing[…]` (all 8 tables), `…cannot_write` |
+| No cross-request leakage | transaction-local settings | `test_identity_does_not_leak_across_pooled_connections` |
+| No deletes | no privilege + RESTRICT FKs | `test_app_role_cannot_delete_even_as_owner[…]` |
+| Audit tamper-proof | privileges + triggers | `test_audit_log_is_append_only` |
+| API layer | 401/403 matrix, header validation | `tests/test_api.py` |
+
+## 6. Authentication and session handling
+
+- Supabase Auth is the only credential store. SalonOS stores **no passwords and implements no password logic**.
+- The backend independently verifies every token; it never trusts the frontend's view of the user.
+- Frontend uses `supabase-js` with the **publishable** key, PKCE flow, auto-refresh. The browser SDK keeps the session in browser storage. This is the standard SPA trade-off: tokens are readable by injected script, so XSS prevention (no `dangerouslySetInnerHTML`, React escaping, strict CSP at the hosting layer) matters; a cookie-based server-side session (BFF) would be a later hardening option.
+- On `401 token_expired` the client refreshes once and retries; if that fails the user is signed out.
+
+## 7. Secrets
+
+- Real values only in git-ignored `backend/.env` / `frontend/.env.local`. `.env.example` files contain placeholders.
+- The Supabase **secret key** and the **database password** are server-side only; the frontend build is scanned in CI for secret markers.
+- `scripts/check_secrets.py` runs locally and in CI over everything git would include.
+- **Credentials that were pasted into a chat/ticket must be treated as compromised and rotated** before use (see [SUPABASE_SETUP.md](../development/SUPABASE_SETUP.md) §2). Phase 2 did not use them.
+- Audit metadata and logs pass through `redact()` (keys such as password/token/secret/authorization and token-shaped strings).
+
+## 8. Audit logging
+
+Captured today: first-time profile creation, branch creation (API), organization/branch/membership changes made through the operator CLI. Each entry records actor, organization, branch, action, resource, timestamp and redacted metadata. The table is append-only for everyone. The same `record_audit_event` service is the hook for billing, inventory, payroll, appointment, customer-record and permission-change events in later phases.
+
+## 9. Known limitations and open items (honest list)
+
+| # | Limitation | Impact / plan |
+|---|---|---|
+| 1 | **Supabase connectivity not yet verified** — blocked until the exposed credentials are rotated | Migrations and RLS were verified on PostgreSQL 16 (embedded and CI container), not on the hosted project |
+| 2 | Hosted Supabase specifics (`postgres` role privileges for `CREATE ROLE`/`GRANT`, pooler mode) are untested here | First hosted migration may need a small adjustment; `SUPABASE_SETUP.md` lists what to check |
+| 3 | The helper functions are `SECURITY DEFINER` and rely on the migration owner bypassing RLS (true for `postgres`/superuser). On an owner without `BYPASSRLS`, FORCE RLS would make them recurse | Documented requirement; migration test environment mirrors it |
+| 4 | If an attacker achieves arbitrary SQL execution inside a request transaction they could call `set_config('app.auth_user_id', …)` | Requires SQL injection; mitigated by SQLAlchemy parameterization and no raw SQL from user input. Defence: keep it that way; review any `text()` use |
+| 5 | MFA is not enforced for privileged roles yet | Supabase supports TOTP; enforcement is a Phase 3 hardening task |
+| 6 | No API rate limiting / WAF / CSP yet | Production hosting layer; track before go-live |
+| 7 | Audit covers writes implemented so far, not reads | Read-auditing of sensitive customer data to be decided with the privacy requirements |
+| 8 | Membership management API and UI do not exist yet (CLI only) | Phase 3 |
+| 9 | Role/permission definitions are global (not per-organization editable) | Per-organization custom bundles can be added without breaking the model |
+| 10 | Frontend bundle ~0.8 MB (no code splitting yet) | Performance work later |

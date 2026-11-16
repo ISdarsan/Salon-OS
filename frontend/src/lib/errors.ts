@@ -1,0 +1,33 @@
+import type { ParseKeys } from 'i18next'
+import { AuthError } from '@/features/auth/authClient'
+import { ApiError } from '@/services/apiClient'
+
+/** Map any thrown error to a translated message key. Raw server messages are never shown to users. */
+export function errorMessageKey(error: unknown): ParseKeys {
+  if (error instanceof AuthError) {
+    switch (error.code) {
+      case 'invalid_credentials':
+        return 'auth.errors.invalidCredentials'
+      case 'email_not_confirmed':
+        return 'auth.errors.emailNotConfirmed'
+      case 'user_exists':
+        return 'auth.errors.userExists'
+      case 'weak_password':
+        return 'auth.errors.weakPassword'
+      case 'rate_limited':
+        return 'auth.errors.rateLimited'
+      default:
+        return 'auth.errors.generic'
+    }
+  }
+  if (error instanceof ApiError) {
+    if (error.code === 'network_error') return 'errors.network'
+    if (['token_expired', 'invalid_token', 'not_authenticated'].includes(error.code)) return 'errors.sessionExpired'
+    if (error.status === 403) return 'errors.forbidden'
+    if (error.status === 404) return 'errors.notFound'
+    if (error.status === 409) return 'errors.conflict'
+    if (error.status === 422) return 'errors.validation'
+    if (error.status >= 500) return 'errors.server'
+  }
+  return 'errors.generic'
+}

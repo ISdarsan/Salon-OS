@@ -1,0 +1,73 @@
+import type { Membership } from '@/types/api'
+
+/**
+ * Permission helpers for the UI. They mirror the backend's rules and exist only to SHOW or HIDE
+ * navigation and routes. The backend (and PostgreSQL Row Level Security) is the authority and
+ * re-checks every request.
+ */
+
+export const Perm = {
+  ORGANIZATION_READ: 'organization.read',
+  ORGANIZATION_MANAGE: 'organization.manage',
+  BRANCH_READ: 'branch.read',
+  BRANCH_MANAGE: 'branch.manage',
+  USER_READ: 'user.read',
+  USER_MANAGE: 'user.manage',
+  AUDIT_READ: 'audit.read',
+} as const
+
+export const ROLE_KEYS = ['owner', 'branch_manager', 'accountant', 'staff', 'customer'] as const
+export type RoleKey = (typeof ROLE_KEYS)[number]
+
+export function isRoleKey(value: string): value is RoleKey {
+  return (ROLE_KEYS as readonly string[]).includes(value)
+}
+
+/** Where each role lands. Order is also the priority when someone holds several roles. */
+export const PORTAL_PATHS: Record<RoleKey, string> = {
+  owner: '/owner',
+  branch_manager: '/branch',
+  accountant: '/accountant',
+  staff: '/staff',
+  customer: '/customer',
+}
+
+function inOrganization(memberships: readonly Membership[], organizationId: string) {
+  return memberships.filter((membership) => membership.organization_id === organizationId)
+}
+
+/**
+ * organization-level check (branchId null/undefined): only organization-wide grants qualify.
+ * branch-level check: organization-wide grants and grants for that branch qualify.
+ */
+export function hasPermission(
+  memberships: readonly Membership[],
+  permission: string,
+  organizationId: string,
+  branchId?: string | null,
+): boolean {
+  return inOrganization(memberships, organizationId).some((membership) => {
+    if (!membership.permissions.includes(permission)) return false
+    if (branchId == null) return membership.branch_id === null
+    return membership.branch_id === null || membership.branch_id === branchId
+  })
+}
+
+/** True if any grant in the organization (organization-wide or branch-scoped) has the permission. */
+export function hasPermissionAnywhere(
+  memberships: readonly Membership[],
+  permission: string,
+  organizationId: string,
+): boolean {
+  return inOrganization(memberships, organizationId).some((membership) => membership.permissions.includes(permission))
+}
+
+export function roleKeysIn(memberships: readonly Membership[], organizationId: string): RoleKey[] {
+  const held = new Set(inOrganization(memberships, organizationId).map((membership) => membership.role_key))
+  return ROLE_KEYS.filter((role) => held.has(role))
+}
+
+export function defaultPortal(roles: readonly RoleKey[]): string | null {
+  const first = ROLE_KEYS.find((role) => roles.includes(role))
+  return first ? PORTAL_PATHS[first] : null
+}

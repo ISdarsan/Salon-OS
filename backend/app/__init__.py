@@ -1,0 +1,1 @@
+"""SalonOS backend application package."""

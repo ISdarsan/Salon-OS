@@ -1,0 +1,72 @@
+import type { RouteObject } from 'react-router-dom'
+import { ErrorScreen } from '@/components/feedback/ErrorScreen'
+import type { RouteHandle } from '@/components/navigation/Breadcrumbs'
+import { AppShell } from '@/layouts/AppShell'
+import { BranchesPage } from '@/pages/BranchesPage'
+import { LoginPage } from '@/pages/auth/LoginPage'
+import { RegisterPage } from '@/pages/auth/RegisterPage'
+import { NoAccessPage } from '@/pages/NoAccessPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { PortalHomePage } from '@/pages/PortalHomePage'
+import { UnauthorizedPage } from '@/pages/UnauthorizedPage'
+import { PORTAL_PATHS, Perm, type RoleKey } from '@/lib/permissions'
+import { AuthenticatedRoot } from './AuthenticatedRoot'
+import { PublicOnly, RequireMembership, RequirePermission, RequireRole, RoleRedirect } from './guards'
+import { paths } from './paths'
+
+const handle = (crumb: RouteHandle['crumb']): RouteHandle => ({ crumb })
+
+/** One foundation workspace per role. Business screens are added inside these in later phases. */
+function portalRoute(role: RoleKey, crumb: NonNullable<RouteHandle['crumb']>): RouteObject {
+  return {
+    path: PORTAL_PATHS[role],
+    element: <RequireRole roles={[role]} />,
+    handle: handle(crumb),
+    children: [{ index: true, element: <PortalHomePage role={role} /> }],
+  }
+}
+
+export const routeObjects: RouteObject[] = [
+  {
+    errorElement: <ErrorScreen />,
+    children: [
+      {
+        element: <PublicOnly />,
+        children: [
+          { path: paths.login, element: <LoginPage /> },
+          { path: paths.register, element: <RegisterPage /> },
+        ],
+      },
+      {
+        element: <AuthenticatedRoot />,
+        children: [
+          { path: paths.noAccess, element: <NoAccessPage /> },
+          {
+            element: <RequireMembership />,
+            children: [
+              { index: true, element: <RoleRedirect /> },
+              {
+                element: <AppShell />,
+                children: [
+                  portalRoute('owner', 'nav.portal.owner'),
+                  portalRoute('branch_manager', 'nav.portal.branch_manager'),
+                  portalRoute('accountant', 'nav.portal.accountant'),
+                  portalRoute('staff', 'nav.portal.staff'),
+                  portalRoute('customer', 'nav.portal.customer'),
+                  {
+                    path: paths.branches,
+                    element: <RequirePermission permission={Perm.BRANCH_READ} />,
+                    handle: handle('nav.branches'),
+                    children: [{ index: true, element: <BranchesPage /> }],
+                  },
+                  { path: paths.unauthorized, element: <UnauthorizedPage /> },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]

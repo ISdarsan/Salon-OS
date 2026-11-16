@@ -1,0 +1,51 @@
+"""Permission and role keys.
+
+The *meaning* of roles (which permissions a role bundles) lives in the database
+(`roles`, `permissions`, `role_permissions`), so roles can be added or changed without code
+changes. These constants only name the keys that code refers to, and a test verifies that every
+constant exists in the seeded database.
+"""
+
+from dataclasses import dataclass
+from typing import Final
+from uuid import UUID
+
+
+class Perm:
+    ORGANIZATION_READ: Final = "organization.read"
+    ORGANIZATION_MANAGE: Final = "organization.manage"
+    BRANCH_READ: Final = "branch.read"
+    BRANCH_MANAGE: Final = "branch.manage"
+    USER_READ: Final = "user.read"
+    USER_MANAGE: Final = "user.manage"
+    AUDIT_READ: Final = "audit.read"
+
+
+class RoleKey:
+    OWNER: Final = "owner"
+    BRANCH_MANAGER: Final = "branch_manager"
+    ACCOUNTANT: Final = "accountant"
+    STAFF: Final = "staff"
+    CUSTOMER: Final = "customer"
+
+
+@dataclass(frozen=True)
+class Grant:
+    """One active membership with its role's permissions resolved.
+
+    branch_id None means the grant is organization-wide.
+    """
+
+    organization_id: UUID
+    branch_id: UUID | None
+    role_key: str
+    permissions: frozenset[str]
+
+    def allows(self, permission: str, organization_id: UUID, branch_id: UUID | None) -> bool:
+        """Mirror of the SQL function salonos_private.has_permission (kept in sync by tests)."""
+        if self.organization_id != organization_id or permission not in self.permissions:
+            return False
+        if branch_id is None:
+            # Organization-level check: only organization-wide grants qualify.
+            return self.branch_id is None
+        return self.branch_id is None or self.branch_id == branch_id

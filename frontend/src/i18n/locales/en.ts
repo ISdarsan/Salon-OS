@@ -1,0 +1,141 @@
+/**
+ * English strings — the source of truth. Every UI string lives in a locale file, never in a component.
+ * Other languages are partial: anything missing falls back to English.
+ */
+export const en = {
+  app: {
+    name: 'SalonOS',
+    tagline: 'Multi-branch salon management',
+  },
+  common: {
+    loading: 'Loading…',
+    retry: 'Try again',
+    signOut: 'Sign out',
+    language: 'Language',
+    notifications: 'Notifications',
+    noNotifications: 'You are all caught up.',
+    backToHome: 'Back to home',
+    openMenu: 'Open navigation menu',
+    mainNavigation: 'Main navigation',
+    breadcrumb: 'Breadcrumb',
+    skipToContent: 'Skip to content',
+    userMenu: 'Account menu',
+    signedInAs: 'Signed in as {{name}}',
+    unknownUser: 'Account',
+  },
+  nav: {
+    branches: 'Branches',
+    portal: {
+      owner: 'Owner',
+      branch_manager: 'Branch admin',
+      accountant: 'Accountant',
+      staff: 'Staff',
+      customer: 'Customer',
+    },
+  },
+  roles: {
+    owner: 'Owner',
+    branch_manager: 'Branch admin / Manager',
+    accountant: 'Accountant',
+    staff: 'Staff',
+    customer: 'Customer',
+  },
+  auth: {
+    signInTitle: 'Sign in to SalonOS',
+    signInDescription: 'Use the account you registered with.',
+    signIn: 'Sign in',
+    signingIn: 'Signing in…',
+    signUpTitle: 'Create your account',
+    signUpDescription: 'Registration creates a login only. Access to a salon is granted by its administrator.',
+    signUp: 'Create account',
+    signingUp: 'Creating account…',
+    email: 'Email',
+    password: 'Password',
+    fullName: 'Full name',
+    noAccount: 'New here?',
+    haveAccount: 'Already registered?',
+    checkEmail: 'Check your email to confirm your address, then sign in.',
+    notConfigured: 'Sign-in is not configured for this environment.',
+    notConfiguredHint: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.',
+    validation: {
+      emailRequired: 'Enter your email address.',
+      emailInvalid: 'Enter a valid email address.',
+      passwordRequired: 'Enter your password.',
+      passwordShort: 'Use at least {{count}} characters.',
+      nameRequired: 'Enter your full name.',
+    },
+    errors: {
+      invalidCredentials: 'The email or password is incorrect.',
+      emailNotConfirmed: 'Confirm your email address before signing in.',
+      userExists: 'An account with this email already exists.',
+      weakPassword: 'Choose a stronger password.',
+      rateLimited: 'Too many attempts. Please wait a moment and try again.',
+      generic: 'We could not complete that. Please try again.',
+    },
+  },
+  branchSwitcher: {
+    label: 'Branch',
+    allBranches: 'All branches',
+    noBranches: 'No branches available',
+    loadFailed: 'Could not load branches',
+    current: 'Current branch',
+  },
+  organization: {
+    label: 'Organization',
+    switch: 'Switch organization',
+  },
+  portal: {
+    title: '{{role}} workspace',
+    foundationNotice:
+      'The platform foundation is in place. Your working screens will appear here as each module is delivered.',
+    emptyTitle: 'Nothing to show yet',
+    emptyDescription: 'No data has been recorded for this area.',
+    workingIn: 'Working in',
+    organizationLabel: 'Organization',
+    scopeAllBranches: 'All branches',
+  },
+  branches: {
+    title: 'Branches',
+    description: 'Locations belonging to your organization.',
+    emptyTitle: 'No branches yet',
+    emptyDescription: 'Branches are created by an administrator. Once added they will appear here.',
+    code: 'Code',
+    city: 'City',
+    status: 'Status',
+    selected: 'Selected',
+    status_active: 'Active',
+    status_inactive: 'Inactive',
+    status_archived: 'Archived',
+  },
+  pages: {
+    unauthorized: {
+      title: 'You do not have access to this page',
+      description: 'Your role does not include this area. If you think this is a mistake, contact your administrator.',
+    },
+    notFound: {
+      title: 'Page not found',
+      description: 'The page you requested does not exist or has moved.',
+    },
+    noAccess: {
+      title: 'Your account is not linked to a salon yet',
+      description:
+        'You are signed in, but an administrator has not granted you access to any salon. Ask them to add you, then sign in again.',
+    },
+    error: {
+      title: 'Something went wrong',
+      description: 'An unexpected problem occurred. Try again, and contact support if it continues.',
+    },
+  },
+  errors: {
+    generic: 'Something went wrong. Please try again.',
+    network: 'We could not reach the server. Check your connection and try again.',
+    sessionExpired: 'Your session has expired. Please sign in again.',
+    forbidden: 'You do not have permission to do that.',
+    notFound: 'We could not find what you were looking for.',
+    validation: 'Some of the information is not valid.',
+    conflict: 'That conflicts with existing information.',
+    server: 'The server had a problem. Please try again shortly.',
+  },
+}
+
+export type Translations = typeof en
