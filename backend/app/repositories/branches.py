@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,15 @@ class BranchRepository:
             base.order_by(Branch.name, Branch.id).limit(limit).offset(offset)
         )
         return list(items), total
+
+    def belongs_to_organization(self, organization_id: uuid.UUID, branch_id: uuid.UUID) -> bool:
+        """True if the branch is part of the organization (no branch.read needed; callers verify a grant first)."""
+        return bool(
+            self._session.scalar(
+                text("SELECT salonos_private.branch_belongs_to_org(:org, :branch)"),
+                {"org": organization_id, "branch": branch_id},
+            )
+        )
 
     def get_visible(self, branch_id: uuid.UUID) -> Branch | None:
         """Fetch a branch if (and only if) RLS lets the caller see it."""

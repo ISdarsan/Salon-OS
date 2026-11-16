@@ -2,7 +2,7 @@
 
 Multi-branch salon management platform: one owner, many branches, role-based workspaces (owner, branch manager, accountant, staff, customer). Business modules (appointments, billing, inventory, payroll, AI, computer vision, …) are delivered phase by phase.
 
-> **Status: Phase 2 — technical foundation.** Authentication, multi-tenant database with Row Level Security, roles and permissions, audit log, application shell, localization and CI are in place and tested. No business modules yet.
+> **Status: Phase 3 complete (local).** Phase 2 foundation (authentication, multi-tenant database with Row Level Security, roles, audit, shell, localization, CI) plus Phase 3: **service catalogue, staff, product master and service–product mapping** with draft→approve review and CSV import. Hosted Supabase integration is pending credential rotation. Next: Phase 4 (scheduling).
 
 ## What exists
 
@@ -13,7 +13,8 @@ Multi-branch salon management platform: one owner, many branches, role-based wor
 | Authorization | Roles = permission bundles in the database; per-branch or organization-wide memberships; enforced in the API **and** in PostgreSQL RLS using a restricted `salonos_app` role. |
 | API | FastAPI, versioned (`/api/v1`), centralized errors, pagination convention, `/health` and `/ready`. |
 | Frontend | React + TypeScript (strict) + Vite + Tailwind + shadcn/ui. Role workspaces, responsive shell, database-driven branch switcher, i18n (English; Malayalam scaffold). |
-| Quality | Backend 122 tests, frontend 55 tests, strict typing, lint, formatting, secret scan, GitHub Actions CI. |
+| Phase 3 | Service catalogue (categories, priced options, Regular/Member prices, branch overrides), staff & skills, product master/groups, consumption mapping (fixed/range/actual/excluded, per branch, approved line by line), CSV importers. See [PHASE3_DESIGN](docs/architecture/PHASE3_DESIGN.md) and [DATA_IMPORT](docs/development/DATA_IMPORT.md). |
+| Quality | Backend 379 tests, frontend 87 tests, strict typing, lint, formatting, secret scan, GitHub Actions CI. |
 
 ## Repository layout
 

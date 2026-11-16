@@ -51,8 +51,20 @@ def main() -> int:
     parser.add_argument("--path", type=Path, help="scan every file under this directory instead of git files")
     args = parser.parse_args()
 
+    if args.path:
+        target = args.path.resolve()  # relative to the current directory, like any CLI
+        if not target.is_dir():
+            print(f"--path {args.path} is not a directory; nothing was scanned.", file=sys.stderr)
+            return 2
+        files = files_under(target)
+        if not files:
+            print(f"--path {args.path} contains no files; nothing was scanned.", file=sys.stderr)
+            return 2
+    else:
+        files = candidate_files()
+
     findings: list[str] = []
-    for path in files_under((ROOT / args.path).resolve()) if args.path else candidate_files():
+    for path in files:
         relative = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.as_posix()
         if (
             not path.is_file()

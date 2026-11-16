@@ -58,6 +58,14 @@ class ConflictError(AppError):
     message = "The request conflicts with the current state of the resource."
 
 
+class UnprocessableError(AppError):
+    """The request is well-formed but breaks a business rule (e.g. a reference to another organization)."""
+
+    status_code = 422
+    code = "invalid_request"
+    message = "The request could not be processed."
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"

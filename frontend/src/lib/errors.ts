@@ -31,3 +31,15 @@ export function errorMessageKey(error: unknown): ParseKeys {
   }
   return 'errors.generic'
 }
+
+/**
+ * The server's own wording for business-rule refusals (e.g. "A service cannot be activated while a variant has
+ * no regular price."). These messages are authored by us and safe to show; every other error returns null so
+ * internals are never displayed.
+ */
+export function errorDetail(error: unknown): string | null {
+  if (error instanceof ApiError && (error.code === 'invalid_request' || error.code === 'conflict')) {
+    return error.message
+  }
+  return null
+}

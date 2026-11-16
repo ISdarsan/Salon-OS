@@ -130,3 +130,11 @@ export function apiGet<T>(path: string, options?: RequestOptions): Promise<T> {
 export function apiPost<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
   return apiRequest<T>('POST', path, { ...options, body })
 }
+
+export function apiPatch<T>(path: string, body: unknown, options?: RequestOptions): Promise<T> {
+  return apiRequest<T>('PATCH', path, { ...options, body })
+}
+
+export function apiPut<T>(path: string, body: unknown, options?: RequestOptions): Promise<T> {
+  return apiRequest<T>('PUT', path, { ...options, body })
+}

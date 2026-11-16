@@ -14,6 +14,7 @@ Technical foundation proceeds on team decisions T-01 – T-18. Non-blocking, tra
 | P2-01 ◆ | Timeline and who signs off each module (process itself is established: approve & freeze) | Q-GEN-2 |
 
 ## Phase 3 — Catalogue, staff, service–product mapping
+> **Build status:** Phase 3 is implemented and tested locally **without** any of these answers: the model supports either answer and leaves unknown values empty (`architecture/PHASE3_DESIGN.md` §1). These items are now needed to **populate real data and to switch on real use**, not to build. Import preparation: `development/DATA_IMPORT.md`.
 | ID | Decision needed | Why it matters | Old ID |
 |---|---|---|---|
 | P3-01 ◆ | **Final branch list** (Varkala vs Trivandrum; others planned?) | Seed data; workbook for the third branch is Varkala | Q-BR-1 |

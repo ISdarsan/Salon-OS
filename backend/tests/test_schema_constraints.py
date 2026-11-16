@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401
-from app.db.base import APP_SCHEMA, Base
+from app.db.base import APP_SCHEMA, Base, alembic_include_object
 from app.models import Branch, Membership, Organization, Role, UserProfile
 from tests.helpers import World
 
@@ -22,9 +22,7 @@ def test_models_match_the_migration(admin: Connection) -> None:
         opts={
             "compare_type": True,
             "include_schemas": True,
-            "include_object": lambda obj, name, type_, reflected, compare_to: (
-                getattr(obj, "schema", None) == APP_SCHEMA if type_ == "table" else True
-            ),
+            "include_object": alembic_include_object,
         },
     )
     diff = compare_metadata(context, Base.metadata)
@@ -50,7 +48,7 @@ def test_relationships_and_defaults(admin: Connection, world: World) -> None:
         assert membership.user.email == world.manager_a1.email
         assert membership.organization.id == world.org_a
         role = session.query(Role).filter(Role.key == "owner").one()
-        assert len(role.permissions) == 7
+        assert len(role.permissions) == 15
 
 
 def test_updated_at_is_maintained_by_trigger(admin: Connection, world: World) -> None:

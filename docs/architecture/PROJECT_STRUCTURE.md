@@ -26,15 +26,16 @@ backend/
 │  ├─ core/                       config · security (JWT) · permissions (keys, Grant) · context (AuthContext)
 │  │                              · errors · redaction · logging
 │  ├─ db/                         base.py (schema, naming, mixins) · session.py (RLS-aware Database)
-│  ├─ models/                     Organization, Branch, UserProfile, Role/Permission/RolePermission,
-│  │                              Membership, AuditLog
+│  ├─ models/                     Organization, Branch, UserProfile, Role/Permission/RolePermission, Membership, AuditLog;
+│  │                              Phase 3: catalogue.py, staff.py, product.py (services, variants, staff, products, mapping lines)
 │  ├─ repositories/               data access only (profiles, memberships, organizations, branches, audit)
-│  ├─ services/                   business logic (auth_service, branch_service, audit_service, health)
+│  ├─ services/                   business logic (auth, branch, audit, health; Phase 3: catalogue_service, staff_service,
+│  │                              product_service, mapping_service, mapping_resolution, quantity_text, import_service)
 │  ├─ schemas/                    Pydantic request/response models (+ Page / PageParams)
 │  └─ api/
 │     ├─ deps.py                  auth → session → context → permission dependencies
 │     └─ v1/ router.py + endpoints/ (health, me, organizations)
-└─ tests/                         122 tests (see docs/development/TESTING.md)
+└─ tests/                         379 tests (see docs/development/TESTING.md)
 ```
 Layering: `endpoints → services → repositories → models/db`. Endpoints stay thin; no business logic in route handlers.
 

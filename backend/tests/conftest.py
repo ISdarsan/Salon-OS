@@ -26,6 +26,7 @@ import tempfile
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from alembic import command
@@ -39,6 +40,7 @@ from app.api.v1.endpoints.health import get_optional_database
 from app.db.session import Database, get_database
 from app.main import create_app
 from tests.helpers import KeyPair, World, make_verifier, new_key_pair, seed_world
+from tests.phase3_seed import seed  # noqa: F401  (registers the fixture for the Phase 3 tests)
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -77,7 +79,8 @@ def admin_server_url() -> Iterator[str]:
             pytest.fail(message)
         pytest.skip(message)
     data_dir = Path(tempfile.mkdtemp(prefix="salonos-pg-")) / "data"
-    server = pgserver.get_server(data_dir, cleanup_mode="delete")  # type: ignore[attr-defined]
+    # cast: the package is optional (absent in CI) and untyped, so avoid a version-dependent type: ignore
+    server = cast(Any, pgserver).get_server(data_dir, cleanup_mode="delete")
     try:
         yield _to_sqlalchemy_url(server.get_uri())
     finally:

@@ -7,6 +7,28 @@ No durations are given because no team size, budget or deadline was supplied (Q-
 
 ---
 
+## 0. The approved 13 phases at a glance
+
+Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B", "Phase 2A", "Phase 2B") were delivery steps *inside* phases 1 and 2 and are not separate roadmap phases.
+
+| # | Phase | Modules | Status |
+|---|---|---|---|
+| 1 | Discovery, requirements and decisions | — | ✅ complete (documents approved; open items tracked by phase in `OPEN_QUESTIONS.md`) |
+| 2 | Technical foundation | M01 | ✅ implemented locally; **integration acceptance pending** (hosted Supabase, GitHub CI — see `development/INTEGRATION_ACCEPTANCE.md`) |
+| 3 | Catalogue, staff and service–product mapping | parts of M02/M03/M06 | ✅ implemented and tested locally (migration 0002); real data waits for the P3 business answers; hosted migration waits for credential rotation |
+| 4 | Scheduling, staff portal, attendance and leave | M04, M03 | ⏳ |
+| 5 | Customer portal | M02 | ⏳ |
+| 6 | Billing and payments | M05 | ⏳ |
+| 7 | Consumable and retail inventory | M06 | ⏳ |
+| 8 | Expenses and payroll | M08 | ⏳ |
+| 9 | Complaints and reviews | M09 | ⏳ |
+| 10 | Reports and staff performance | M10 | ⏳ |
+| 11 | Retail computer vision | M07 | ⏳ |
+| 12 | AI agents and orchestration | M11 | ⏳ |
+| 13 | Churn prediction and production readiness | M12 | ⏳ |
+
+Phase 3 is **Catalogue, staff and service–product mapping**. Nothing from Phases 4–13 was pulled into Phase 3. Next: **Phase 4 — Scheduling, staff portal, attendance and leave**.
+
 ## 1. Client module order vs. proposed order
 
 Client plan: M01 Foundation → M02 Customer Portal → M03 Staff Portal → M04 Scheduling → M05 Billing → M06 Inventory → M07 Retail CV → M08 Expenses & Payroll → M09 Complaints & Reviews → M10 Reports → M11 AI Agents → M12 Churn & Deployment.
@@ -21,22 +43,25 @@ Client plan: M01 Foundation → M02 Customer Portal → M03 Staff Portal → M04
 
 ## 2. Phases
 
-### Phase 0 — Discovery (this phase) ✔ delivered for review
-Outputs: the 8 documents in `docs/`. **Gate: developer/owner approval; P0 questions answered.**
+### Phase 1 — Discovery, requirements and decisions ✅ complete
+Outputs: the requirement, architecture and decision documents in `docs/`.
+Decisions and prerequisites that were gathered *within* this phase (formerly labelled "Phase 1B"):
+- Business decisions are tracked by the phase that needs them (`requirements/OPEN_QUESTIONS.md`); technical decisions T-01…T-18 are in `requirements/OWNER_DECISIONS.md`.
+- Still to collect before Phase 3 can be designed: final branch list, franchise restrictions, price scope, menu corrections, remaining menu pages, service durations, mapping authority (P3-01…P3-08).
+- Hosting region and budget, and the legal check of customer-data handling, are needed before real data (Phase 5 / go-live), not before Phase 3.
 
-### Phase 1B — Decisions & prerequisites (short, before any code)
-- Answer P0 questions (branches, brand, billing/GST basics, roles, review policy, language, Naturals constraints).
-- Confirm brand/design direction and collect logo/brand assets (low-fidelity wireframes of key role screens for approval — *not* done in Phase 1).
-- Choose hosting regions/plan; create Supabase dev project; init Git/GitHub.
-- Legal check on data handling (Q-LEG-1).
-- Sample real data: remaining menu pages, durations, a cleaned stock snapshot.
-
-### Phase 2 — Foundation (M01)
+### Phase 2 — Technical foundation (M01) ✅ implemented locally · acceptance pending
 - Repo, CI, Docker, environments, config/secrets, lint/type/test baseline, Alembic.
 - Orgs, branches, users, memberships, roles/permissions, branch switcher/context, audit log base, RLS framework + **isolation test suite**, MFA for privileged roles, app shell with role-based navigation and chosen brand tokens, i18n setup.
+- **Delivered as two internal steps** (foundation scaffolding, then database/auth/RLS/shell). These were working labels only.
 - **Exit criteria:** owner can create branches/users; manager sees only their branch; cross-tenant/branch tests pass; no table without RLS.
 
-### Phase 3 — Catalogue, staff & service–product mapping (parts of M02/M03/M06 foundation)
+**Known Phase 2 carry-overs (need your decision on where they go; none is started):**
+- *Membership management UI/API* (owner grants roles without the CLI) — proposed to ship with **Phase 3 staff management**, since staff records are where access is granted.
+- *MFA enforcement for Owner/Accountant* and *rate limiting / CSP / WAF* — proposed as hardening in **Phase 13**, or earlier if you prefer.
+- *Browser end-to-end tests* — proposed from **Phase 4** onward, when there are real workflows to test.
+
+### Phase 3 — Catalogue, staff & service–product mapping (parts of M02/M03/M06 foundation) ✅ implemented locally — see `PHASE3_DESIGN.md`
 - Service catalogue (categories, variants by length, Regular/Member prices, durations), import from menus after cleansing.
 - Staff profiles, skills, branch assignment.
 - Product master (consumable + retail), units/conversions, **service–product mapping with branch overrides** (from `PDT MAPPING`, `ADOOR`, `ATTINGAL`, `VARKALA`).
@@ -108,7 +133,7 @@ RLS isolation tests · audit logging for new sensitive actions · input validati
 | Unclear business rules (payroll, membership, mapping quantities) | Resolve per-phase P1 questions *before* design of that phase |
 | Dirty source data (stock sheets, menu typos) | Explicit cleansing + owner sign-off on imports |
 | Scope too big for a single developer | Strict phase gates; defer CV/AI/churn until core is in real use |
-| Franchise constraints (Naturals) not known | Q-BIZ-1 answered in Phase 1B |
+| Franchise constraints (Naturals) not known | P3-02 answered before Phase 3 design |
 | Privacy/compliance gaps | Legal review, consent design, PII minimisation |
 | Staff adoption (usage entry is extra work) | Prefilled mapping, 2-tap entry, mobile UX, pilot with feedback |
 | AI value without data | Rules first; AI after data accumulates |

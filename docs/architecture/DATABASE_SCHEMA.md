@@ -1,6 +1,6 @@
-# Database Schema (Phase 2)
+# Database Schema (Phases 2–3)
 
-Status: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
+Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 7 below). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
 This is the technical foundation only: tenancy, identity, access control and audit. No business tables (customers, appointments, billing, inventory, …) exist yet.
 
 ## 1. Conventions
@@ -136,6 +136,24 @@ Row access beyond these grants is decided by RLS policies; see [SECURITY_ARCHITE
 ## 5. Seed data
 
 Only reference data: the 7 permissions, 5 roles and their 18 role-permission links. **No** organizations, branches, people, customers or staff are inserted by migrations. The first organization, branch and owner are created by an operator with `python -m app.cli` (see [SUPABASE_SETUP.md](../development/SUPABASE_SETUP.md)).
+
+## 6b. Phase 3 tables (migration `0002_catalogue_staff_mapping`)
+
+| Table | Purpose | Notable rules |
+|---|---|---|
+| `service_categories` | Menu sections | unique name per organization (non-archived) |
+| `services` | Sellable services | `audience` women/men/all; unique name per audience; `duration_minutes` nullable (not guessed); status draft/active/inactive/archived |
+| `service_variants` | Priced options (Short/Medium/Long, area, standard) | `numeric(12,2)` regular/member price (NULL = unknown); `member_available=false` = "NA"; unique label; one unlabeled standard variant |
+| `branch_variant_overrides` | Per-branch availability/price | unique (branch, variant); NULL price = inherit |
+| `staff_designations` | Owner-defined job titles | none seeded |
+| `staff_members` | Employee records | optional unique link to a login per organization |
+| `staff_branch_assignments` | Where staff work | one active primary branch per person |
+| `staff_service_skills` | Services a person can perform | `is_active` instead of delete |
+| `products` | Product master (consumable / retail) | units g/ml/piece/kit; unique identity (kind+brand+name+shade); unique barcode |
+| `product_groups`, `product_group_members` | "Any of these products" (one unit) | `is_active` instead of delete |
+| `service_product_mappings` | Consumption lines | target = product **xor** group; mode fixed/range/actual/excluded with null-safe CHECKs; `source_text` verbatim; draft → active needs `approved_at`/`approved_by` |
+
+Every table: `organization_id`, composite tenant foreign keys, RLS enabled **and** forced, column-level UPDATE grants, no DELETE, `updated_at` trigger. New permission keys: `catalogue.*`, `staff.*`, `product.*`, `mapping.*` (read/manage). Design and decisions: [PHASE3_DESIGN.md](PHASE3_DESIGN.md).
 
 ## 6. Not in this schema (deliberately)
 

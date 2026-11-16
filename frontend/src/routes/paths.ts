@@ -5,4 +5,7 @@ export const paths = {
   unauthorized: '/unauthorized',
   noAccess: '/no-access',
   branches: '/branches',
+  catalogue: '/catalogue',
+  team: '/team',
+  products: '/products',
 } as const

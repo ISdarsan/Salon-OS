@@ -59,6 +59,7 @@ def make_token(
     role: str = "authenticated",
     extra: dict[str, Any] | None = None,
     omit: tuple[str, ...] = (),
+    headers: dict[str, Any] | None = None,
 ) -> str:
     now = int(time.time())
     payload: dict[str, Any] = {
@@ -75,7 +76,7 @@ def make_token(
         payload.update(extra)
     for key in omit:
         payload.pop(key, None)
-    return jwt.encode(payload, keys.private_key, algorithm="ES256")
+    return jwt.encode(payload, keys.private_key, algorithm="ES256", headers=headers)
 
 
 @dataclass(frozen=True)

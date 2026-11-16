@@ -6,14 +6,13 @@ Migrations must run as the owner role (e.g. Supabase's `postgres`), never as `sa
 """
 
 from logging.config import fileConfig
-from typing import Any
 
 from alembic import context
 from sqlalchemy import create_engine, pool, text
 
 import app.models  # noqa: F401  (registers every model on Base.metadata)
 from app.core.config import get_settings
-from app.db.base import APP_SCHEMA, Base
+from app.db.base import Base, alembic_include_object
 
 config = context.config
 
@@ -36,16 +35,6 @@ def _database_url() -> str:
     return url.get_secret_value()
 
 
-def _include_object(
-    obj: Any, name: str | None, type_: str, reflected: bool, compare_to: Any
-) -> bool:
-    # Only manage objects in our own schema; never touch Supabase-managed schemas.
-    schema = getattr(obj, "schema", None)
-    if type_ == "table":
-        return schema == APP_SCHEMA
-    return True
-
-
 def run_migrations_offline() -> None:
     context.configure(
         url=_database_url(),
@@ -54,7 +43,7 @@ def run_migrations_offline() -> None:
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
         include_schemas=True,
-        include_object=_include_object,
+        include_object=alembic_include_object,
         version_table=VERSION_TABLE,
         version_table_schema=VERSION_SCHEMA,
     )
@@ -72,7 +61,7 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             compare_type=True,
             include_schemas=True,
-            include_object=_include_object,
+            include_object=alembic_include_object,
             version_table=VERSION_TABLE,
             version_table_schema=VERSION_SCHEMA,
         )

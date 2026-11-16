@@ -7,16 +7,24 @@ operators only and are never exposed over HTTP. Typical first-time setup:
     python -m app.cli create-branch --org my-salon-group --name "Main" --code MAIN
     # the owner signs in once (creating their profile), then:
     python -m app.cli grant-role --org my-salon-group --email owner@example.com --role owner
+
+Importing data prepared as CSV (always creates DRAFTS for the owner to review; dry run unless --commit):
+    python -m app.cli import-products   --org my-salon-group --file products.csv
+    python -m app.cli import-catalogue  --org my-salon-group --file catalogue.csv --commit
+    python -m app.cli import-mappings   --org my-salon-group --file mappings.csv
+Formats: docs/development/DATA_IMPORT.md
 """
 
 import argparse
 import sys
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_database
 from app.models import Branch, Membership, Organization, Role, UserProfile
+from app.services import import_service
 from app.services.audit_service import record_audit_event
 
 
@@ -88,6 +96,52 @@ def _grant_role(
     )
 
 
+def _run_import(kind: str, org_slug: str, path: Path, commit: bool) -> int:
+    importers = {
+        "catalogue": import_service.import_catalogue,
+        "products": import_service.import_products,
+        "mappings": import_service.import_mappings,
+    }
+    content = path.read_text(encoding="utf-8")
+    database = get_database()
+    with database.admin_connection() as connection, Session(connection) as session:
+        transaction = session.begin()
+        organization = session.scalars(
+            select(Organization).where(Organization.slug == org_slug)
+        ).one()
+        report = importers[kind](session, organization.id, content)
+        committed = commit and not report.errors
+        if committed:
+            record_audit_event(
+                session,
+                actor_user_id=None,
+                action=f"import.{kind}",
+                resource_type="import",
+                organization_id=organization.id,
+                metadata={
+                    "rows": report.rows_read,
+                    "created": report.created,
+                    "skipped": report.skipped_existing,
+                },
+            )
+            transaction.commit()
+        else:
+            transaction.rollback()
+    print(f"{kind} import: {report.rows_read} row(s) read")
+    for what, count in report.created.items():
+        print(f"  {'created' if committed else 'would create'} {count} {what} (as drafts)")
+    print(f"  already existing (skipped): {report.skipped_existing}")
+    for issue in report.warnings:
+        print(f"  warning  line {issue.line}: {issue.message}")
+    for issue in report.errors:
+        print(f"  ERROR    line {issue.line}: {issue.message}")
+    if report.errors:
+        print("Nothing was saved: fix the errors above in the CSV and run again.")
+        return 2
+    print("Saved." if committed else "Dry run only. Add --commit to save these as drafts.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -111,7 +165,15 @@ def main(argv: list[str] | None = None) -> int:
         "--branch-code", help="limit the grant to one branch (omit for organization-wide)"
     )
 
+    for name in ("import-catalogue", "import-products", "import-mappings"):
+        imp = commands.add_parser(name)
+        imp.add_argument("--org", required=True, help="organization slug")
+        imp.add_argument("--file", required=True, type=Path)
+        imp.add_argument("--commit", action="store_true", help="save as drafts (default: dry run)")
+
     args = parser.parse_args(argv)
+    if args.command.startswith("import-"):
+        return _run_import(args.command.removeprefix("import-"), args.org, args.file, args.commit)
     database = get_database()
     with database.admin_connection() as connection, Session(connection) as session, session.begin():
         if args.command == "create-organization":

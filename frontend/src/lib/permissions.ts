@@ -14,6 +14,14 @@ export const Perm = {
   USER_READ: 'user.read',
   USER_MANAGE: 'user.manage',
   AUDIT_READ: 'audit.read',
+  CATALOGUE_READ: 'catalogue.read',
+  CATALOGUE_MANAGE: 'catalogue.manage',
+  STAFF_READ: 'staff.read',
+  STAFF_MANAGE: 'staff.manage',
+  PRODUCT_READ: 'product.read',
+  PRODUCT_MANAGE: 'product.manage',
+  MAPPING_READ: 'mapping.read',
+  MAPPING_MANAGE: 'mapping.manage',
 } as const
 
 export const ROLE_KEYS = ['owner', 'branch_manager', 'accountant', 'staff', 'customer'] as const

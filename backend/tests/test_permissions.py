@@ -19,6 +19,14 @@ ALL_PERMISSIONS = [
     Perm.USER_READ,
     Perm.USER_MANAGE,
     Perm.AUDIT_READ,
+    Perm.CATALOGUE_READ,
+    Perm.CATALOGUE_MANAGE,
+    Perm.STAFF_READ,
+    Perm.STAFF_MANAGE,
+    Perm.PRODUCT_READ,
+    Perm.PRODUCT_MANAGE,
+    Perm.MAPPING_READ,
+    Perm.MAPPING_MANAGE,
 ]
 
 
@@ -88,7 +96,7 @@ def test_python_and_sql_permission_checks_agree_for_every_combination(
             database, person, org, branch, permission
         ), (person.email, org, branch, permission)
         checked += 1
-    assert checked == 280  # 8 people x valid (org, branch) pairs x 7 permissions
+    assert checked == 600  # 8 people x valid (org, branch) pairs x 15 permissions
 
 
 def test_role_expectations(database: Database, world: World) -> None:

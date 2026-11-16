@@ -35,3 +35,9 @@ Thumbs.db
 # business-confidential data and third-party branding. Not committed until the owner confirms the
 # repository is private and approves sharing. Remove this line once that is confirmed.
 /assets/
+
+# Local-only fingerprints of previously exposed credentials (used by scripts/configure_env.py)
+scripts/.exposed_fingerprints
+
+# Locally prepared import files (derived from confidential client material). Never commit.
+/import/

@@ -52,7 +52,7 @@ Parity between SQL `has_permission` and the Python implementation is tested over
 | Staff | branch | organization.read, branch.read |
 | Customer | org-wide | organization.read, branch.read |
 
-These are Phase 2 *foundation* permissions only. Module permissions (e.g. `billing.refund`, `inventory.adjust`, `payroll.approve`) are added with their modules.
+Phase 3 adds `catalogue.read/manage`, `staff.read/manage`, `product.read/manage` and `mapping.read/manage` (bundles and rationale: [PHASE3_DESIGN.md](PHASE3_DESIGN.md) §4); owners get all, branch managers/accountants/staff are read-only, customers read the catalogue only. The list below is the Phase 2 *foundation* set. Module permissions (e.g. `billing.refund`, `inventory.adjust`, `payroll.approve`) are added with their modules.
 
 ### 2.4 Backend enforcement
 - `Depends(require_org_permission(Perm.BRANCH_MANAGE))` — organization-level permission (403 if missing).

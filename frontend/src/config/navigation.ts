@@ -1,4 +1,15 @@
-import { Building2, Calculator, Crown, LayoutDashboard, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react'
+import {
+  Building2,
+  Calculator,
+  Crown,
+  FlaskConical,
+  LayoutDashboard,
+  Scissors,
+  ShieldCheck,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ParseKeys } from 'i18next'
 import { PORTAL_PATHS, Perm, type RoleKey } from '@/lib/permissions'
 
@@ -33,4 +44,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: 'staff', labelKey: 'nav.portal.staff', to: PORTAL_PATHS.staff, icon: ShieldCheck, roles: ['staff'] },
   { id: 'customer', labelKey: 'nav.portal.customer', to: PORTAL_PATHS.customer, icon: UserRound, roles: ['customer'] },
   { id: 'branches', labelKey: 'nav.branches', to: '/branches', icon: Building2, permission: Perm.BRANCH_READ },
+  { id: 'catalogue', labelKey: 'nav.catalogue', to: '/catalogue', icon: Scissors, permission: Perm.CATALOGUE_READ },
+  { id: 'team', labelKey: 'nav.team', to: '/team', icon: Users, permission: Perm.STAFF_READ },
+  { id: 'products', labelKey: 'nav.products', to: '/products', icon: FlaskConical, permission: Perm.PRODUCT_READ },
 ]

@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # Only for legacy projects that still sign JWTs with a shared HS256 secret. Leave unset when the
     # project uses asymmetric signing keys (verified through the JWKS endpoint).
     supabase_jwt_secret: SecretStr | None = None
+    # Override only if your project publishes its signing keys somewhere other than the default
+    # <SUPABASE_URL>/auth/v1/.well-known/jwks.json (Supabase docs show both that and /auth/v1/jwks).
+    supabase_jwks_url: str | None = None
     jwt_audience: str = "authenticated"
     jwt_leeway_seconds: int = Field(default=10, ge=0, le=60)
 
@@ -69,6 +72,8 @@ class Settings(BaseSettings):
 
     @property
     def jwks_url(self) -> str | None:
+        if self.supabase_jwks_url:
+            return self.supabase_jwks_url
         return f"{self.jwt_issuer}/.well-known/jwks.json" if self.jwt_issuer else None
 
 

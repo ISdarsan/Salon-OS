@@ -111,13 +111,21 @@ export function makeAuthClient(initial: AuthSession | null): FakeAuthClient {
 
 // --- fake backend --------------------------------------------------------------------------------
 
-export type Handler = unknown | ((request: { url: URL; headers: Headers }) => Response)
+export interface MockRequest {
+  url: URL
+  headers: Headers
+  method: string
+  body: unknown
+}
+export type Handler = unknown | ((request: MockRequest) => Response)
 
 /** Replace fetch with an in-memory API keyed by URL path. Unknown paths answer 404 in the real error shape. */
 export function mockApi(handlers: Record<string, Handler>) {
   const spy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = new URL(String(input))
     const headers = new Headers(init?.headers)
+    const method = (init?.method ?? 'GET').toUpperCase()
+    const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
     const handler = handlers[url.pathname]
     if (handler === undefined) {
       return Promise.resolve(
@@ -126,8 +134,9 @@ export function mockApi(handlers: Record<string, Handler>) {
         }),
       )
     }
-    if (typeof handler === 'function')
-      return Promise.resolve((handler as (r: { url: URL; headers: Headers }) => Response)({ url, headers }))
+    if (typeof handler === 'function') {
+      return Promise.resolve((handler as (r: MockRequest) => Response)({ url, headers, method, body }))
+    }
     return Promise.resolve(new Response(JSON.stringify(handler), { status: 200 }))
   })
   return spy

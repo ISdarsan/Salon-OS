@@ -55,6 +55,15 @@
 | T-16 | Money as exact decimals; invoices immutable (credit/debit notes); idempotent write endpoints; UTC storage + branch timezone | Correctness | — |
 | T-17 | Modular monolith, PWA (mobile-first), monorepo, CI, Docker; background-job tooling chosen when first needed (Phase 4) | See tech stack doc | — |
 | T-18 | Dev Supabase project holds **synthetic data only**; production project created in the chosen region before real data | Region cannot be changed after creation | part of Q-HOST-1 |
+| T-19 | **Mapping resolution rules:** only approved lines in their date window; each component resolved independently; most specific wins (branch+variant > branch > organization+variant > organization); an `excluded` line removes an inherited component | Needed for per-branch overrides and length-dependent amounts; see `architecture/PHASE3_DESIGN.md` | — |
+| T-20 | **Draft → approve:** manual and imported mapping lines start as drafts; a person approves (audited); approval needs an active product/group and no overlap | Phase 3 exit criterion (owner approves line by line) | — |
+| T-21 | **Approved mapping lines are immutable** except end-dating/notes; changes are new lines from a later date | Traceable history | — |
+| T-22 | A service can be **active only when every live variant has a regular price**; unknown prices are never defaulted to 0 | Data completeness | P3-04 |
+| T-23 | Non-managers and customers see **only active** catalogue/product/mapping rows (RLS) | Drafts must not leak | — |
+| T-24 | **Branch-level management is configuration:** by default only owners manage prices and mapping; granting `catalogue.manage`/`mapping.manage` to a branch-scoped role enables branch overrides with no code change | Owner has not said whether managers may set prices | P3-03 |
+| T-25 | Staff privacy: branch roles see only staff assigned to their branch; phone/email only for organization-wide staff managers; never in audit metadata | Privacy by default | — |
+| T-26 | Units `g`/`ml`/`piece`/`kit`; quantities in the product's own unit, no conversion; group members share a unit | Prevents silent unit errors | P3-07 |
+| T-27 | **Imports are CSV, draft-only, dry-run by default, all-or-nothing on commit**; unreadable cells are errors, never guesses | Owner reviews; no invented data | P3-04, P3-06, P3-07 |
 
 ## C. Reported as discussed — answer not in project materials (team to record)
 

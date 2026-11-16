@@ -2,7 +2,10 @@
  * English strings — the source of truth. Every UI string lives in a locale file, never in a component.
  * Other languages are partial: anything missing falls back to English.
  */
+import { phase3 } from './en.phase3'
+
 export const en = {
+  ...phase3,
   app: {
     name: 'SalonOS',
     tagline: 'Multi-branch salon management',
@@ -25,6 +28,10 @@ export const en = {
   },
   nav: {
     branches: 'Branches',
+    catalogue: 'Service catalogue',
+    team: 'Team',
+    products: 'Products',
+    mapping: 'Product usage',
     portal: {
       owner: 'Owner',
       branch_manager: 'Branch admin',
@@ -135,6 +142,7 @@ export const en = {
     validation: 'Some of the information is not valid.',
     conflict: 'That conflicts with existing information.',
     server: 'The server had a problem. Please try again shortly.',
+    details: 'Details: {{message}}',
   },
 }
 

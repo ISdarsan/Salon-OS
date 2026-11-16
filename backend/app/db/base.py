@@ -40,3 +40,17 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
     )
+
+
+def alembic_include_object(
+    obj: object, name: str | None, type_: str, reflected: bool, compare_to: object
+) -> bool:
+    """Shared by alembic/env.py and the model-vs-migration test.
+
+    * Only tables in our own schema are managed (never Supabase-managed schemas).
+    * Partial/expression unique indexes (named ``ux_*``) are created in the migrations as raw SQL because
+      Alembic cannot faithfully compare them; dedicated tests assert they exist and behave.
+    """
+    if type_ == "table":
+        return getattr(obj, "schema", None) == APP_SCHEMA
+    return not (type_ == "index" and (name or "").startswith("ux_"))

@@ -60,6 +60,9 @@ Effective rules:
 
 Suspended profiles, memberships or organizations lose access immediately (checked inside the helpers on every query).
 
+### 4b. Phase 3 policy additions
+Reference data (categories, services, variants, designations, products, groups) is readable through **any** grant carrying the read permission (so a branch-scoped staff member can read the organization catalogue) and writable only by **organization-wide** managers; non-managers only ever see **active** rows (drafts stay private). Branch overrides and branch-level mapping lines use `has_permission(org, branch, …)` so a branch-scoped grant reaches only its own branch. Staff rows follow branch assignments through `can_access_staff`. New SECURITY DEFINER helpers: `has_permission_anywhere`, `can_access_staff`, `branch_belongs_to_org` (all `search_path=''`). Tests: `test_phase3_rls.py`.
+
 ## 5. Tenant & branch isolation guarantees (and evidence)
 
 | Guarantee | Mechanism | Test |
@@ -98,13 +101,13 @@ Captured today: first-time profile creation, branch creation (API), organization
 
 | # | Limitation | Impact / plan |
 |---|---|---|
-| 1 | **Supabase connectivity not yet verified** — blocked until the exposed credentials are rotated | Migrations and RLS were verified on PostgreSQL 16 (embedded and CI container), not on the hosted project |
+| 1 | **Supabase connectivity not yet verified** — blocked until the exposed credentials are rotated | Migrations and RLS were verified on PostgreSQL 16 (embedded and CI container) **and on a Supabase-shaped database** (non-superuser owner; `auth`/`storage`/`public` proven unchanged), not on the hosted project. Procedure: `development/INTEGRATION_ACCEPTANCE.md` |
 | 2 | Hosted Supabase specifics (`postgres` role privileges for `CREATE ROLE`/`GRANT`, pooler mode) are untested here | First hosted migration may need a small adjustment; `SUPABASE_SETUP.md` lists what to check |
 | 3 | The helper functions are `SECURITY DEFINER` and rely on the migration owner bypassing RLS (true for `postgres`/superuser). On an owner without `BYPASSRLS`, FORCE RLS would make them recurse | Documented requirement; migration test environment mirrors it |
 | 4 | If an attacker achieves arbitrary SQL execution inside a request transaction they could call `set_config('app.auth_user_id', …)` | Requires SQL injection; mitigated by SQLAlchemy parameterization and no raw SQL from user input. Defence: keep it that way; review any `text()` use |
-| 5 | MFA is not enforced for privileged roles yet | Supabase supports TOTP; enforcement is a Phase 3 hardening task |
+| 5 | MFA is not enforced for privileged roles yet | Supabase supports TOTP; enforcement proposed for Phase 13 hardening (earlier if the owner prefers) |
 | 6 | No API rate limiting / WAF / CSP yet | Production hosting layer; track before go-live |
 | 7 | Audit covers writes implemented so far, not reads | Read-auditing of sensitive customer data to be decided with the privacy requirements |
-| 8 | Membership management API and UI do not exist yet (CLI only) | Phase 3 |
+| 8 | Membership management API and UI do not exist yet (CLI only) | proposed with Phase 3 staff management (needs approval) |
 | 9 | Role/permission definitions are global (not per-organization editable) | Per-organization custom bundles can be added without breaking the model |
 | 10 | Frontend bundle ~0.8 MB (no code splitting yet) | Performance work later |

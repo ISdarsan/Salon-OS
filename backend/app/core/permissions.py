@@ -19,6 +19,14 @@ class Perm:
     USER_READ: Final = "user.read"
     USER_MANAGE: Final = "user.manage"
     AUDIT_READ: Final = "audit.read"
+    CATALOGUE_READ: Final = "catalogue.read"
+    CATALOGUE_MANAGE: Final = "catalogue.manage"
+    STAFF_READ: Final = "staff.read"
+    STAFF_MANAGE: Final = "staff.manage"
+    PRODUCT_READ: Final = "product.read"
+    PRODUCT_MANAGE: Final = "product.manage"
+    MAPPING_READ: Final = "mapping.read"
+    MAPPING_MANAGE: Final = "mapping.manage"
 
 
 class RoleKey:

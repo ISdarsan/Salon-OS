@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.context import AuthContext, Scope
-from app.core.errors import ForbiddenError, NotAuthenticatedError
+from app.core.errors import ForbiddenError, NotAuthenticatedError, NotFoundError
 from app.core.security import JWTVerifier, TokenClaims
 from app.db.session import Database, get_database
 from app.repositories.branches import BranchRepository
@@ -120,3 +120,25 @@ def get_scope(
             raise ForbiddenError("You cannot work in the requested organization.")
         return Scope(organization_id=organization_id, branch_id=None)
     return Scope(organization_id=None, branch_id=None)
+
+
+def require_branch_permission(permission: str) -> Callable[..., AuthContext]:
+    """Branch-level permission: an organization-wide grant or a grant for exactly that branch.
+
+    Also confirms the branch really belongs to the organization in the path (a foreign or unknown branch id
+    is a 404), so a valid grant can never be used against another tenant's branch.
+    """
+
+    def dependency(
+        organization_id: uuid.UUID,
+        branch_id: uuid.UUID,
+        ctx: Annotated[AuthContext, Depends(get_auth_context)],
+        session: Annotated[Session, Depends(get_session)],
+    ) -> AuthContext:
+        if not ctx.has_permission(permission, organization_id, branch_id):
+            raise ForbiddenError()
+        if not BranchRepository(session).belongs_to_organization(organization_id, branch_id):
+            raise NotFoundError()
+        return ctx
+
+    return dependency

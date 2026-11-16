@@ -23,7 +23,14 @@ export function formatNumber(value: number, language: string, options?: Intl.Num
 }
 
 export function formatCurrency(value: number, language: string, currency = 'INR') {
-  return new Intl.NumberFormat(localeFor(language), { style: 'currency', currency }).format(value)
+  // Whole-rupee amounts read better without ".00" (menu prices are whole numbers).
+  const fraction = Number.isInteger(value) ? 0 : 2
+  return new Intl.NumberFormat(localeFor(language), {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: fraction,
+    maximumFractionDigits: fraction,
+  }).format(value)
 }
 
 /** Formatters bound to the active UI language. */

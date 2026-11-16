@@ -3,6 +3,10 @@ import { ErrorScreen } from '@/components/feedback/ErrorScreen'
 import type { RouteHandle } from '@/components/navigation/Breadcrumbs'
 import { AppShell } from '@/layouts/AppShell'
 import { BranchesPage } from '@/pages/BranchesPage'
+import { CataloguePage } from '@/pages/catalogue/CataloguePage'
+import { MappingPage } from '@/pages/catalogue/MappingPage'
+import { ProductsPage } from '@/pages/products/ProductsPage'
+import { TeamPage } from '@/pages/team/TeamPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { NoAccessPage } from '@/pages/NoAccessPage'
@@ -58,6 +62,32 @@ export const routeObjects: RouteObject[] = [
                     element: <RequirePermission permission={Perm.BRANCH_READ} />,
                     handle: handle('nav.branches'),
                     children: [{ index: true, element: <BranchesPage /> }],
+                  },
+                  {
+                    path: paths.catalogue,
+                    element: <RequirePermission permission={Perm.CATALOGUE_READ} />,
+                    handle: handle('nav.catalogue'),
+                    children: [
+                      { index: true, element: <CataloguePage /> },
+                      {
+                        path: ':serviceId/mapping',
+                        element: <RequirePermission permission={Perm.MAPPING_READ} />,
+                        handle: handle('nav.mapping'),
+                        children: [{ index: true, element: <MappingPage /> }],
+                      },
+                    ],
+                  },
+                  {
+                    path: paths.team,
+                    element: <RequirePermission permission={Perm.STAFF_READ} />,
+                    handle: handle('nav.team'),
+                    children: [{ index: true, element: <TeamPage /> }],
+                  },
+                  {
+                    path: paths.products,
+                    element: <RequirePermission permission={Perm.PRODUCT_READ} />,
+                    handle: handle('nav.products'),
+                    children: [{ index: true, element: <ProductsPage /> }],
                   },
                   { path: paths.unauthorized, element: <UnauthorizedPage /> },
                 ],
