@@ -95,6 +95,21 @@
 | T-39 | Internal notes are staff-only (separate table); customers never see them or booking history | Privacy | — |
 | T-40 | The branch **time zone is a branch setting** (IANA), set by the owner; scheduling shows branch-local time | Correct local times; the value is the owner's to confirm | P4-11 |
 
+## B3. Phase 5 — customer portal
+
+None of P5-01…P5-06 is answered anywhere in the project materials (U-06, U-07, U-08 remain UNRECORDED). The portal is therefore built **policy-neutral**; these team decisions only keep it safe and are revisable.
+
+| ID | Decision | Why | Open question |
+|---|---|---|---|
+| T-41 | Customers sign in with the **existing e-mail sign-in**; no OTP/SMS provider is built or activated | Provider and per-SMS cost are an owner decision | P5-01 |
+| T-42 | **Self-registration is off** until an owner enables it; joining needs the salon code and grants only the `customer` role | No uninvited sign-ups | P5-01 |
+| T-43 | An account is attached to an existing customer record **only after a person reviews a link request**; an e-mail match is a hint, never proof | Prevents claiming someone else's history | P5-05 |
+| T-44 | The portal uses neutral styling and the organization's own name; **no Naturals marks or other third-party assets** | Permission not recorded | P5-02 |
+| T-45 | Consent texts are **owner-authored and versioned**; the system contains **no legal wording**, retention period or deletion rule; deletion requests are reviewed by a person and approving one deletes nothing | Policy unresolved | P5-03 |
+| T-46 | **No health, allergy, skin, hair or patch-test data** is collected or shown | Visibility rules unresolved | P5-04 |
+| T-47 | Customers see **verified time slots only**; with no slot length, unknown duration, no schedule or no branch time zone they ask for a time and the salon confirms. Slots are re-validated on submit | Never invent availability | P3-05, P4-11 |
+| T-48 | Customers do **not** see member prices, stylist skills or designations; web only | Membership rules and public-display approval unresolved | P6-04, P5-06 |
+
 ## C. Reported as discussed — answer not in project materials (team to record)
 
 Fill the **Recorded answer** column from your owner discussions. Leave blank if unknown; do not guess. Anything still blank moves to OPEN (see `OPEN_QUESTIONS.md`, which already lists these by the phase that needs them).

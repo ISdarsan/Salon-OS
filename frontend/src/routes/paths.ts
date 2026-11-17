@@ -18,5 +18,6 @@ export const paths = {
   myAttendance: '/my/attendance',
   myLeave: '/my/leave',
   book: '/book',
+  customerPortal: '/customer-portal',
   notifications: '/notifications',
 } as const

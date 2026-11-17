@@ -4,10 +4,12 @@
  */
 import { phase3 } from './en.phase3'
 import { phase4 } from './en.phase4'
+import { phase5 } from './en.phase5'
 
 export const en = {
   ...phase3,
   ...phase4,
+  ...phase5,
   app: {
     name: 'SalonOS',
     tagline: 'Multi-branch salon management',
@@ -18,6 +20,7 @@ export const en = {
     signOut: 'Sign out',
     language: 'Language',
     notifications: 'Notifications',
+    customerPortal: 'Customer portal',
     noNotifications: 'You are all caught up.',
     backToHome: 'Back to home',
     openMenu: 'Open navigation menu',
@@ -43,7 +46,7 @@ export const en = {
     myDay: 'My day',
     myAttendance: 'Punch in / out',
     myLeave: 'My leave',
-    book: 'Book an appointment',
+    customerPortal: 'Customer portal',
     notifications: 'Notifications',
     portal: {
       owner: 'Owner',
@@ -158,6 +161,8 @@ export const en = {
     conflict: 'That conflicts with existing information.',
     appointmentConflict: 'That stylist already has an appointment at that time.',
     stylistUnavailable: 'That stylist is not available at that time.',
+    slotUnavailable: 'That time is no longer available. Please choose another time.',
+    linkPending: 'The salon is still confirming your account. You can do this once that is done.',
     server: 'The server had a problem. Please try again shortly.',
     details: 'Details: {{message}}',
   },

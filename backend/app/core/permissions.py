@@ -45,6 +45,10 @@ class Perm:
     LEAVE_APPROVE: Final = "leave.approve"
     LEAVE_MANAGE: Final = "leave.manage"
     NOTIFICATION_READ: Final = "notification.read"
+    PRIVACY_REQUEST: Final = "privacy.request"
+    PRIVACY_READ: Final = "privacy.read"
+    PRIVACY_MANAGE: Final = "privacy.manage"
+    CUSTOMER_LINK: Final = "customer.link"
 
 
 class RoleKey:

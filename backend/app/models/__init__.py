@@ -5,6 +5,15 @@ from app.models.branch import Branch
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
 from app.models.membership import Membership
 from app.models.organization import Organization
+from app.models.portal import (
+    ConsentVersion,
+    CustomerConsent,
+    CustomerLinkCandidate,
+    CustomerLinkRequest,
+    OrganizationPortalSettings,
+    PrivacyRequest,
+    PrivacyRequestEvent,
+)
 from app.models.product import Product, ProductGroup, ProductGroupMember, ServiceProductMapping
 from app.models.role import Permission, Role, RolePermission
 from app.models.scheduling import (
@@ -26,6 +35,13 @@ from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMembe
 from app.models.user_profile import UserProfile
 
 __all__ = [
+    "ConsentVersion",
+    "CustomerConsent",
+    "CustomerLinkCandidate",
+    "CustomerLinkRequest",
+    "OrganizationPortalSettings",
+    "PrivacyRequest",
+    "PrivacyRequestEvent",
     "Appointment",
     "AppointmentInternalNote",
     "AppointmentService",

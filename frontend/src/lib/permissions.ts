@@ -40,6 +40,10 @@ export const Perm = {
   LEAVE_APPROVE: 'leave.approve',
   LEAVE_MANAGE: 'leave.manage',
   NOTIFICATION_READ: 'notification.read',
+  PRIVACY_REQUEST: 'privacy.request',
+  PRIVACY_READ: 'privacy.read',
+  PRIVACY_MANAGE: 'privacy.manage',
+  CUSTOMER_LINK: 'customer.link',
 } as const
 
 export const ROLE_KEYS = ['owner', 'branch_manager', 'receptionist', 'accountant', 'staff', 'customer'] as const

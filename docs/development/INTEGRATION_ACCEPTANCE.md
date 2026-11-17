@@ -120,6 +120,7 @@ Never put the secret key, a service-role key or the database password in a `fron
 | Backend | `ruff`, `ruff format`, `mypy --strict`: clean · **140 tests pass** (was 122) |
 | **Clean-environment CI reproduction** (no `localdb` extra, database from `TEST_DATABASE_URL`, `REQUIRE_DB_TESTS=1`) | ruff ✔ · format ✔ · mypy ✔ (after fix) · pytest ✔ |
 | Frontend | typecheck, oxlint, prettier, 55 tests, build ✔; `package-lock.json` contains the Linux native bindings (`@oxlint`, `@rolldown`, `lightningcss`, `@tailwindcss/oxide`) so `npm ci` works on `ubuntu-latest` |
+| Offline migration SQL — Phase 5 (`0004`) | 461 lines; 7 CREATE TABLE, 15 CREATE POLICY, 9 CREATE FUNCTION + 1 CREATE OR REPLACE (the availability helper, restored on downgrade), 5 CREATE TRIGGER, 12 GRANT, 5 REVOKE (one is `UPDATE (user_profile_id)` on `customers`, re-granted on downgrade); **0** DROP / DELETE FROM / TRUNCATE / CREATE EXTENSION; no reference to Supabase-managed schemas |
 | Offline migration SQL — Phase 4 (`0003`) | 974 lines; 13 CREATE TABLE, 38 CREATE POLICY, 16 CREATE FUNCTION (12 helpers + 4 trigger functions), 14 CREATE TRIGGER, 26 GRANT; **0** DROP / DELETE FROM / TRUNCATE / CREATE EXTENSION; no reference to Supabase-managed schemas (`auth`, `storage`); the only data statements are INSERTs of the 18 permissions, the `receptionist` role and role bundles |
 | Offline migration SQL — Phase 3 (`0002`) | 655 lines; 12 CREATE TABLE, 36 CREATE POLICY, 3 functions, 26 GRANT; **0** DROP/DELETE/TRUNCATE (the only UPDATE is Alembic's own version row); **0** references to Supabase-managed schemas. Upgrade is applied together with `0001` in one run |
 | Offline migration SQL — Phase 2 (`0001`) | 534 lines; kinds: 9 CREATE TABLE (8 + Alembic's), 16 CREATE POLICY, 18 GRANT, 3 REVOKE, 8 CREATE FUNCTION, 8 TRIGGER, 1 CREATE ROLE, 2 CREATE SCHEMA, 31 INSERT (reference data only); **0** DROP/DELETE/TRUNCATE/UPDATE; **0** references to Supabase-managed schemas |
@@ -166,7 +167,7 @@ Select-String -Path migration_preview.sql -Pattern "DROP |DELETE |TRUNCATE |UPDA
 ```powershell
 cd D:\SalonOS\backend
 .\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m alembic current          # expect: 0003_scheduling_workforce (head)
+.\.venv\Scripts\python.exe -m alembic current          # expect: 0004_customer_portal (head)
 ```
 Runs in one transaction: it either completes or leaves nothing behind. **Do not run `alembic downgrade` on this database.** If it fails, copy the error and stop; do not retry blindly. Typical causes: the connection string uses the transaction pooler (6543), or the connecting role lacks `CREATEROLE`.
 
@@ -174,7 +175,7 @@ Runs in one transaction: it either completes or leaves nothing behind. **Do not 
 Open `backend/sql/verify_rls.sql`; in the Supabase **SQL editor** (or `psql`) run **one block at a time**:
 | Block | Expect |
 |---|---|
-| **A** | 12 rows, every `result` = `PASS` (33 tables, 33+ permissions) |
+| **A** | 12 rows, every `result` = `PASS` (40 tables, 37+ permissions) |
 | **B** | message `PASS: restricted role is isolated…` (it writes nothing; any refused write is the PASS path) |
 | **C** | after §4.6 — replace the uuid with the owner's *User UID* (Authentication → Users); `PASS: user … sees exactly their 1 organization(s)…` |
 | **D** | optional table view of what that user can see |

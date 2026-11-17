@@ -1,6 +1,6 @@
 # Project Structure
 
-Status after **Phase 4**. Layout and layering rules for the monorepo.
+Status after **Phase 5**. Layout and layering rules for the monorepo.
 
 ```
 SalonOS/
@@ -28,17 +28,19 @@ backend/
 │  ├─ db/                         base.py (schema, naming, mixins) · session.py (RLS-aware Database)
 │  ├─ models/                     Organization, Branch, UserProfile, Role/Permission/RolePermission, Membership, AuditLog;
 │  │                              Phase 3: catalogue.py, staff.py, product.py (services, variants, staff, products, mapping lines);
-│                              Phase 4: scheduling.py (customers, appointments, schedules, attendance, leave, notifications)
+│                              Phase 4: scheduling.py (customers, appointments, schedules, attendance, leave, notifications);
+│                              Phase 5: portal.py (portal settings, link requests, consent, privacy requests)
 │  ├─ repositories/               data access only (profiles, memberships, organizations, branches, audit)
 │  ├─ services/                   business logic (auth, branch, audit, health; Phase 3: catalogue_service, staff_service,
 │  │                              product_service, mapping_service, mapping_resolution, quantity_text, import_service;
 │                              Phase 4: availability (pure rules), appointment_service, schedule_service,
-│                              attendance_service, leave_service, notification_service)
+│                              attendance_service, leave_service, notification_service;
+│                              Phase 5: customer_identity, portal_availability, portal_service, portal_admin_service)
 │  ├─ schemas/                    Pydantic request/response models (+ Page / PageParams)
 │  └─ api/
 │     ├─ deps.py                  auth → session → context → permission dependencies
 │     └─ v1/ router.py + endpoints/ (health, me, organizations)
-└─ tests/                         497 tests (see docs/development/TESTING.md)
+└─ tests/                         555 tests (see docs/development/TESTING.md)
 ```
 Layering: `endpoints → services → repositories → models/db`. Endpoints stay thin; no business logic in route handlers.
 

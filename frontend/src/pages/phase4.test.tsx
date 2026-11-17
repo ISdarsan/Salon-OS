@@ -192,13 +192,11 @@ describe('navigation and routes follow permissions', () => {
       expect(within(nav).queryByRole('link', { name: label })).not.toBeInTheDocument()
   })
 
-  it('gives a customer only the booking page, and blocks internal pages by address', async () => {
+  it('keeps customers out of internal pages (their own portal replaces the staff shell)', async () => {
     mockApi(backend([customerUser]))
     const { router } = renderApp({ path: '/schedule', client: signedIn() })
     await waitFor(() => expect(router.state.location.pathname).toBe('/unauthorized'))
-    const nav = screen.getByRole('navigation', { name: 'Main navigation' })
-    expect(within(nav).getByRole('link', { name: 'Book an appointment' })).toBeInTheDocument()
-    expect(within(nav).queryByRole('link', { name: 'Calendar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Calendar' })).not.toBeInTheDocument()
   })
 
   it('blocks leave approvals for people who only request leave', async () => {
@@ -817,79 +815,6 @@ describe('leave', () => {
     renderApp({ path: '/leave-approvals', client: signedIn() })
     expect(await screen.findByText(/Test Stylist One · Test Leave/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
-  })
-})
-
-// =========================================================================== customer booking
-describe('customer booking', () => {
-  it('requests an appointment that stays pending, without any stylist assignment or status field', async () => {
-    const spy = mockApi(
-      backend([customerUser], {
-        [`${BASE}/appointments`]: (request: MockRequest) =>
-          request.method === 'GET' ? json(page([])) : json(appointment({ status: 'PENDING' }), 201),
-        [`${BASE}/booking-requests`]: json(appointment({ status: 'PENDING', source: 'customer' }), 201),
-      }),
-    )
-    const { user } = renderApp({ path: '/book', client: signedIn() })
-    await user.click(await screen.findByRole('checkbox', { name: /Test Cut/ }))
-    fireEvent.change(screen.getByLabelText('Preferred date and time'), { target: { value: '2031-03-03T12:00' } })
-    await user.selectOptions(await screen.findByLabelText('Preferred stylist'), STYLIST_2)
-    expect(screen.getByText(/not a confirmed booking until the salon confirms it/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Send request' }))
-    await waitFor(() => expect(bodies(spy, `${BASE}/booking-requests`)).toHaveLength(1))
-    const sent = bodies(spy, `${BASE}/booking-requests`)[0]
-    expect(sent).toMatchObject({
-      branch_id: BRANCH_1,
-      requested_staff_id: STYLIST_2,
-      starts_at: '2031-03-03T06:30:00.000Z',
-    })
-    expect(sent).not.toHaveProperty('staff_id')
-    expect(sent).not.toHaveProperty('status')
-    expect(await screen.findByText(/Request sent/)).toBeInTheDocument()
-  })
-
-  it('never asks the availability endpoint (customers cannot see staff diaries)', async () => {
-    const spy = mockApi(backend([customerUser], { [`${BASE}/appointments`]: page([]) }))
-    const { user } = renderApp({ path: '/book', client: signedIn() })
-    await user.click(await screen.findByRole('checkbox', { name: /Test Cut/ }))
-    fireEvent.change(screen.getByLabelText('Preferred date and time'), { target: { value: '2031-03-03T12:00' } })
-    await screen.findByLabelText('Preferred stylist')
-    expect(spy.mock.calls.some(([i]) => String(i).includes('/availability'))).toBe(false)
-  })
-
-  it('shows booking status and lets the customer withdraw a pending request', async () => {
-    const spy = mockApi(
-      backend([customerUser], {
-        [`${BASE}/appointments`]: page([appointment({ status: 'PENDING', service_state: 'awaiting_confirmation' })]),
-        [`${BASE}/appointments/${APPT_ID}/cancel`]: appointment({ status: 'CANCELLED' }),
-      }),
-    )
-    const { user } = renderApp({ path: '/book', client: signedIn() })
-    expect(await screen.findByText('Waiting for the salon to confirm.')).toBeInTheDocument()
-    expect(screen.getByText('Pending')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Withdraw request' }))
-    const confirm = (await screen.findAllByRole('dialog')).at(-1) as HTMLElement
-    await user.click(within(confirm).getByRole('button', { name: 'Withdraw request' }))
-    await waitFor(() => expect(bodies(spy, `${BASE}/appointments/${APPT_ID}/cancel`)).toHaveLength(1))
-  })
-
-  it('sends a change request for a confirmed booking instead of changing it', async () => {
-    const spy = mockApi(
-      backend([customerUser], {
-        [`${BASE}/appointments`]: page([appointment()]),
-        [`${BASE}/appointments/${APPT_ID}/change-request`]: appointment(),
-      }),
-    )
-    const { user } = renderApp({ path: '/book', client: signedIn() })
-    await user.click(await screen.findByRole('button', { name: 'Ask for a change' }))
-    const dialog = (await screen.findAllByRole('dialog')).at(-1) as HTMLElement
-    await user.type(within(dialog).getByLabelText('What would you like to change?'), 'Could we move it later?')
-    await user.click(within(dialog).getByRole('button', { name: 'Send' }))
-    await waitFor(() =>
-      expect(bodies(spy, `${BASE}/appointments/${APPT_ID}/change-request`)).toEqual([
-        { kind: 'reschedule', message: 'Could we move it later?' },
-      ]),
-    )
   })
 })
 

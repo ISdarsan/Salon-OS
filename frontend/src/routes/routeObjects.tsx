@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { RouteObject } from 'react-router-dom'
+import { Navigate, type RouteObject } from 'react-router-dom'
 import { ErrorScreen } from '@/components/feedback/ErrorScreen'
 import type { RouteHandle } from '@/components/navigation/Breadcrumbs'
 import { AppShell } from '@/layouts/AppShell'
@@ -8,7 +8,14 @@ import { CataloguePage } from '@/pages/catalogue/CataloguePage'
 import { MappingPage } from '@/pages/catalogue/MappingPage'
 import { ProductsPage } from '@/pages/products/ProductsPage'
 import { TeamPage } from '@/pages/team/TeamPage'
-import { BookPage } from '@/pages/customer/BookPage'
+import { AppointmentsPage, HistoryPage } from '@/pages/portal/AppointmentsPage'
+import { BookPage } from '@/pages/portal/BookPage'
+import { CustomerHomePage } from '@/pages/portal/CustomerHomePage'
+import { CustomerLayout } from '@/pages/portal/CustomerLayout'
+import { PortalAdminPage } from '@/pages/portal/PortalAdminPage'
+import { PrivacyPage } from '@/pages/portal/PrivacyPage'
+import { ProfilePage } from '@/pages/portal/ProfilePage'
+import { ServicesPage } from '@/pages/portal/ServicesPage'
 import { MyAttendancePage } from '@/pages/me/MyAttendancePage'
 import { MyDayPage } from '@/pages/me/MyDayPage'
 import { MyLeavePage } from '@/pages/me/MyLeavePage'
@@ -77,6 +84,25 @@ export const routeObjects: RouteObject[] = [
             children: [
               { index: true, element: <RoleRedirect /> },
               {
+                // The customer's own light shell: no staff navigation, no branch switcher.
+                path: PORTAL_PATHS.customer,
+                element: <RequireRole roles={['customer']} />,
+                children: [
+                  {
+                    element: <CustomerLayout />,
+                    children: [
+                      { index: true, element: <CustomerHomePage /> },
+                      { path: 'services', element: <ServicesPage /> },
+                      { path: 'book', element: <BookPage /> },
+                      { path: 'appointments', element: <AppointmentsPage /> },
+                      { path: 'history', element: <HistoryPage /> },
+                      { path: 'profile', element: <ProfilePage /> },
+                      { path: 'privacy', element: <PrivacyPage /> },
+                    ],
+                  },
+                ],
+              },
+              {
                 element: <AppShell />,
                 children: [
                   portalRoute('owner', 'nav.portal.owner'),
@@ -84,7 +110,6 @@ export const routeObjects: RouteObject[] = [
                   portalRoute('receptionist', 'nav.portal.receptionist'),
                   portalRoute('accountant', 'nav.portal.accountant'),
                   portalRoute('staff', 'nav.portal.staff'),
-                  portalRoute('customer', 'nav.portal.customer'),
                   {
                     path: paths.branches,
                     element: <RequirePermission permission={Perm.BRANCH_READ} />,
@@ -131,7 +156,8 @@ export const routeObjects: RouteObject[] = [
                   permissionRoute(paths.myDay, Perm.APPOINTMENT_PROGRESS, 'nav.myDay', <MyDayPage />),
                   permissionRoute(paths.myAttendance, Perm.ATTENDANCE_PUNCH, 'nav.myAttendance', <MyAttendancePage />),
                   permissionRoute(paths.myLeave, Perm.LEAVE_REQUEST, 'nav.myLeave', <MyLeavePage />),
-                  permissionRoute(paths.book, Perm.APPOINTMENT_REQUEST, 'nav.book', <BookPage />),
+                  permissionRoute(paths.customerPortal, Perm.CUSTOMER_LINK, 'nav.customerPortal', <PortalAdminPage />),
+                  { path: paths.book, element: <Navigate to="/customer/book" replace /> },
                   permissionRoute(
                     paths.notifications,
                     Perm.NOTIFICATION_READ,

@@ -56,6 +56,8 @@ Phase 3 adds `catalogue.read/manage`, `staff.read/manage`, `product.read/manage`
 
 Phase 4 adds 18 permissions (`appointment.read/create/update/confirm/cancel/assign/progress/request`, `schedule.read/manage`, `attendance.read/punch/correct`, `leave.read/request/approve/manage`, `notification.read`) and a **Receptionist** role (branch or organization scope: bookings, walk-ins, confirmation, availability, schedule.read). Branch managers get the booking, schedule, attendance and leave-approval bundles for their branches; staff get `appointment.progress`, `attendance.punch`, `leave.request` and read access to their **own** schedule, attendance, leave and appointments through ownership rules; customers get `appointment.request` for their **own** bookings. Full matrix: [PHASE4_DESIGN.md](PHASE4_DESIGN.md) §3.
 
+Phase 5 adds `privacy.request` (customer), `privacy.read` / `privacy.manage` (owner) and `customer.link` (owner, branch manager, receptionist). **Customer identity** stays separate from staff: a customer holds only the `customer` role, joins a salon only where an owner enabled self-registration (`portal_enroll`), and is attached to a customer record only through a reviewed link request (`portal_decide_link`); an e-mail match is never proof. Ownership of every portal call is derived from the signed-in account, never from an id in the request. See [CUSTOMER_PORTAL_ARCHITECTURE.md](CUSTOMER_PORTAL_ARCHITECTURE.md).
+
 ### 2.4 Backend enforcement
 - `Depends(require_org_permission(Perm.BRANCH_MANAGE))` — organization-level permission (403 if missing).
 - `Depends(require_any_org_permission(Perm.BRANCH_READ))` — through any grant; list queries are then narrowed by RLS.

@@ -528,7 +528,9 @@ class NotificationRepository:
             )
         ).first()
 
-    def recipients(self, org: uuid.UUID, branch_id: uuid.UUID, permission: str) -> list[uuid.UUID]:
+    def recipients(
+        self, org: uuid.UUID, branch_id: uuid.UUID | None, permission: str
+    ) -> list[uuid.UUID]:
         rows = self._s.execute(
             text("SELECT salonos_private.profiles_with_permission(:o, :b, :p)"),
             {"o": org, "b": branch_id, "p": permission},

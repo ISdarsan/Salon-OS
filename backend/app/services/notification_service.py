@@ -27,6 +27,9 @@ class Kind:
     LEAVE_REQUESTED = "leave_requested"
     LEAVE_APPROVED = "leave_approved"
     LEAVE_REJECTED = "leave_rejected"
+    LINK_REQUESTED = "link_requested"
+    PRIVACY_REQUEST = "privacy_request"
+    PRIVACY_DECISION = "privacy_decision"
 
 
 def notify(

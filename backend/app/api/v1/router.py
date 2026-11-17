@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     health,
     me,
     organizations,
+    portal,
     products,
     staff,
     workforce,
@@ -20,3 +21,5 @@ api_router.include_router(staff.router)
 api_router.include_router(products.router)
 api_router.include_router(appointments.router)
 api_router.include_router(workforce.router)
+api_router.include_router(portal.enroll_router)
+api_router.include_router(portal.router)

@@ -6,20 +6,6 @@ import { ErrorScreen } from '@/components/feedback/ErrorScreen'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useBranch } from '@/features/branch/useBranch'
-import type { Branch } from '@/types/api'
-
-function statusLabel(t: ReturnType<typeof useTranslation>['t'], status: Branch['status']): string {
-  switch (status) {
-    case 'active':
-      return t('branches.status_active')
-    case 'inactive':
-      return t('branches.status_inactive')
-    case 'archived':
-      return t('branches.status_archived')
-    default:
-      return status
-  }
-}
 
 /** Branches the signed-in user may see, exactly as returned by the backend. */
 export function BranchesPage() {
@@ -75,7 +61,15 @@ export function BranchesPage() {
                   </th>
                   <td className="px-4 py-3">{branch.branch_code}</td>
                   <td className="px-4 py-3">{branch.city ?? '—'}</td>
-                  <td className="px-4 py-3">{statusLabel(t, branch.status)}</td>
+                  <td className="px-4 py-3">
+                    {branch.status === 'active'
+                      ? t('branches.status_active')
+                      : branch.status === 'inactive'
+                        ? t('branches.status_inactive')
+                        : branch.status === 'archived'
+                          ? t('branches.status_archived')
+                          : branch.status}
+                  </td>
                 </tr>
               ))}
             </tbody>

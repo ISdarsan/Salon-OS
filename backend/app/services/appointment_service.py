@@ -68,7 +68,9 @@ from app.services.availability import (
     load_timezone,
     total_minutes,
 )
+from app.services.customer_identity import ensure_customer
 from app.services.notification_service import Kind, notify
+from app.services.portal_availability import verify_requested_slot
 
 TRANSITIONS: dict[str, set[str]] = {
     "PENDING": {"CONFIRMED", "CANCELLED"},
@@ -89,6 +91,11 @@ class AppointmentConflictError(ConflictError):
 class StylistUnavailableError(ConflictError):
     code = "stylist_unavailable"
     message = "The stylist is not available at that time."
+
+
+class SlotUnavailableError(ConflictError):
+    code = "slot_unavailable"
+    message = "That time is no longer available. Please choose another time."
 
 
 class InvalidTransitionError(ConflictError):
@@ -629,22 +636,17 @@ def create_booking_request(
     branch = _branch(session, org, data.branch_id)
     if data.starts_at <= _now():
         raise UnprocessableError("A booking request must be for a future time.")
-    repo = CustomerRepository(session)
-    customer = repo.find_for_profile(org, ctx.profile_id)
-    if customer is None:
-        customer = Customer(
-            id=uuid.uuid4(),
-            organization_id=org,
-            full_name=(ctx.full_name or ctx.email or "Customer")[:200],
-            email=ctx.email,
-            user_profile_id=ctx.profile_id,
-            created_by=ctx.profile_id,
-        )
-        session.add(customer)
-        session.flush()
+    customer = ensure_customer(session, ctx, org)
     lines = _load_lines(session, org, data.services)
     if data.requested_staff_id is not None:
         _require_bookable(session, org, branch.id, data.requested_staff_id)
+    # Re-check at creation time (the displayed slot may have been taken meanwhile). None = cannot be verified
+    # (manual review by the salon); False = verifiably not possible.
+    if (
+        verify_requested_slot(session, org, branch, lines, data.starts_at, data.requested_staff_id)
+        is False
+    ):
+        raise SlotUnavailableError()
     ends_at = end_from_duration(data.starts_at, duration_of(lines))
     appointment = _new_appointment(
         org,

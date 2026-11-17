@@ -47,14 +47,21 @@ Implemented locally with **no business value assumed**; the answers below only c
 | P4-14 | Whether staff working in two branches may be booked back-to-back across branches (travel time) | Open — currently any overlap is blocked | new |
 
 ## Phase 5 — Customer portal
-| ID | Decision needed | Old ID |
-|---|---|---|
-| P5-01 ◆ | **Customer login:** mobile OTP or email (OTP has per-SMS cost) | Q-CUS-2 |
-| P5-02 ◆ | **Branding:** Naturals identity, own identity, or SalonOS identity; logo files; right to use Naturals marks in the app | Q-UX-1 |
-| P5-03 ◆ | **Privacy/consent requirements:** consent wording, retention period, deletion requests, handling of minors' data (kids' cuts), legal review | Q-LEG-1 |
-| P5-04 | Sensitive customer notes (skin/hair/allergy/patch-test): which are recorded today and who may see them | Q-CUS-5 |
-| P5-05 | Existing customer data to import (source, volume, whether consent exists) | Q-CUS-3 |
-| P5-06 | Customer channels: web only, or also app/WhatsApp | Q-UX-4 |
+> **Build status:** Phase 5 is implemented and tested locally **without** any of these answers (`architecture/PHASE5_DESIGN.md` §1). Each item below says what the system does meanwhile.
+
+| ID | Decision needed | What the system does until it is answered | Old ID |
+|---|---|---|---|
+| P5-01 ◆ | **Customer login:** mobile OTP or email (OTP has per-SMS cost) | E-mail sign-in only; no OTP/SMS provider; self-registration off until the owner enables it | Q-CUS-2 |
+| P5-02 ◆ | **Branding:** Naturals identity, own identity, or SalonOS identity; logo files; right to use Naturals marks | Neutral styling; no logo or third-party mark | Q-UX-1 |
+| P5-03 ◆ | **Privacy/consent requirements:** consent wording, retention period, deletion rules and what "fulfilled" removes, minors' data (kids' cuts), legal review | Mechanism only: owner-authored consent texts, append-only decisions, reviewed requests; nothing seeded; **nothing is ever deleted automatically**; minors unhandled | Q-LEG-1 |
+| P5-04 | Sensitive customer notes (skin/hair/allergy/patch-test): which are recorded today and who may see them | Not collected; staff-only free-text notes are never shown to customers | Q-CUS-5 |
+| P5-05 | Existing customer data to import (source, volume, whether consent exists) | Nothing imported; existing front-desk records link to accounts only through staff review | Q-CUS-3 |
+| P5-06 | Customer channels: web only, or also app/WhatsApp | Web only | Q-UX-4 |
+| P5-07 | **Slot length** for online time selection, and whether customers should be able to pick times at all before durations are confirmed | Off until the owner sets a slot length; otherwise the customer asks and the salon confirms | new |
+| P5-08 | May customers see **stylist skills/designations** and **member prices**? Which stylist profiles are public? | Not shown | new |
+| P5-09 | Should self-registration be open to anyone with the salon code, or by invitation only? | Closed until enabled | new |
+| P5-10 | Cancellation / reschedule rules for customers (deadline, fee, deposit, no-show) — see also P4-03 | None enforced; customers send requests the salon decides | new |
+| P5-11 | Customer e-mail change and account deletion in the identity provider (who does it, and how it relates to the customer record) | Not built; e-mail is read-only in the portal | new |
 
 ## Phase 6 — Billing & payments
 | ID | Decision needed | Old ID |

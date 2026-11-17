@@ -1,6 +1,6 @@
 # Database Schema (Phases 2–3)
 
-Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 6b); Phase 4 tables by `0003_scheduling_workforce` (section 6c). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
+Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 6b); Phase 4 tables by `0003_scheduling_workforce` (section 6c); Phase 5 tables by `0004_customer_portal` (section 6d). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
 This is the technical foundation only: tenancy, identity, access control and audit. No business tables (customers, appointments, billing, inventory, …) exist yet.
 
 ## 1. Conventions
@@ -173,6 +173,20 @@ Every table: `organization_id`, composite tenant foreign keys, RLS enabled **and
 | `notifications` | In-app messages | `channel IN ('in_app')`; unique per recipient/appointment for reminders |
 
 `branches` gains four nullable columns: `timezone`, `latitude`, `longitude`, `geofence_radius_m` (the last three are reserved for the postponed location enhancement and are not read anywhere). 18 permissions (`appointment.*`, `schedule.*`, `attendance.*`, `leave.*`, `notification.read`) and the `receptionist` role are inserted as reference data. Helper functions: `is_own_staff`, `is_own_customer`, `staff_serves_customer`, `appointment_perm`, `staff_assigned_to_branch`, `bookable_staff`, `staff_public_names`, `profiles_with_permission`, `profiles_for_staff_permission`, `can_check_availability`, `staff_busy_intervals`, `approved_leave_spans`. Details: [PHASE4_DESIGN.md](PHASE4_DESIGN.md).
+
+## 6d. Phase 5 tables (migration `0004_customer_portal`)
+
+| Table | Purpose | Notable rules |
+|---|---|---|
+| `organization_portal_settings` | Owner switches | `self_registration_enabled` default false; `slot_minutes` NULL (5–240); no row = defaults |
+| `customer_link_requests` | A signed-in account asking to be linked | one pending per account (partial unique index); requester name/e-mail snapshot for reviewers; `decided_by <> profile_id`; approved ⇔ `customer_id` set; written only by definer functions |
+| `customer_link_candidates` | Records the e-mail matched | readable by `customer.link` holders only |
+| `consent_versions` | Owner-authored consent texts | unique (purpose, version); draft → published → retired (guard trigger); no UPDATE privilege on the text; nothing seeded |
+| `customer_consents` | Decisions | append-only; own customer or `privacy.manage`; published versions only |
+| `privacy_requests` | Access / deletion requests | transitions guarded by trigger; one open per kind per customer; customer may only withdraw while submitted |
+| `privacy_request_events` | Request trail | append-only |
+
+New permissions: `privacy.request` (customer), `privacy.read`, `privacy.manage` (owner), `customer.link` (owner, manager, receptionist). Helper functions: `portal_enroll`, `portal_open_link_request`, `portal_decide_link`, `portal_update_profile`, `portal_schedule_rows`, `portal_schedule_breaks`, `portal_schedule_overrides`; `can_check_availability` also accepts `appointment.request`. Privilege change: `UPDATE (user_profile_id)` on `customers` is revoked from the application role (a login is attached only by a reviewed link). Details: [PHASE5_DESIGN.md](PHASE5_DESIGN.md).
 
 ## 6. Not in this schema (deliberately)
 

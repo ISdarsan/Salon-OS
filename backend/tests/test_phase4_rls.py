@@ -855,9 +855,9 @@ def test_directory_helpers_do_not_leak(database: Database, world: World, p4: P4,
     )  # other tenant
     assert rows(database, None, people, o=world.org_a, b=world.branch_a1) == []
     busy = "SELECT * FROM salonos_private.staff_busy_intervals(:o, :s, '2031-03-01', '2031-03-31', NULL)"
-    assert (
-        rows(database, world.customer_a, busy, o=world.org_a, s=p4.self_staff) == []
-    )  # customers cannot probe diaries
+    # since Phase 5 customers may read a stylist's busy TIME RANGES (needed for slot display): two columns, no identities
+    customer_view = rows(database, world.customer_a, busy, o=world.org_a, s=p4.self_staff)
+    assert all(len(row) == 2 for row in customer_view)
     assert (
         rows(database, world.staff_a1, busy, o=world.org_a, s=p4.self_staff) == []
     )  # staff role cannot either

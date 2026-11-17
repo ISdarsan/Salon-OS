@@ -17,7 +17,7 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 2 | Technical foundation | M01 | ✅ implemented locally; **integration acceptance pending** (hosted Supabase, GitHub CI — see `development/INTEGRATION_ACCEPTANCE.md`) |
 | 3 | Catalogue, staff and service–product mapping | parts of M02/M03/M06 | ✅ implemented and tested locally (migration 0002); real data waits for the P3 business answers; hosted migration waits for credential rotation |
 | 4 | Scheduling, staff portal, attendance and leave | M04, M03 | ✅ implemented and tested locally (migration 0003), awaiting approval; hosted migration waits for credential rotation; real shifts, durations and policies wait for the P4 answers |
-| 5 | Customer portal | M02 | ⏳ |
+| 5 | Customer portal | M02 | ✅ implemented and tested locally (migration 0004), awaiting approval; policy items (consent wording, retention, OTP, branding) wait for the owner (P5 list); hosted migration waits for credential rotation |
 | 6 | Billing and payments | M05 | ⏳ |
 | 7 | Consumable and retail inventory | M06 | ⏳ |
 | 8 | Expenses and payroll | M08 | ⏳ |
@@ -27,7 +27,7 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 12 | AI agents and orchestration | M11 | ⏳ |
 | 13 | Churn prediction and production readiness | M12 | ⏳ |
 
-Phases 3 and 4 are implemented locally. Nothing from Phases 5–13 was pulled into Phase 4 (no billing, payments, payroll, inventory consumption, CV, AI agents, churn or location enforcement). Next, after approval: **Phase 5 — Customer portal**.
+Phases 3, 4 and 5 are implemented locally. Nothing from Phases 6–13 was pulled in (no billing, payments, payroll, inventory consumption, CV, AI agents, churn, external messaging or location enforcement). Next, after approval: **Phase 6 — Billing and payments**.
 
 ## 1. Client module order vs. proposed order
 
@@ -72,9 +72,10 @@ Decisions and prerequisites that were gathered *within* this phase (formerly lab
 - **Delivered:** appointment lifecycle with confirm/reject, calendar (day/week/month), availability engine (unknown values reported, never invented), walk-ins, staff schedules/breaks/overrides, attendance with audited corrections (location **not** collected), leave with approval, in-app notifications, a receptionist role, staff my-day/punch/leave pages and a customer request page. **Not delivered by design:** GPS/geofence enforcement, external reminders, resources (chairs/rooms), billing.
 - **Exit:** a full day at a branch can be run on the system in a pilot (needs the owner's schedules, durations, time zone and policies — the P4 list).
 
-### Phase 5 — Customer portal (M02)
+### Phase 5 — Customer portal (M02) ✅ implemented locally — see `PHASE5_DESIGN.md`
 - Registration/login, browse services/staff, book/reschedule/cancel, history; consent capture; customer data rights.
-- **Exit:** a real customer can book end-to-end on mobile.
+- **Delivered:** sign-up into a salon (off until enabled), reviewed account linking, profile, service/branch/stylist browsing (published data only), customer availability on the shared engine (verified-only, manual review otherwise), booking requests that stay PENDING, upcoming/history, withdraw and change requests, consent records, privacy requests and data download, mobile-first portal, staff portal-administration page. **Not delivered by design:** OTP login, consent wording, retention/deletion policy, minors' handling, sensitive notes, customer import, app/WhatsApp, branding.
+- **Exit:** a real customer can book end-to-end on mobile (needs the owner's schedules, durations, time zone, slot length and consent texts; browser end-to-end tests are still missing).
 
 ### Phase 6 — Billing & payments (M05)
 - Invoices (Regular/Member pricing, tax per Q-BILL-1), payments, refunds, daily cash-up, invoice PDFs, customer invoice history, membership basics.

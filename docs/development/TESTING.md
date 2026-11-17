@@ -13,7 +13,7 @@ No test uses real customer or employee information, production credentials, or a
 
 > **Windows:** run Vitest from a shell whose working directory starts with an **uppercase** drive letter (`D:\…`). A lowercase `d:\…` breaks Vitest's module resolution (see LOCAL_SETUP troubleshooting).
 
-## 2. Backend (pytest) — 497 tests
+## 2. Backend (pytest) — 555 tests
 
 ### Database used by tests
 Tests create their **own temporary database**, migrate it with Alembic, and drop it at the end.
@@ -46,7 +46,7 @@ Tests create their **own temporary database**, migrate it with Alembic, and drop
 ### Quality gates
 `ruff check` · `ruff format --check` · `mypy` (strict) · `pytest`.
 
-## 3. Frontend (Vitest + Testing Library) — 132 tests
+## 3. Frontend (Vitest + Testing Library) — 159 tests
 
 | File | Covers |
 |---|---|
@@ -62,6 +62,8 @@ Tests create their **own temporary database**, migrate it with Alembic, and drop
 (The project uses **oxlint** rather than ESLint; it is the lint step in CI.)
 
 Phase 4 adds 118 backend and 45 frontend tests (availability engine, appointment/workforce APIs, restricted-role RLS, migration round trip; calendar, booking, approval, schedules, attendance, leave, customer booking, notifications, time zones). Inventory and commands: [PHASE4_TESTING.md](PHASE4_TESTING.md).
+
+Phase 5 adds 58 backend and 31 frontend tests (account linking, customer privacy, portal catalogue and availability, booking revalidation, consent and privacy requests, restricted-role RLS, migration round trip; portal shell, booking wizard, appointments, profile, privacy, administration). **Browser end-to-end tests do not exist yet.** Inventory: [PHASE5_TESTING.md](PHASE5_TESTING.md).
 
 ## 4. CI (`.github/workflows/ci.yml`)
 

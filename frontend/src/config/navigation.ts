@@ -5,7 +5,6 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarOff,
-  CalendarPlus,
   Calculator,
   ClipboardCheck,
   Clock,
@@ -18,6 +17,7 @@ import {
   Scissors,
   ShieldCheck,
   UserRound,
+  UsersRound,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -98,7 +98,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permission: Perm.ATTENDANCE_PUNCH,
   },
   { id: 'my-leave', labelKey: 'nav.myLeave', to: '/my/leave', icon: CalendarOff, permission: Perm.LEAVE_REQUEST },
-  { id: 'book', labelKey: 'nav.book', to: '/book', icon: CalendarPlus, permission: Perm.APPOINTMENT_REQUEST },
+  {
+    id: 'customer-portal',
+    labelKey: 'nav.customerPortal',
+    to: '/customer-portal',
+    icon: UsersRound,
+    permission: Perm.CUSTOMER_LINK,
+  },
   {
     id: 'notifications',
     labelKey: 'nav.notifications',

@@ -42,6 +42,7 @@ from app.main import create_app
 from tests.helpers import KeyPair, World, make_verifier, new_key_pair, seed_world
 from tests.phase3_seed import seed  # noqa: F401  (registers the fixture for the Phase 3 tests)
 from tests.phase4_helpers import p4  # noqa: F401  (registers the fixture for the Phase 4 tests)
+from tests.phase5_helpers import p5  # noqa: F401  (registers the fixture for the Phase 5 tests)
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 

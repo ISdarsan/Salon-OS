@@ -101,7 +101,7 @@ def test_0003_is_additive_and_reversible(scratch_url: str) -> None:
     engine.dispose()
     permissions_before = int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.permissions")))
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0003_scheduling_workforce")
     assert _tables(scratch_url) >= PHASE4_TABLES
     assert (
         _scalar(scratch_url, "SELECT count(*) FROM salonos.permissions") == permissions_before + 18
@@ -144,5 +144,5 @@ def test_0003_is_additive_and_reversible(scratch_url: str) -> None:
         _scalar(scratch_url, "SELECT count(*) FROM salonos.roles WHERE key = 'receptionist'") == 0
     )
 
-    command.upgrade(config, "head")  # and it can be applied again
+    command.upgrade(config, "0003_scheduling_workforce")  # and it can be applied again
     assert _tables(scratch_url) >= PHASE4_TABLES
