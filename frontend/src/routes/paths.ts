@@ -20,4 +20,9 @@ export const paths = {
   book: '/book',
   customerPortal: '/customer-portal',
   notifications: '/notifications',
+  pos: '/billing/new',
+  invoices: '/billing/invoices',
+  memberships: '/billing/memberships',
+  collections: '/billing/collections',
+  billingSettings: '/billing/settings',
 } as const

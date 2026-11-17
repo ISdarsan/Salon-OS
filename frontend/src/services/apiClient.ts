@@ -7,15 +7,18 @@ export class ApiError extends Error {
   /** Structured reasons for scheduling refusals (for example why a stylist is unavailable). */
   readonly reasons: string[]
   readonly overridable: boolean
+  /** Structured billing issues (for example a missing GST configuration), when the server sends them. */
+  readonly issues: { code: string; message?: string; line_index?: number | null }[]
 
   constructor(
     status: number,
     code: string,
     message: string,
     requestId: string | null = null,
-    extra: { reasons?: string[]; overridable?: boolean } = {},
+    extra: { reasons?: string[]; overridable?: boolean; issues?: ApiError['issues'] } = {},
   ) {
     super(message)
+    this.issues = extra.issues ?? []
     this.reasons = extra.reasons ?? []
     this.overridable = extra.overridable ?? false
     this.name = 'ApiError'
@@ -63,6 +66,10 @@ export interface RequestOptions {
   signal?: AbortSignal
   /** Set false for endpoints that must work without a session. Default true. */
   authenticated?: boolean
+  /** Extra request headers (for example Idempotency-Key). */
+  headers?: Record<string, string>
+  /** Return the response body as a Blob (PDF downloads). */
+  asBlob?: boolean
 }
 
 const SESSION_ERROR_CODES = new Set(['token_expired', 'invalid_token', 'not_authenticated'])
@@ -80,15 +87,26 @@ async function toApiError(response: Response): Promise<ApiError> {
   let code = 'http_error'
   let message = `Request failed with status ${response.status}`
   let requestId: string | null = response.headers.get('X-Request-ID')
-  let extra: { reasons?: string[]; overridable?: boolean } = {}
+  let extra: { reasons?: string[]; overridable?: boolean; issues?: ApiError['issues'] } = {}
   try {
     const payload = (await response.json()) as {
-      error?: { code?: string; message?: string; request_id?: string; reasons?: string[]; overridable?: boolean }
+      error?: {
+        code?: string
+        message?: string
+        request_id?: string
+        reasons?: string[]
+        overridable?: boolean
+        issues?: ApiError['issues']
+      }
     }
     code = payload.error?.code ?? code
     message = payload.error?.message ?? message
     requestId = payload.error?.request_id ?? requestId
-    extra = { reasons: payload.error?.reasons ?? [], overridable: payload.error?.overridable ?? false }
+    extra = {
+      reasons: payload.error?.reasons ?? [],
+      overridable: payload.error?.overridable ?? false,
+      issues: payload.error?.issues ?? [],
+    }
   } catch {
     // Non-JSON error body: keep the generic values.
   }
@@ -97,7 +115,10 @@ async function toApiError(response: Response): Promise<ApiError> {
 
 async function send(method: string, path: string, options: RequestOptions, token: string | null) {
   const scope = config.getScope()
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = {
+    Accept: options.asBlob ? 'application/pdf' : 'application/json',
+    ...options.headers,
+  }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   if (scope.organizationId) headers['X-Organization-Id'] = scope.organizationId
@@ -136,6 +157,7 @@ export async function apiRequest<T>(method: string, path: string, options: Reque
 
   if (!response.ok) throw await toApiError(response)
   if (response.status === 204) return undefined as T
+  if (options.asBlob) return (await response.blob()) as T
   return (await response.json()) as T
 }
 

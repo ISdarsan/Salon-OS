@@ -90,6 +90,10 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Install browser for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests (stubbed API)
+        run: npm run test:e2e
       - name: Build contains no credentials
         # supabase-js legitimately contains the text "sb_secret_" (it warns when a secret key is
         # used in a browser), so scan for credential-shaped values rather than for the prefix.

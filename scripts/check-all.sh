@@ -13,6 +13,6 @@ echo "=== Backend ==="
 ( cd "$root/backend" && "$py" -m ruff check . && "$py" -m ruff format --check . && "$py" -m mypy && "$py" -m pytest -q )
 
 echo "=== Frontend ==="
-( cd "$root/frontend" && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build )
+( cd "$root/frontend" && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run test:e2e )
 
 echo "All checks passed."

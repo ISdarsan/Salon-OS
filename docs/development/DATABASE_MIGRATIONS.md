@@ -57,6 +57,12 @@ Locally you can additionally exercise the real CLI: `alembic upgrade head` → `
 
 The downgrade drops schemas `salonos` and `salonos_private` (all data in them) and leaves the `salonos_app` role in place. **Never run a downgrade against a database holding real data without a backup.**
 
+### Migration 0005 (Phase 6, billing) — notes
+* Revision `0005_billing_payments`, revises `0004_customer_portal`. Eight new tables, two helper functions, five guard/check trigger functions, 15 permissions and their role grants.
+* The only change to an existing object is `appointment_status_history_insert` (stricter policy, finding from the Phase 5 review). The downgrade restores the previous policy; it also deletes the 15 permissions (and their role grants) and drops the 8 tables, **including any invoices and payments they hold**. Never downgrade a database that holds real financial records.
+* Nothing is seeded. A tested upgrade → downgrade → re-upgrade runs on a scratch database (`test_phase6_migration.py`). Older migration tests now stop at the revision they cover (`0003`, `0004`) instead of `head`.
+* Not run against any hosted database.
+
 ## 6. Supabase notes
 
 - Supabase's `postgres` role is not a superuser but has `BYPASSRLS` and `CREATEROLE`; the migration creates `salonos_app` and grants it to the connecting role so `SET LOCAL ROLE` works.

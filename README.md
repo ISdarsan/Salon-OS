@@ -66,3 +66,7 @@ Run every check: `./scripts/check-all.ps1` (or `.sh`). Run from `D:\…` with an
 ## Branding
 
 Neutral design tokens; Naturals logos and trademarks are not used.
+
+
+## Phase 6 — billing (implemented locally, awaiting review)
+POS, invoices with PDF, cash/UPI/card and split payments, discounts, refunds, lifetime membership, daily collection. Start with `docs/architecture/PHASE6_DESIGN.md`; API in `docs/development/BILLING_API.md`; reference-invoice findings in `docs/development/INVOICE_REFERENCE.md`. No GST rate is configured: an owner must enter one per branch before invoices can be issued.

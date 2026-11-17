@@ -1,6 +1,6 @@
 # Database Schema (Phases 2–3)
 
-Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 6b); Phase 4 tables by `0003_scheduling_workforce` (section 6c); Phase 5 tables by `0004_customer_portal` (section 6d). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
+Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 6b); Phase 4 tables by `0003_scheduling_workforce` (section 6c); Phase 5 tables by `0004_customer_portal` (section 6d); Phase 6 tables by `0005_billing_payments` (section 6e). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
 This is the technical foundation only: tenancy, identity, access control and audit. No business tables (customers, appointments, billing, inventory, …) exist yet.
 
 ## 1. Conventions
@@ -187,6 +187,21 @@ Every table: `organization_id`, composite tenant foreign keys, RLS enabled **and
 | `privacy_request_events` | Request trail | append-only |
 
 New permissions: `privacy.request` (customer), `privacy.read`, `privacy.manage` (owner), `customer.link` (owner, manager, receptionist). Helper functions: `portal_enroll`, `portal_open_link_request`, `portal_decide_link`, `portal_update_profile`, `portal_schedule_rows`, `portal_schedule_breaks`, `portal_schedule_overrides`; `can_check_availability` also accepts `appointment.request`. Privilege change: `UPDATE (user_profile_id)` on `customers` is revoked from the application role (a login is attached only by a reviewed link). Details: [PHASE5_DESIGN.md](PHASE5_DESIGN.md).
+
+## 6e. Phase 6 tables (migration `0005_billing_payments`)
+
+| Table | Purpose | Notable rules |
+|---|---|---|
+| `billing_settings` | Org billing switches | `membership_fee` default 100.00 (confirmed); `membership_branch_scope` (`all_branches`/`issuing_branch`) and `membership_fee_tax` (`taxable`/`not_applied`) NULL = undecided, issuing cards blocked; `allow_outstanding_balance` default false; limits NULL; owner-only writes |
+| `branch_tax_settings` | Per-branch GST details | `tax_rate_percent` NULL = not configured (invoices blocked); GSTIN 15-character check; owner-only writes |
+| `invoice_counters` | Invoice number counter per branch | no table privilege; only `next_invoice_number()` |
+| `invoices` | Issued invoices (with optional `client_feedback` / `client_source`) | `tax_treatment` (`inclusive`/`not_applied`; `not_applied` only for membership with rate 0 and tax 0); immutable (guard trigger); only issued → cancelled when net received is 0; money CHECKs; frozen tax rate; seller/customer snapshots; unique number per org; one issued invoice per appointment; idempotency key unique per org |
+| `invoice_lines` | Invoice lines (`service`, `membership` or `product` rows; product rows have price basis `sale` and an optional `product_id`) | append-only; added only in the issuing transaction; header totals must equal line sums (deferred trigger); discount needs reason + actor + time |
+| `payments` | Payment and refund **ledger** | no UPDATE/DELETE; refund needs a reason; payments ≤ total, refunds ≤ received (row-locking trigger); idempotency per row |
+| `membership_cards` | Lifetime membership | no expiry column; one active card per customer (partial unique index); revoke only |
+| `cash_reconciliations` | Counted vs expected cash per branch day | append-only; variance CHECK |
+
+15 new permissions (see PHASE6_DESIGN §6); helper functions `next_invoice_number`, `profile_display_names`, `sellable_product` and five guard/check trigger functions. The `appointment_status_history` INSERT policy is replaced by a stricter one (the Phase 4 finding). Nothing is seeded: no GST rate, registration number, limit or counter. Details: [PHASE6_DESIGN.md](PHASE6_DESIGN.md).
 
 ## 6. Not in this schema (deliberately)
 

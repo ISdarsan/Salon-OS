@@ -64,17 +64,31 @@ Implemented locally with **no business value assumed**; the answers below only c
 | P5-11 | Customer e-mail change and account deletion in the identity provider (who does it, and how it relates to the customer record) | Not built; e-mail is read-only in the portal | new |
 
 ## Phase 6 — Billing & payments
-| ID | Decision needed | Old ID |
-|---|---|---|
-| P6-01 ◆ | **Who bills and takes payment** today; is a separate Receptionist/front-desk role needed | Q-ROLE-2 |
-| P6-02 ◆ | **Accountant scope:** all branches or assigned only | Q-ROLE-1 |
-| P6-03 | **GST/tax:** registration(s), rate(s), tax-inclusive vs exclusive prices; one entity or one per branch | Q-SVC-6, Q-BILL-1, Q-BR-2 |
-| P6-04 | **Membership:** price, validity, benefits, renewal, which services are "NA" for members and why, valid at all branches | Q-MEM-1 |
-| P6-05 | Payment methods; online gateway needed or pay-at-salon only | Q-BILL-2 |
-| P6-06 | Discount/refund authority and ₹ limits | Q-ROLE-3 |
-| P6-07 | Invoice format/numbering rules; tips/service charge | Q-BILL-3 |
-| P6-08 | Open-ended prices ("onwards" for Neoplex/Nanoplastia): how is final price set | Q-SVC-4 |
-| P6-09 | Packages, prepaid wallets, loyalty points (if any) — can be deferred | Q-MEM-2 |
+Status after the Phase 6 build: the first block is **answered** (see OWNER_DECISIONS C-08…C-15); the rest is **still open** and the product blocks or stays neutral on each.
+
+| ID | Decision needed | Status / what the product does meanwhile | Old ID |
+|---|---|---|---|
+| P6-01 ◆ | Who bills and takes payment | **Answered:** receptionist (C-08) | Q-ROLE-2 |
+| P6-02 ◆ | Accountant scope | **Answered:** assigned branches only (C-09) | Q-ROLE-1 |
+| P6-03 | GST: registration number(s), **rate(s)**, whether services have different rates, CGST/SGST treatment | **Partly answered** (inclusive prices, one registration per branch). Rates and numbers are **unset: a branch cannot issue invoices until an owner enters a rate**; one rate per branch; no CGST/SGST split | Q-SVC-6, Q-BILL-1, Q-BR-2 |
+| P6-04 | Membership benefits | **Partly answered** (₹100, lifetime). Benefits beyond member prices, renewal and transfer are not built | Q-MEM-1 |
+| P6-05 | Payment methods; online gateway | **Answered:** cash, UPI, card recorded at the salon; no online gateway | Q-BILL-2 |
+| P6-06 | Discount/refund **limits** and who approves above them | Rights confirmed for the receptionist; **limits unset** (settings exist); managers/owners hold the override rights | Q-ROLE-3 |
+| P6-07 | Invoice **numbering** format (prefix, yearly reset?), tips/service charge | Placeholder `{branch code}-{counter}`; no tips or service charge | Q-BILL-3 |
+| P6-08 | "Onwards" prices: how the final price is set | See P6-11 | Q-SVC-4 |
+| P6-09 | Packages, prepaid wallets, loyalty points | Not built | Q-MEM-2 |
+| P6-10 | What does **NA** in the member-price column mean (members pay the regular price? the service is not offered to members?) | Each such line is blocked until the receptionist confirms the regular price or types an amount | new |
+| P6-11 | "Onwards" and unpublished prices: who decides the final amount and is there a limit | Receptionist types an amount with a note; the note is on the invoice and audited | new |
+| P6-12 | ~~Is the job card the invoice reference?~~ **Answered 2026-11-17:** yes, the supplied photograph is authoritative and its contents are required (C-16). Still open: the meaning of the handwritten **"GR:"** in the margin, and permission to print the **Naturals logo** | **Mostly answered.** PDF follows the photograph without the logo; "GR:" not reproduced | new |
+| P6-13 | **Credit / part payment** policy: may a customer leave with a balance, and how is it collected | Off by default (owner switch); no credit terms, no reminders | new |
+| P6-14 ◆ | Is a membership valid at **every branch** or only where it was issued; can it be transferred or reissued after loss | **Unresolved; no assumption.** It is an owner setting (all branches / issuing branch only). Until it is set, **cards cannot be issued**. Revoke only; a reissue charges the fee again | new |
+| P6-15 | Who may **cancel invoices**, override a published price, run the **cash count** and see the **collection report** | Managers/owners/accountants as listed in PHASE6_DESIGN; receptionist not | new |
+| P6-16 ◆ | Does the **membership fee carry GST**, and at which rate (separately from the service rate) | **Unresolved; no assumption.** Owner setting (taxable at the branch rate / not applied). Until it is set, **cards cannot be issued** | new |
+| P6-17 | Opening cash float, expenses and petty cash in the daily cash count (the paper summary has expenses and cash in hand) | Not included; Phase 8 | new |
+| P6-18 | Should customers see their own invoices in the portal | Not built | new |
+| P6-19 | ~~Menu says "Taxes are Applicable" but the brief says prices include GST~~ **Answered 2026-11-17: Option A.** The menu price is final and includes GST; GST is never added on top (C-14). Menu footer wording is the owner's to correct on future menus | **Answered.** Implemented and regression-tested | new |
+| P6-20 ◆ | **Health fields on the job card** (skin sensitivity / rashes; recent surgeries or medical conditions): do you want them recorded digitally? If so: the consent wording, who may see them (a restricted permission), how long they are kept, deletion on request, and whether they belong to the customer profile rather than the invoice | **Not built.** Treated as a separate sensitive-data feature needing your approval, consent, restricted permissions and privacy controls. Staff keep using the paper form meanwhile | new |
+| P6-21 | **Product sales and the free-text fields:** which products are sold at the counter and at what prices (a retail price list belongs with Phase 7 inventory); should product sales allow discounts, a salesperson or commission; what are *Client Feedback* and *Client Source* used for, and should "Source" be a fixed list (e.g. Walk-in, Instagram, Referral) | Receptionist types the name and price; no discounts or commission on product lines; both fields are optional free text | new |
 
 ## Phase 7 — Consumable & retail inventory
 | ID | Decision needed | Old ID |

@@ -49,6 +49,21 @@ class Perm:
     PRIVACY_READ: Final = "privacy.read"
     PRIVACY_MANAGE: Final = "privacy.manage"
     CUSTOMER_LINK: Final = "customer.link"
+    INVOICE_READ: Final = "invoice.read"
+    INVOICE_CREATE: Final = "invoice.create"
+    INVOICE_CANCEL: Final = "invoice.cancel"
+    INVOICE_PRICE_OVERRIDE: Final = "invoice.price_override"
+    PAYMENT_RECORD: Final = "payment.record"
+    DISCOUNT_APPLY: Final = "discount.apply"
+    DISCOUNT_OVERRIDE: Final = "discount.override"
+    REFUND_APPROVE: Final = "refund.approve"
+    REFUND_OVERRIDE: Final = "refund.override"
+    MEMBERSHIP_READ: Final = "membership.read"
+    MEMBERSHIP_ISSUE: Final = "membership.issue"
+    MEMBERSHIP_MANAGE: Final = "membership.manage"
+    CASH_RECONCILE: Final = "cash.reconcile"
+    REPORT_FINANCIAL: Final = "report.financial"
+    BILLING_CONFIGURE: Final = "billing.configure"
 
 
 class RoleKey:

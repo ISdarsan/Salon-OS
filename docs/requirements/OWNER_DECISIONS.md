@@ -110,6 +110,44 @@ None of P5-01…P5-06 is answered anywhere in the project materials (U-06, U-07,
 | T-47 | Customers see **verified time slots only**; with no slot length, unknown duration, no schedule or no branch time zone they ask for a time and the salon confirms. Slots are re-validated on submit | Never invent availability | P3-05, P4-11 |
 | T-48 | Customers do **not** see member prices, stylist skills or designations; web only | Membership rules and public-display approval unresolved | P6-04, P5-06 |
 
+## B4. Phase 6 — billing, payments and membership
+
+Confirmed by the owner in the Phase 6 brief (recorded here as decisions; the brief is the source).
+
+| ID | Decision | Implementation |
+|---|---|---|
+| C-08 | The **receptionist handles billing and payment collection** (answers U-04 / P6-01) | receptionist role bundle (data) carries `invoice.create`, `payment.record`, `invoice.read`, `membership.issue` |
+| C-09 | The **accountant sees assigned branches only** (answers U-05 / P6-02) | branch-scoped accountant memberships; `invoice.read`, `report.financial`, `cash.reconcile`; no create/pay/refund rights |
+| C-10 | **Membership card fee is ₹100; lifetime, no expiry; tied to a customer** | `billing_settings.membership_fee` default `100.00`; `membership_cards` has no expiry column; one active card per customer |
+| C-11 | **Regular and member prices** are supported | variant/branch-override prices; member price applied automatically with an active card |
+| C-12 | Payment methods are **cash, UPI and card**, including split payments | `payments` ledger; "Gpay" on the paper forms is UPI |
+| C-13 | The **receptionist may give discounts and approve refunds**; staff, reason, amount and time are recorded; **no limits are set**; the system must allow limits and escalation later | rights granted; `discount_limit_percent` / `refund_limit_amount` settings (unset) with `discount.override` / `refund.override` escalation |
+| C-14 | **GST Option A, explicitly selected by the owner (2026-11-17): the menu price is the final customer-payable price and already includes GST. Do not add GST on top.** Example: menu price ₹1,000, customer pays ₹1,000, GST is included within the ₹1,000. Each branch has its own GST registration; GST is never typed per bill | per-branch `branch_tax_settings`; tax is extracted from the price; a payment above the price (₹1,120) is refused; regression test `test_a_menu_price_of_1000_is_the_final_price_and_gst_is_not_added_on_top` |
+| C-15 | **The exact GST rate(s) and branch registration numbers are still deferred (configurable, never invented)** | nothing seeded; a branch without a rate (or, when the rate is above 0, without a registration number) cannot issue invoices |
+| C-16 | **The photographed salon bill / job card is the authoritative reference for the invoice PDF, and the owner confirms the contents shown in it are required** (2026-11-17): Serial No., Date, Full Name, Customer Status, Contact Details, Service Requested, Technician Assigned; the table Sl. No, Service, Provider, ST, ET, Cash, GPay, Card, Sale; Service Total, Sales Total, Client Feedback, Client Source, Product Purchased | `INVOICE_REFERENCE.md` (field-by-field), `invoice_pdf.py`, product-sale lines, `client_feedback` / `client_source` on the invoice |
+| C-17 | **Skin sensitivity / rashes and recent surgeries / medical conditions on the form are sensitive health data.** They are **not** part of ordinary invoice records; they need a separate feature with explicit owner approval, consent, restricted permissions and privacy controls | not built; the API rejects such fields (test); question P6-20 |
+
+Team decisions made so billing is safe to operate (revisable; each has an open question).
+
+| ID | Decision | Why | Open question |
+|---|---|---|---|
+| T-49 | A member price of **NA** (or missing) is **never decided silently**: the receptionist must confirm charging the regular price (recorded on the line) or type an amount | The meaning of NA is unknown | P6-10 |
+| T-50 | An **"onwards" or unpublished price** needs a typed final amount and a note; it never defaults to 0 | How final prices are set is unknown | P6-11 |
+| T-51 | **Partial payment / unpaid balance is off** until an owner enables it; otherwise payments must equal the total | Credit policy not stated | P6-13 |
+| T-52 | Discount/refund **limits are empty**; going over a configured limit needs a manager-level right | Limits not stated | P6-06 |
+| T-53 | Invoice numbers are `{branch code}-{6-digit counter}` per branch, gap-free for issued invoices | Format not stated | P6-07 |
+| T-54 | An issued invoice is **immutable**; corrections are refund ledger rows, cancellation is allowed only when the net received amount is zero | Auditable money | — |
+| T-55 | ~~Membership is valid at every branch~~ **WITHDRAWN (2026-11-17).** Where a card is valid is now an **owner setting** (`billing_settings.membership_branch_scope`: `all_branches` or `issuing_branch`). It is **unset by default and membership cards cannot be issued until the owner chooses.** Changing it later affects how existing cards are honoured | The earlier assumption was not owner-confirmed | P6-14 |
+| T-56 | Receptionists are **not** given invoice cancellation, price override, limit override, GST configuration, the daily collection report or the cash count | Not confirmed; the role is data and can be changed | P6-06, P6-15 |
+| T-57 | The invoice PDF follows the **owner-confirmed job card** (C-16). The Naturals logo and slogan stay **out** until branding permission is confirmed; the header shows the branch's own legal name. The PDF adds what a GST invoice needs (seller block, GST included, discount reason, balance due) and the *Amount* column. The previous "provisional" status is **lifted** | The owner confirmed the reference; branding permission is not given | P6-12 (only the margin note "GR:" remains open) |
+| T-58 | Payment references must never hold a **card number** (rejected at the API) | Minimise payment data | — |
+| T-59 | A branch that **charges GST (rate above 0) must also have a GST registration number** configured before it can issue an invoice (`gst_registration_missing`). A deliberately zero rate does not need one | An invoice charging GST without the seller's registration number would be incomplete. This is a safeguard, not an owner decision; revisable | P6-03 |
+| T-60 | **GST on the membership fee is an owner setting** (`billing_settings.membership_fee_tax`: `taxable` = included in the fee at the branch rate, or `not_applied`). It is **unset by default and cards cannot be issued until the owner chooses.** With `not_applied` the invoice is stored with treatment `not_applied`, rate 0, tax 0, and the PDF says "GST not applied to this item"; with `taxable` it is taxed exactly like a service line and needs the branch rate and registration number | Service tax and membership-fee tax are separate questions; neither is known | P6-16 |
+| T-61 | Where a card is **not valid** at a branch (scope `issuing_branch`), the customer is billed the regular price there and the POS says so; a second card is still refused (one active card per customer) | Keeps the one-card rule independent of scope | P6-14 |
+| T-63 | **Product sales are lines on the same invoice** (`product` lines, price basis `sale`): the receptionist types name, quantity and the GST-inclusive price charged, optionally linking an active **retail** product. No discounts or stylist on product lines in this version; sales-only bills are allowed. Products have no price list until Phase 7 | The form has a Sale column and Sales Total, but no product prices exist yet | P6-21 |
+| T-64 | **Client Feedback and Client Source are optional free-text fields on the invoice** (1,000 and 120 characters), stored with the invoice and immutable once issued; the POS says not to enter health information | They are on the form; their intended use is unknown | P6-21 |
+| T-62 | The **rupee sign** is printed with an embedded DejaVu Sans font (bundled in `backend/app/assets/fonts`, Bitstream Vera licence) | Standard PDF fonts have no ₹ | — |
+
 ## C. Reported as discussed — answer not in project materials (team to record)
 
 Fill the **Recorded answer** column from your owner discussions. Leave blank if unknown; do not guess. Anything still blank moves to OPEN (see `OPEN_QUESTIONS.md`, which already lists these by the phase that needs them).
@@ -119,8 +157,8 @@ Fill the **Recorded answer** column from your owner discussions. Leave blank if 
 | U-01 | Final third branch (Varkala vs Trivandrum) and any further branches | | Phase 3 |
 | U-02 | Naturals franchise: are all branches under it; restrictions on pricing, products, branding, **software** | | Phase 3 |
 | U-03 | Language: English only or also Malayalam (staff and/or customer) | | Phase 4 |
-| U-04 | Who bills/takes payment today; Receptionist/front-desk role needed | | Phase 6 |
-| U-05 | Accountant: all branches or assigned only | | Phase 6 |
+| U-04 | Who bills/takes payment today; Receptionist/front-desk role needed | Receptionist bills and collects (stated in the Phase 6 brief, C-08) | Phase 6 |
+| U-05 | Accountant: all branches or assigned only | Assigned branches only (stated in the Phase 6 brief, C-09) | Phase 6 |
 | U-06 | Customer login: mobile OTP or email | | Phase 5 |
 | U-07 | Branding: Naturals, own, or SalonOS identity; logo/design references provided | | Phase 5 |
 | U-08 | Privacy/consent/data-storage requirements the owner wants | | Phase 5 |

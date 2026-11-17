@@ -1,6 +1,16 @@
 """SQLAlchemy ORM models. Importing this package registers every model on Base.metadata."""
 
 from app.models.audit_log import AuditLog
+from app.models.billing import (
+    BillingSettings,
+    BranchTaxSettings,
+    CashReconciliation,
+    Invoice,
+    InvoiceCounter,
+    InvoiceLine,
+    MembershipCard,
+    Payment,
+)
 from app.models.branch import Branch
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
 from app.models.membership import Membership
@@ -35,6 +45,14 @@ from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMembe
 from app.models.user_profile import UserProfile
 
 __all__ = [
+    "BillingSettings",
+    "BranchTaxSettings",
+    "CashReconciliation",
+    "Invoice",
+    "InvoiceCounter",
+    "InvoiceLine",
+    "MembershipCard",
+    "Payment",
     "ConsentVersion",
     "CustomerConsent",
     "CustomerLinkCandidate",

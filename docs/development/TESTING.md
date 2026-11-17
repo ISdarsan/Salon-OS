@@ -65,6 +65,8 @@ Phase 4 adds 118 backend and 45 frontend tests (availability engine, appointment
 
 Phase 5 adds 58 backend and 31 frontend tests (account linking, customer privacy, portal catalogue and availability, booking revalidation, consent and privacy requests, restricted-role RLS, migration round trip; portal shell, booking wizard, appointments, profile, privacy, administration). **Browser end-to-end tests do not exist yet.** Inventory: [PHASE5_TESTING.md](PHASE5_TESTING.md).
 
+Phase 6 adds 133 backend and 20 frontend tests (exact money/tax arithmetic, pricing decisions, payments, refunds, membership, PDF, idempotency, branch isolation, accountant scope, ledger immutability, concurrency, history-policy regression, migration round trip; POS, invoices, collections, settings). **Browser end-to-end tests still do not exist.** Inventory: [PHASE6_TESTING.md](PHASE6_TESTING.md).
+
 ## 4. CI (`.github/workflows/ci.yml`)
 
 Three jobs on every push to `main` and every pull request: **Secret scan**, **Backend** (PostgreSQL service; ruff, format, mypy, pytest), **Frontend** (npm ci, oxlint, prettier, tsc, vitest, build, then a check that the built bundle contains no secret markers). CI needs no secrets.

@@ -27,7 +27,7 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 12 | AI agents and orchestration | M11 | ⏳ |
 | 13 | Churn prediction and production readiness | M12 | ⏳ |
 
-Phases 3, 4 and 5 are implemented locally. Nothing from Phases 6–13 was pulled in (no billing, payments, payroll, inventory consumption, CV, AI agents, churn, external messaging or location enforcement). Next, after approval: **Phase 6 — Billing and payments**.
+Phases 3, 4, 5 and 6 are implemented locally (Phases 3-5 are approved and pushed; **Phase 6 is implemented locally, awaiting review: not approved, not committed, not pushed**). Nothing from Phases 7–13 was pulled in (no payroll, inventory consumption, CV, AI agents, churn, external messaging or location enforcement). Next, after approval: **Phase 7 — Inventory**.
 
 ## 1. Client module order vs. proposed order
 
@@ -77,9 +77,10 @@ Decisions and prerequisites that were gathered *within* this phase (formerly lab
 - **Delivered:** sign-up into a salon (off until enabled), reviewed account linking, profile, service/branch/stylist browsing (published data only), customer availability on the shared engine (verified-only, manual review otherwise), booking requests that stay PENDING, upcoming/history, withdraw and change requests, consent records, privacy requests and data download, mobile-first portal, staff portal-administration page. **Not delivered by design:** OTP login, consent wording, retention/deletion policy, minors' handling, sensitive notes, customer import, app/WhatsApp, branding.
 - **Exit:** a real customer can book end-to-end on mobile (needs the owner's schedules, durations, time zone, slot length and consent texts; browser end-to-end tests are still missing).
 
-### Phase 6 — Billing & payments (M05)
+### Phase 6 — Billing & payments (M05) ✅ implemented locally, awaiting review — see `PHASE6_DESIGN.md`
 - Invoices (Regular/Member pricing, tax per Q-BILL-1), payments, refunds, daily cash-up, invoice PDFs, customer invoice history, membership basics.
-- **Exit:** accountant reconciles a day's takings; numbering/tax approved.
+- **Built and tested:** POS, invoices (immutable, numbered, PDF), cash/UPI/card and split payments, discounts, refunds, cancellation, lifetime membership (₹100), customer invoice history, daily collection and cash count, branch-scoped accountant access, audit, idempotency. 'No browser end-to-end tests exist.'
+- **Exit (not yet met):** accountant reconciles a day's takings; numbering/tax approved. **Blocked on the owner for:** GST rates and registration numbers (no branch can issue an invoice until set), the meaning of 'NA', discount/refund limits, numbering format, credit policy (P6-03…P6-18).
 
 ### Phase 7 — Consumable & retail inventory (M06)
 - Stock ledger, receipts, usage entry (mapping-prefilled), variance, stock-take, expiry, transfers, alerts, reorder drafts, retail SKU stock & sales via billing; opening-stock import (cleansed).

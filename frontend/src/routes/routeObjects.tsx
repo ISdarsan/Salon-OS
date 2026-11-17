@@ -20,6 +20,11 @@ import { MyAttendancePage } from '@/pages/me/MyAttendancePage'
 import { MyDayPage } from '@/pages/me/MyDayPage'
 import { MyLeavePage } from '@/pages/me/MyLeavePage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
+import { BillingSettingsPage } from '@/pages/billing/BillingSettingsPage'
+import { CollectionsPage } from '@/pages/billing/CollectionsPage'
+import { InvoicesPage } from '@/pages/billing/InvoicesPage'
+import { MembershipPage } from '@/pages/billing/MembershipPage'
+import { PosPage } from '@/pages/billing/PosPage'
 import { BookingRequestsPage } from '@/pages/schedule/BookingRequestsPage'
 import { SchedulePage } from '@/pages/schedule/SchedulePage'
 import { WalkInsPage } from '@/pages/schedule/WalkInsPage'
@@ -157,6 +162,26 @@ export const routeObjects: RouteObject[] = [
                   permissionRoute(paths.myAttendance, Perm.ATTENDANCE_PUNCH, 'nav.myAttendance', <MyAttendancePage />),
                   permissionRoute(paths.myLeave, Perm.LEAVE_REQUEST, 'nav.myLeave', <MyLeavePage />),
                   permissionRoute(paths.customerPortal, Perm.CUSTOMER_LINK, 'nav.customerPortal', <PortalAdminPage />),
+                  permissionRoute(paths.pos, Perm.INVOICE_CREATE, 'billing.nav.newBill', <PosPage />),
+                  permissionRoute(paths.invoices, Perm.INVOICE_READ, 'billing.nav.invoices', <InvoicesPage />),
+                  permissionRoute(
+                    paths.memberships,
+                    Perm.MEMBERSHIP_ISSUE,
+                    'billing.nav.memberships',
+                    <MembershipPage />,
+                  ),
+                  permissionRoute(
+                    paths.collections,
+                    Perm.REPORT_FINANCIAL,
+                    'billing.nav.collections',
+                    <CollectionsPage />,
+                  ),
+                  permissionRoute(
+                    paths.billingSettings,
+                    Perm.BILLING_CONFIGURE,
+                    'billing.nav.settings',
+                    <BillingSettingsPage />,
+                  ),
                   { path: paths.book, element: <Navigate to="/customer/book" replace /> },
                   permissionRoute(
                     paths.notifications,

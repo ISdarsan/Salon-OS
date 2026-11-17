@@ -22,7 +22,7 @@ def test_0004_is_additive_and_reversible(scratch_url: str) -> None:  # noqa: F81
     permissions_before = int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.permissions")))
     assert not PHASE5_TABLES & before
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0004_customer_portal")
     assert _tables(scratch_url) >= PHASE5_TABLES
     assert (
         int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.permissions")))
@@ -52,5 +52,5 @@ def test_0004_is_additive_and_reversible(scratch_url: str) -> None:  # noqa: F81
     )
     assert "appointment.request" not in body
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0004_customer_portal")
     assert _tables(scratch_url) >= PHASE5_TABLES

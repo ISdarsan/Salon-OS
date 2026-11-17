@@ -71,6 +71,11 @@ Customers read only their own appointments, consents, privacy requests and link 
 
 **Review finding (pre-existing, Phase 4, non-blocking):** the `appointment_status_history` insert policy accepts any row written by an actor who can see the appointment, so a customer with *direct database access* could add a history row to their own booking. Customers have no direct database access (API only) and the table is not readable by them; tighten it with the same "must describe the current status and an entitled actor" rule in a later migration.
 
+**Resolved in Phase 6 (migration 0005):** the policy now requires the writer to be the actor and entitled to that kind of change (front-desk permissions, the assigned stylist for progress, or the booking's own customer for `created`, `change_requested` and a status change to `CANCELLED`). Regression tests: `test_phase6_rls.py`.
+
+## Phase 6 — billing and payments
+Billing tables have RLS enabled and forced, branch-scoped policies (`has_permission(org, branch, …)`), no `DELETE`/`TRUNCATE`, and no `UPDATE` at all on the ledger, lines and reconciliations. Row-locking triggers cap payments and refunds, a guard makes issued invoices immutable (even for the table owner), a deferred check ties invoice totals to lines, and invoice numbers come only from a SECURITY DEFINER function that checks the caller. Financial POSTs need an idempotency key. Card numbers are rejected in references (Luhn) and never stored. Accountants hold branch-scoped read rights only. Details: `PHASE6_DESIGN.md`, tests `test_billing_security.py`, `test_phase6_rls.py`.
+
 ## 5. Tenant & branch isolation guarantees (and evidence)
 
 | Guarantee | Mechanism | Test |

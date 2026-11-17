@@ -44,6 +44,18 @@ export const Perm = {
   PRIVACY_READ: 'privacy.read',
   PRIVACY_MANAGE: 'privacy.manage',
   CUSTOMER_LINK: 'customer.link',
+  INVOICE_READ: 'invoice.read',
+  INVOICE_CREATE: 'invoice.create',
+  INVOICE_CANCEL: 'invoice.cancel',
+  PAYMENT_RECORD: 'payment.record',
+  DISCOUNT_APPLY: 'discount.apply',
+  REFUND_APPROVE: 'refund.approve',
+  MEMBERSHIP_READ: 'membership.read',
+  MEMBERSHIP_ISSUE: 'membership.issue',
+  MEMBERSHIP_MANAGE: 'membership.manage',
+  CASH_RECONCILE: 'cash.reconcile',
+  REPORT_FINANCIAL: 'report.financial',
+  BILLING_CONFIGURE: 'billing.configure',
 } as const
 
 export const ROLE_KEYS = ['owner', 'branch_manager', 'receptionist', 'accountant', 'staff', 'customer'] as const

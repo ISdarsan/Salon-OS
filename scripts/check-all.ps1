@@ -28,6 +28,7 @@ try {
     Invoke-Step 'Frontend: format check' { npm run format:check }
     Invoke-Step 'Frontend: tests'        { npm test }
     Invoke-Step 'Frontend: build'        { npm run build }
+    Invoke-Step 'Frontend: browser tests' { npm run test:e2e }
 } finally { Pop-Location }
 
 Write-Host "`nAll checks passed." -ForegroundColor Green
