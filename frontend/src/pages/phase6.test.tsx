@@ -343,6 +343,36 @@ describe('the point of sale', () => {
     )
   })
 
+  it('offers retail products, fills a configured price and links the sale to the product', async () => {
+    const SHAMPOO = '00000000-0000-4000-8000-0000000000d9'
+    const spy = mockApi(
+      handlers({
+        [`${BR}/retail-products`]: [
+          { id: SHAMPOO, name: 'Test Retail Shampoo', brand: null, base_unit: 'piece', retail_price: '249.00' },
+          { id: 'other', name: 'Unpriced Item', brand: null, base_unit: 'piece', retail_price: null },
+        ],
+        [`${BR}/invoices`]: () => json(invoice(), 201),
+      }),
+    )
+    const { user } = renderApp({ path: '/billing/new', client: signedIn() })
+    await startBill(user)
+    await user.click(await screen.findByRole('button', { name: 'Add a product sale' }))
+    await screen.findByRole('option', { name: 'Test Retail Shampoo' })
+    await user.selectOptions(screen.getByLabelText('Product from the catalogue (optional)'), SHAMPOO)
+    expect(screen.getByLabelText('Product', { exact: true })).toHaveValue('Test Retail Shampoo')
+    expect(screen.getByLabelText('Price (₹)')).toHaveValue('249.00') // the configured price is offered
+    await user.selectOptions(screen.getByLabelText('Product from the catalogue (optional)'), 'other')
+    expect(screen.getByLabelText('Price (₹)')).toHaveValue('249.00') // a product with no price never overwrites with zero
+    await user.selectOptions(screen.getByLabelText('Product from the catalogue (optional)'), SHAMPOO)
+    await user.click(await screen.findByRole('button', { name: 'Pay in full by Cash' }))
+    await user.click(screen.getByRole('button', { name: 'Issue invoice' }))
+    await screen.findByRole('heading', { name: /issued/ })
+    const [call] = sent(spy, `${BR}/invoices`)
+    expect(call?.body?.sales).toEqual([
+      { description: 'Test Retail Shampoo', quantity: 1, unit_price: '249.00', product_id: SHAMPOO },
+    ])
+  })
+
   it('does not issue until the payments match the total', async () => {
     mockApi(handlers())
     const { user } = renderApp({ path: '/billing/new', client: signedIn() })

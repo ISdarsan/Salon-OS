@@ -95,3 +95,6 @@ Proposed screens only (no UI built in Phase 1). **[PROPOSED]**
 
 ## 5. Open points on roles
 Q-ROLE-1 accountant scope · Q-ROLE-2 can staff create invoices/collect payment (front desk) or is there a separate receptionist role? · Q-ROLE-3 do trainees/receptionists exist? · Q-ROLE-4 can managers set price overrides/discounts and up to what limit? · Q-ROLE-5 can one customer be linked across branches (single profile)? · Q-ROLE-6 approval thresholds (₹ amount) for adjustments/refunds/expenses.
+
+## Phase 7 — inventory permissions (team decision T-65, revisable: roles are data)
+`inventory.read`, `inventory.product.manage`, `inventory.supplier.manage`, `inventory.purchase.create`, `inventory.receive`, `inventory.adjust`, `inventory.consume`, `inventory.transfer`, `inventory.import.preview`, `inventory.import.approve`, `inventory.report`, `inventory.configure`. **Owner:** all. **Branch manager:** all except `configure`, `supplier.manage` and `import.approve`, for their branch. **Accountant:** `read` and `report` for assigned branches. **Receptionist, staff, customer:** none (a receptionist's retail sale still reaches stock through the configured posting rule, using billing rights only). Whether stylists may confirm usage is open (P7-01/P7-15).

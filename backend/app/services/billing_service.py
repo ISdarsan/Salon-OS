@@ -1027,6 +1027,55 @@ def _audit_payments(
         )
 
 
+def _stock_after(
+    session: Session, ctx: AuthContext, org: uuid.UUID, invoice: Invoice, modes: tuple[str, ...]
+) -> None:
+    """Retail stock follows the owner's configured posting rule (inventory settings; unset = nothing automatic).
+
+    A posting problem never blocks the sale: it is audited and the lines stay pending for a person to post.
+    """
+    from app.services import consumption_service  # local import: inventory consumes billing events
+
+    for mode in modes:
+        try:
+            with session.begin_nested():
+                consumption_service.post_invoice_stock(session, ctx, org, invoice, mode=mode)
+        except Exception as exc:  # noqa: BLE001 - never fail the sale because stock could not be posted
+            record_audit_event(
+                session,
+                actor_user_id=ctx.profile_id,
+                action="stock.sale_posting_failed",
+                resource_type="invoice",
+                resource_id=invoice.id,
+                organization_id=org,
+                branch_id=invoice.branch_id,
+                metadata={
+                    "invoice_number": invoice.invoice_number,
+                    "mode": mode,
+                    "error": type(exc).__name__,
+                },
+            )
+
+
+def _stock_reverse(session: Session, ctx: AuthContext, org: uuid.UUID, invoice: Invoice) -> None:
+    from app.services import consumption_service
+
+    try:
+        with session.begin_nested():
+            consumption_service.reverse_invoice_stock(session, ctx, org, invoice)
+    except Exception as exc:  # noqa: BLE001
+        record_audit_event(
+            session,
+            actor_user_id=ctx.profile_id,
+            action="stock.sale_reversal_failed",
+            resource_type="invoice",
+            resource_id=invoice.id,
+            organization_id=org,
+            branch_id=invoice.branch_id,
+            metadata={"invoice_number": invoice.invoice_number, "error": type(exc).__name__},
+        )
+
+
 def _new_invoice(
     session: Session,
     ctx: AuthContext,
@@ -1259,6 +1308,7 @@ def create_invoice(
         },
     )
     _audit_payments(session, ctx, org, invoice, body.payments)
+    _stock_after(session, ctx, org, invoice, ("on_invoice", "on_full_payment"))
     session.expire_all()
     return to_read(session, org, invoice), True
 
@@ -1335,6 +1385,7 @@ def add_payments(
     except DBAPIError as exc:
         raise _translate(exc) from exc
     _audit_payments(session, ctx, org, invoice, payments)
+    _stock_after(session, ctx, org, invoice, ("on_full_payment",))
     session.expire_all()
     return to_read(session, org, invoice), True
 
@@ -1471,6 +1522,7 @@ def cancel_invoice(
             "total": str(invoice.total),
         },
     )
+    _stock_reverse(session, ctx, org, invoice)
     session.expire_all()
     return to_read(session, org, invoice)
 

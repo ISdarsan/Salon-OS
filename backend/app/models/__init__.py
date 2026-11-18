@@ -13,6 +13,26 @@ from app.models.billing import (
 )
 from app.models.branch import Branch
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
+from app.models.inventory import (
+    BranchStockSetting,
+    GoodsReceipt,
+    GoodsReceiptLine,
+    InventoryImportBatch,
+    InventorySettings,
+    InvoiceStockPosting,
+    ProductInventoryProfile,
+    PurchaseOrder,
+    PurchaseOrderLine,
+    ServiceConsumption,
+    ServiceConsumptionLine,
+    StockBatch,
+    StockLevel,
+    StockMovement,
+    StockTransfer,
+    StockTransferLine,
+    Supplier,
+    UnitConversion,
+)
 from app.models.membership import Membership
 from app.models.organization import Organization
 from app.models.portal import (
@@ -45,6 +65,24 @@ from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMembe
 from app.models.user_profile import UserProfile
 
 __all__ = [
+    "BranchStockSetting",
+    "GoodsReceipt",
+    "GoodsReceiptLine",
+    "InventoryImportBatch",
+    "InventorySettings",
+    "InvoiceStockPosting",
+    "ProductInventoryProfile",
+    "PurchaseOrder",
+    "PurchaseOrderLine",
+    "ServiceConsumption",
+    "ServiceConsumptionLine",
+    "StockBatch",
+    "StockLevel",
+    "StockMovement",
+    "StockTransfer",
+    "StockTransferLine",
+    "Supplier",
+    "UnitConversion",
     "BillingSettings",
     "BranchTaxSettings",
     "CashReconciliation",

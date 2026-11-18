@@ -80,3 +80,20 @@ def test_cors_preflight_allows_the_auth_and_scope_headers_the_frontend_sends(
     allowed = response.headers["access-control-allow-headers"].lower()
     for header in ("authorization", "x-organization-id", "x-branch-id"):
         assert header in allowed
+
+
+def test_cors_preflight_allows_the_idempotency_key_header_on_posts(
+    plain_client: TestClient,
+) -> None:
+    """Billing and inventory POSTs send Idempotency-Key; without this the browser blocks them before they reach the API."""
+    response = plain_client.options(
+        "/api/v1/organizations/x/branches/y/goods-receipts",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type,idempotency-key,x-organization-id",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "idempotency-key" in response.headers["access-control-allow-headers"].lower()

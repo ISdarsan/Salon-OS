@@ -64,6 +64,19 @@ class Perm:
     CASH_RECONCILE: Final = "cash.reconcile"
     REPORT_FINANCIAL: Final = "report.financial"
     BILLING_CONFIGURE: Final = "billing.configure"
+    # Phase 7 (inventory)
+    INVENTORY_READ: Final = "inventory.read"
+    INVENTORY_PRODUCT_MANAGE: Final = "inventory.product.manage"
+    INVENTORY_SUPPLIER_MANAGE: Final = "inventory.supplier.manage"
+    INVENTORY_PURCHASE_CREATE: Final = "inventory.purchase.create"
+    INVENTORY_RECEIVE: Final = "inventory.receive"
+    INVENTORY_ADJUST: Final = "inventory.adjust"
+    INVENTORY_CONSUME: Final = "inventory.consume"
+    INVENTORY_TRANSFER: Final = "inventory.transfer"
+    INVENTORY_IMPORT_PREVIEW: Final = "inventory.import.preview"
+    INVENTORY_IMPORT_APPROVE: Final = "inventory.import.approve"
+    INVENTORY_REPORT: Final = "inventory.report"
+    INVENTORY_CONFIGURE: Final = "inventory.configure"
 
 
 class RoleKey:

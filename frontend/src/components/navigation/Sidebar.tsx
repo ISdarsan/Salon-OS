@@ -25,7 +25,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
     <div className="flex h-full flex-col gap-4 p-4">
       <div className="px-2 pt-1 text-lg font-semibold tracking-tight">{APP_NAME}</div>
       <OrganizationSwitcher />
-      <nav aria-label={t('common.mainNavigation')} className="flex-1">
+      <nav aria-label={t('common.mainNavigation')} className="min-h-0 flex-1 overflow-y-auto">
         <ul className="space-y-1">
           {items.map((item) => (
             <li key={item.id}>

@@ -56,6 +56,18 @@ export const Perm = {
   CASH_RECONCILE: 'cash.reconcile',
   REPORT_FINANCIAL: 'report.financial',
   BILLING_CONFIGURE: 'billing.configure',
+  INVENTORY_READ: 'inventory.read',
+  INVENTORY_PRODUCT_MANAGE: 'inventory.product.manage',
+  INVENTORY_SUPPLIER_MANAGE: 'inventory.supplier.manage',
+  INVENTORY_PURCHASE_CREATE: 'inventory.purchase.create',
+  INVENTORY_RECEIVE: 'inventory.receive',
+  INVENTORY_ADJUST: 'inventory.adjust',
+  INVENTORY_CONSUME: 'inventory.consume',
+  INVENTORY_TRANSFER: 'inventory.transfer',
+  INVENTORY_IMPORT_PREVIEW: 'inventory.import.preview',
+  INVENTORY_IMPORT_APPROVE: 'inventory.import.approve',
+  INVENTORY_REPORT: 'inventory.report',
+  INVENTORY_CONFIGURE: 'inventory.configure',
 } as const
 
 export const ROLE_KEYS = ['owner', 'branch_manager', 'receptionist', 'accountant', 'staff', 'customer'] as const

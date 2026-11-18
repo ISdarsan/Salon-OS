@@ -21,6 +21,19 @@ import { MyDayPage } from '@/pages/me/MyDayPage'
 import { MyLeavePage } from '@/pages/me/MyLeavePage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
 import { BillingSettingsPage } from '@/pages/billing/BillingSettingsPage'
+import { AdjustmentsPage, OutwardPage } from '@/pages/inventory/StockEntryPage'
+import { ConsumptionPage } from '@/pages/inventory/ConsumptionPage'
+import { ExpiryPage } from '@/pages/inventory/ExpiryPage'
+import { ImportPage } from '@/pages/inventory/ImportPage'
+import { InventorySettingsPage } from '@/pages/inventory/InventorySettingsPage'
+import { InwardPage } from '@/pages/inventory/InwardPage'
+import { OverviewPage } from '@/pages/inventory/OverviewPage'
+import { ProductDetailPage } from '@/pages/inventory/ProductDetailPage'
+import { InventoryProductsPage } from '@/pages/inventory/ProductsPage'
+import { PurchasingPage } from '@/pages/inventory/PurchasingPage'
+import { ReportsPage } from '@/pages/inventory/ReportsPage'
+import { SuppliersPage } from '@/pages/inventory/SuppliersPage'
+import { TransfersPage } from '@/pages/inventory/TransfersPage'
 import { CollectionsPage } from '@/pages/billing/CollectionsPage'
 import { InvoicesPage } from '@/pages/billing/InvoicesPage'
 import { MembershipPage } from '@/pages/billing/MembershipPage'
@@ -181,6 +194,86 @@ export const routeObjects: RouteObject[] = [
                     Perm.BILLING_CONFIGURE,
                     'billing.nav.settings',
                     <BillingSettingsPage />,
+                  ),
+                  permissionRoute(paths.inventory, Perm.INVENTORY_READ, 'inventory.nav.overview', <OverviewPage />),
+                  permissionRoute(
+                    paths.inventoryProducts,
+                    Perm.INVENTORY_READ,
+                    'inventory.nav.products',
+                    <InventoryProductsPage mode="catalogue" />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryProduct,
+                    Perm.INVENTORY_READ,
+                    'inventory.nav.products',
+                    <ProductDetailPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryStock,
+                    Perm.INVENTORY_READ,
+                    'inventory.nav.stock',
+                    <InventoryProductsPage mode="stock" />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryInward,
+                    Perm.INVENTORY_RECEIVE,
+                    'inventory.nav.inward',
+                    <InwardPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryOutward,
+                    Perm.INVENTORY_ADJUST,
+                    'inventory.nav.outward',
+                    <OutwardPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryAdjustments,
+                    Perm.INVENTORY_ADJUST,
+                    'inventory.nav.adjustments',
+                    <AdjustmentsPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryConsumption,
+                    Perm.INVENTORY_CONSUME,
+                    'inventory.nav.consumption',
+                    <ConsumptionPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventorySuppliers,
+                    Perm.INVENTORY_READ,
+                    'inventory.nav.suppliers',
+                    <SuppliersPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryPurchasing,
+                    Perm.INVENTORY_PURCHASE_CREATE,
+                    'inventory.nav.purchasing',
+                    <PurchasingPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryTransfers,
+                    Perm.INVENTORY_TRANSFER,
+                    'inventory.nav.transfers',
+                    <TransfersPage />,
+                  ),
+                  permissionRoute(paths.inventoryExpiry, Perm.INVENTORY_READ, 'inventory.nav.expiry', <ExpiryPage />),
+                  permissionRoute(
+                    paths.inventoryImport,
+                    Perm.INVENTORY_IMPORT_PREVIEW,
+                    'inventory.nav.import',
+                    <ImportPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventoryReports,
+                    Perm.INVENTORY_REPORT,
+                    'inventory.nav.reports',
+                    <ReportsPage />,
+                  ),
+                  permissionRoute(
+                    paths.inventorySettings,
+                    Perm.INVENTORY_CONFIGURE,
+                    'inventory.nav.settings',
+                    <InventorySettingsPage />,
                   ),
                   { path: paths.book, element: <Navigate to="/customer/book" replace /> },
                   permissionRoute(

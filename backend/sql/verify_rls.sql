@@ -30,8 +30,8 @@ SELECT * FROM (
          CASE WHEN pg_has_role(current_user, 'salonos_app', 'MEMBER') THEN 'PASS' ELSE 'FAIL' END,
          current_user::text
   UNION ALL
-  SELECT 4, 'all 48 tables have RLS enabled AND forced, each with >= 1 policy',
-         CASE WHEN count(*) = 48 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
+  SELECT 4, 'all 66 tables have RLS enabled AND forced, each with >= 1 policy',
+         CASE WHEN count(*) = 66 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
                    AND bool_and(EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'salonos' AND p.tablename = c.relname))
               THEN 'PASS' ELSE 'FAIL' END,
          count(*) || ' tables'
@@ -83,8 +83,8 @@ SELECT * FROM (
     AND relname IN ('organizations', 'branches', 'user_profiles', 'memberships', 'roles', 'permissions',
                     'role_permissions', 'audit_logs', 'alembic_version')
   UNION ALL
-  SELECT 12, 'reference data present (>= 52 permissions, >= 5 roles, >= 38 role-permission links)',
-         CASE WHEN (SELECT count(*) FROM salonos.permissions) >= 52 AND (SELECT count(*) FROM salonos.roles) >= 5
+  SELECT 12, 'reference data present (>= 64 permissions, >= 5 roles, >= 38 role-permission links)',
+         CASE WHEN (SELECT count(*) FROM salonos.permissions) >= 64 AND (SELECT count(*) FROM salonos.roles) >= 5
                    AND (SELECT count(*) FROM salonos.role_permissions) >= 38 THEN 'PASS' ELSE 'FAIL' END,
          (SELECT count(*) FROM salonos.permissions) || ' / ' || (SELECT count(*) FROM salonos.roles) || ' / '
          || (SELECT count(*) FROM salonos.role_permissions)

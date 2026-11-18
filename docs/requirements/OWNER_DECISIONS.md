@@ -148,6 +148,23 @@ Team decisions made so billing is safe to operate (revisable; each has an open q
 | T-64 | **Client Feedback and Client Source are optional free-text fields on the invoice** (1,000 and 120 characters), stored with the invoice and immutable once issued; the POS says not to enter health information | They are on the form; their intended use is unknown | P6-21 |
 | T-62 | The **rupee sign** is printed with an embedded DejaVu Sans font (bundled in `backend/app/assets/fonts`, Bitstream Vera licence) | Standard PDF fonts have no ₹ | — |
 
+## B5. Phase 7 — inventory
+
+**No new owner answers were recorded for Phase 7**: P7-01…P7-15 are open (OPEN_QUESTIONS). The entries below are **team decisions** made so inventory is safe and neutral; each is revisable and none states a business fact.
+
+| ID | Decision | Why | Open question |
+|---|---|---|---|
+| T-65 | Inventory permissions are 12 granular rights: owner all; branch manager all except `configure`, `supplier.manage`, `import.approve`; accountant `read` + `report` (assigned branches); receptionist, staff and customer none | Least privilege; roles are data | P7-15 |
+| T-66 | Stock is an **append-only ledger** with a trigger-maintained aggregate; corrections are reversals/adjustments; negative stock is allowed and **flagged**, never blocked | Matches the approved ledger decision; the source sheets contain many negatives | P7-02 |
+| T-67 | **Usage is a human confirmation**, never a silent deduction; the trigger only configures the queue; recommended default `appointment_completed` while unset | P7-01 is unresolved | P7-01 |
+| T-68 | **Retail posting follows an owner setting**; unset = no automatic posting; a failure to post never blocks a sale and is audited; cancelling a posted sale reverses it | Avoid inventing a stock policy; billing must keep working | P7-13 |
+| T-69 | A quantity needs an explicit unit that fits the product; kg/l are the only conversions; > 3 decimals, fractional pieces and (until decided) fractional kits are refused | "Never mix g, ml, pieces, kits" | P7-06 |
+| T-70 | A stock sheet is **never imported blindly**: ambiguous rows are excluded and reported; the unit must be mapped or explicitly confirmed; approval needs a count date; products are matched, never created | The workbooks have negatives, notes, repeats and no units | P7-02 |
+| T-71 | Transfers: stock leaves on dispatch, arrives only on confirmed receipt; a shortfall is flagged and left for a person | Paired movements preserve the total | P7-05 |
+| T-72 | Expiry is per batch; expired stock is flagged and never assumed usable; the alert period is an owner setting; using the earliest expiry first is a recommendation | Existing records contain expired products | P7-05 |
+| T-73 | Purchasing never changes stock or creates payments/expenses; only a confirmed receipt raises stock; over-receipt is allowed but flagged | Phase 8 owns expenses | P7-04 |
+| T-74 | The product master is reused; inventory facts (category, expiry tracking, supplier, optional retail price) live in a 1:1 profile table | No duplicate product entity | — |
+
 ## C. Reported as discussed — answer not in project materials (team to record)
 
 Fill the **Recorded answer** column from your owner discussions. Leave blank if unknown; do not guess. Anything still blank moves to OPEN (see `OPEN_QUESTIONS.md`, which already lists these by the phase that needs them).

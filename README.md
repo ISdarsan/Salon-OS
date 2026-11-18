@@ -70,3 +70,6 @@ Neutral design tokens; Naturals logos and trademarks are not used.
 
 ## Phase 6 — billing (implemented locally, awaiting review)
 POS, invoices with PDF, cash/UPI/card and split payments, discounts, refunds, lifetime membership, daily collection. Start with `docs/architecture/PHASE6_DESIGN.md`; API in `docs/development/BILLING_API.md`; reference-invoice findings in `docs/development/INVOICE_REFERENCE.md`. No GST rate is configured: an owner must enter one per branch before invoices can be issued.
+
+## Phase 7 — inventory (implemented locally, awaiting review)
+Append-only stock ledger, purchasing and goods receipts, transfers, expiry, human-confirmed service usage from approved mappings, retail stock posting under an owner-configured rule, and a safe stock-sheet import. Start with `docs/architecture/PHASE7_DESIGN.md`; the workbook analysis and import rules are in `docs/development/INVENTORY_IMPORT_GUIDE.md`. No stock quantity, threshold, supplier or price is seeded, and the usage and retail-posting policies are undecided until the owner sets them.

@@ -91,16 +91,25 @@ Status after the Phase 6 build: the first block is **answered** (see OWNER_DECIS
 | P6-21 | **Product sales and the free-text fields:** which products are sold at the counter and at what prices (a retail price list belongs with Phase 7 inventory); should product sales allow discounts, a salesperson or commission; what are *Client Feedback* and *Client Source* used for, and should "Source" be a fixed list (e.g. Walk-in, Instagram, Referral) | Receptionist types the name and price; no discounts or commission on product lines; both fields are optional free text | new |
 
 ## Phase 7 — Consumable & retail inventory
-| ID | Decision needed | Old ID |
-|---|---|---|
-| P7-01 | **Who records product usage and when** stock decreases (staff entry vs service completion vs invoice) | Q-INV-2, Q-MAP-5 |
-| P7-02 | **Opening stock:** trusted figures, cut-off date; meaning of the negative values and the "CHERYLS"/"ONAM" sections in the sheets | Q-INV-4, Q-INV-5 |
-| P7-03 | Tolerance before over/under-use is flagged; what happens when a service uses more than standard | Q-INV-3 |
-| P7-04 | Purchasing flow (suppliers, Naturals head-office orders, approvals) | Q-INV-6 |
-| P7-05 | Branch-to-branch stock transfers and expiry handling (FEFO) | Q-INV-7, Q-INV-8 |
-| P7-06 | Kits: always one kit per service, or partial use | Q-INV-9 |
-| P7-07 | Whether per-bottle tracking is wanted for any items (team default is aggregate: T-13) | Q-INV-1 |
-| P7-08 | Retail: number of SKUs, barcodes, current retail stock records | Q-RET-1 |
+Status after the Phase 7 build: **none of these is answered.** The product is neutral on each (see PHASE7_DESIGN §1): every policy value is NULL until the owner sets it and is configurable. ◆ = blocks go-live of that feature.
+
+| ID | Decision needed | What the product does meanwhile | Old ID |
+|---|---|---|---|
+| P7-01 ◆ | **Who records product usage and when stock decreases** (staff entry vs service completion vs invoice) | An explicit, authorized *confirmation* step; nothing deducts silently on invoicing or appointment changes. The trigger (`appointment_completed` / `invoice_issued` / `manual_only`) is configurable and only decides what appears in the "waiting" queue; **recommended default** `appointment_completed` while unset. Only `inventory.consume` holders (owner, branch managers) can confirm; stylists cannot until the owner grants it | Q-INV-2, Q-MAP-5 |
+| P7-02 ◆ | **Opening stock:** which figures are trusted, the cut-off date, and what negative values and the `CHERYLS` / `ONAM` labels mean | Import previews exclude negatives, text, notes, repeats; approval needs an explicit count date; no stock value is seeded. Analysis: INVENTORY_IMPORT_GUIDE §1 | Q-INV-4, Q-INV-5 |
+| P7-03 | Tolerance before over-use is flagged; who handles over-use | Over-standard usage is flagged (tolerance setting empty = any excess); never blocked; no escalation workflow | Q-INV-3 |
+| P7-04 | Purchasing flow: suppliers, head-office orders, approvals, payment terms | Suppliers (owner-managed), purchase orders and goods receipts exist; **no approval or payment/expense logic**; stock rises only on a confirmed receipt | Q-INV-6 |
+| P7-05 | Branch transfers and expiry policy (FEFO, who resolves a shortfall) | Transfers with in-transit and receipt confirmation; a shortfall is flagged and stays visible; FEFO is a recommendation only; expiry alert period is an owner setting (empty = none) | Q-INV-7, Q-INV-8 |
+| P7-06 | Kits: always consumed whole, or partial use | Whole only until the owner sets `kits_may_be_partial` | Q-INV-9 |
+| P7-07 | Whether individual opened bottles/tubes are tracked (team default: aggregate, T-13) | Aggregate per product per branch; batches and the ledger leave room for it; nothing built | Q-INV-1 |
+| P7-08 | Retail: SKU count, barcodes, current retail stock records, retail prices, whether sales are discounted or earn commission | Retail products live in the Phase 3 master; an optional retail price per product (empty = none, the biller types it); no discount/commission rules | Q-RET-1 |
+| P7-09 | Is `PDT MAPPING` the approved standard? | Phase 3 mapping lines are drafts until a person approves them; only approved lines are ever used | new |
+| P7-10 | How do the "suggested by Naturals" and "product" columns of the mapping sheets differ, and which governs? | Not interpreted; reviewed line by line at approval | new |
+| P7-11 | Varkala and colour mapping quantities are missing (brand lists only) | Services without an approved quantity record nothing and say so | new |
+| P7-12 | Reorder thresholds and who is told when stock is low | Optional per-branch minimum, unset by default; products without one are never reported low; no notifications | new |
+| P7-13 | Should a retail sale's stock be taken on invoice, on full payment, or by hand? | Owner setting; unset = nothing automatic and an authorized person posts explicitly | new |
+| P7-14 | Retail product sold in grams/ml: the pack size for one unit sold | `pack_size` of the product is required; without it the line is reported and not posted | new |
+| P7-15 | Which stylist-level roles may confirm usage in practice (a data change to the role bundle) | Managers and owners only | new |
 
 ## Phase 8 — Expenses & payroll
 | ID | Decision needed | Old ID |

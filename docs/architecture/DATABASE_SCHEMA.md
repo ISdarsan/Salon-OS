@@ -1,6 +1,6 @@
 # Database Schema (Phases 2–3)
 
-Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 6b); Phase 4 tables by `0003_scheduling_workforce` (section 6c); Phase 5 tables by `0004_customer_portal` (section 6d); Phase 6 tables by `0005_billing_payments` (section 6e). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
+Status: Phase 2 tables by migration `0001_foundation`; Phase 3 tables by `0002_catalogue_staff_mapping` (section 6b); Phase 4 tables by `0003_scheduling_workforce` (section 6c); Phase 5 tables by `0004_customer_portal` (section 6d); Phase 6 tables by `0005_billing_payments` (section 6e); Phase 7 tables by `0006_inventory` (section 6f). Originally: implemented by migration `0001_foundation` and verified by automated tests (see [TESTING.md](../development/TESTING.md)).
 This is the technical foundation only: tenancy, identity, access control and audit. No business tables (customers, appointments, billing, inventory, …) exist yet.
 
 ## 1. Conventions
@@ -202,6 +202,27 @@ New permissions: `privacy.request` (customer), `privacy.read`, `privacy.manage` 
 | `cash_reconciliations` | Counted vs expected cash per branch day | append-only; variance CHECK |
 
 15 new permissions (see PHASE6_DESIGN §6); helper functions `next_invoice_number`, `profile_display_names`, `sellable_product` and five guard/check trigger functions. The `appointment_status_history` INSERT policy is replaced by a stricter one (the Phase 4 finding). Nothing is seeded: no GST rate, registration number, limit or counter. Details: [PHASE6_DESIGN.md](PHASE6_DESIGN.md).
+
+## 6f. Phase 7 tables (migration `0006_inventory`)
+
+| Table | Purpose | Notable rules |
+|---|---|---|
+| `unit_conversions` | Physical unit definitions | the only seeded rows (6): g, kg, ml, l, piece, kit; read-only |
+| `inventory_settings` | Owner policy per organization | every value NULL until decided (usage trigger, retail posting rule, overuse tolerance, expiry alert days, partial kits) |
+| `suppliers` | Supplier master | unique name per org (case/space-insensitive); status |
+| `product_inventory_profiles` | 1:1 extension of the Phase 3 `products` | category, expiry tracking, default supplier, optional retail price (NULL = none) |
+| `branch_stock_settings` | Branch availability + optional minimum stock | minimum NULL = never "low" |
+| `stock_batches` | Batch/lot with optional expiry per branch+product | composite FK keeps movements on the same branch/product |
+| `stock_movements` | **Append-only ledger** | signed base-unit quantity + entered qty/unit; type/sign/reason CHECKs; idempotency key + line (unique); reversal links (one per movement); no UPDATE/DELETE (privileges + trigger) |
+| `stock_levels` | Aggregate per branch+product | written only by the ledger trigger; equals the ledger sum |
+| `purchase_orders`, `purchase_order_lines` | Orders (draft/ordered/cancelled) | lines immutable; supplier + destination branch; entered and base quantity; optional unit cost |
+| `goods_receipts`, `goods_receipt_lines` | Confirmed receipts | the only way a purchase raises stock; lines immutable and linked to their ledger row |
+| `stock_transfers`, `stock_transfer_lines` | Branch transfers | source ≠ destination; requested/dispatched/received quantities; source batch identity copied |
+| `service_consumptions`, `service_consumption_lines` | Human-confirmed service usage | one *confirmed* record per appointment service / invoice line (partial unique); guard trigger checks the target; lines immutable |
+| `invoice_stock_postings` | Retail line → ledger row | `UNIQUE(invoice_line_id)`; reversal link |
+| `inventory_import_batches` | Previewed stock-sheet imports | mapping, report, clean rows; approved ⇒ count date set |
+
+12 new permissions (PHASE7_DESIGN §5). Five definer functions: `retail_products_for_sale`, `product_stock_info`, `inventory_profile_names`, `transfer_branches` (plus Phase 6's `sellable_product`). Nothing business-specific is seeded: no quantity, supplier, threshold, rule, cost or price. Details: [PHASE7_DESIGN.md](PHASE7_DESIGN.md).
 
 ## 6. Not in this schema (deliberately)
 

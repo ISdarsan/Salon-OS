@@ -70,6 +70,8 @@ export interface RequestOptions {
   headers?: Record<string, string>
   /** Return the response body as a Blob (PDF downloads). */
   asBlob?: boolean
+  /** Send these bytes as-is (file uploads) instead of JSON. */
+  rawBody?: Blob | ArrayBuffer
 }
 
 const SESSION_ERROR_CODES = new Set(['token_expired', 'invalid_token', 'not_authenticated'])
@@ -120,6 +122,7 @@ async function send(method: string, path: string, options: RequestOptions, token
     ...options.headers,
   }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  if (options.rawBody !== undefined) headers['Content-Type'] = 'application/octet-stream'
   if (token) headers.Authorization = `Bearer ${token}`
   if (scope.organizationId) headers['X-Organization-Id'] = scope.organizationId
   if (scope.branchId) headers['X-Branch-Id'] = scope.branchId
@@ -127,7 +130,7 @@ async function send(method: string, path: string, options: RequestOptions, token
     return await fetch(buildUrl(path, options.params), {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.rawBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       signal: options.signal ?? null,
     })
   } catch (error) {

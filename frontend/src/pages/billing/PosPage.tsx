@@ -5,6 +5,7 @@ import { toPayments, type PaymentRow } from '@/lib/paymentRows'
 import { FormError } from '@/components/FormError'
 import { CheckField } from '@/components/forms/CheckField'
 import { FormField } from '@/components/forms/FormField'
+import { SelectField } from '@/components/forms/SelectField'
 import { CustomerPicker, type CustomerChoice } from '@/components/scheduling/pickers'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import { useResource } from '@/hooks/useResource'
 import { fromPaise, rupees, sumPaise, toPaise } from '@/lib/decimal'
 import { ApiError } from '@/services/apiClient'
 import { billingApi, newIdempotencyKey } from '@/services/billingService'
+import { inventoryApi } from '@/services/inventoryService'
 import type { Invoice, InvoiceInput, LineInput, PosVariant, PreviewLine } from '@/types/billing'
 
 interface CartLine {
@@ -34,6 +36,8 @@ interface SaleRow {
   description: string
   quantity: number
   unitPrice: string
+  /** Set when the row was picked from the retail catalogue; links the sale to stock. */
+  productId: string
 }
 
 let lineCounter = 0
@@ -76,6 +80,12 @@ export function PosPage() {
   const customerId = customer?.kind === 'existing' ? customer.customer.id : null
   const ready = customer !== null && (customer.kind === 'existing' || customer.fullName.trim().length > 0)
 
+  // Retail products the biller may sell here; an error (or none) just hides the picker and the name is typed.
+  const retail = useResource(
+    (signal) => inventoryApi.retailProducts(org, branchId, signal),
+    [org, branchId],
+    !!org && !!branchId,
+  )
   const catalogue = useResource(
     (signal) => billingApi.catalogue(org, branchId, customerId, signal),
     [org, branchId, customerId],
@@ -86,7 +96,12 @@ export function PosPage() {
     // a product row counts once it has a name and a valid positive price
     const saleInputs = sales
       .filter((s) => s.description.trim() && (toPaise(s.unitPrice) ?? 0) > 0)
-      .map((s) => ({ description: s.description.trim(), quantity: s.quantity, unit_price: s.unitPrice.trim() }))
+      .map((s) => ({
+        description: s.description.trim(),
+        quantity: s.quantity,
+        unit_price: s.unitPrice.trim(),
+        ...(s.productId ? { product_id: s.productId } : {}),
+      }))
     if (!ready || (cart.length === 0 && saleInputs.length === 0) || !customer) return null
     return {
       ...(customer.kind === 'existing'
@@ -389,37 +404,66 @@ export function PosPage() {
             <legend className="px-1 text-sm font-medium">{t('billing.pos.productSales')}</legend>
             <p className="text-xs text-muted-foreground">{t('billing.pos.productsHelp')}</p>
             {sales.map((row) => (
-              <div key={row.key} className="grid gap-2 sm:grid-cols-[1fr_5rem_7rem_auto] sm:items-end">
-                <FormField
-                  label={t('billing.pos.productName')}
-                  value={row.description}
-                  maxLength={200}
-                  onChange={(event) => patchSale(row.key, { description: event.target.value })}
-                />
-                <FormField
-                  label={t('billing.pos.quantity')}
-                  type="number"
-                  min={1}
-                  max={99}
-                  value={row.quantity}
-                  onChange={(event) =>
-                    patchSale(row.key, { quantity: Math.max(1, Math.min(99, Number(event.target.value) || 1)) })
-                  }
-                />
-                <FormField
-                  label={t('billing.pos.productPrice')}
-                  inputMode="decimal"
-                  value={row.unitPrice}
-                  onChange={(event) => patchSale(row.key, { unitPrice: event.target.value })}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSales(sales.filter((s) => s.key !== row.key))}
-                >
-                  {t('billing.pos.removeProduct')}
-                </Button>
+              <div key={row.key} className="space-y-2">
+                {(retail.data ?? []).length > 0 ? (
+                  <SelectField
+                    label={t('billing.pos.pickProduct')}
+                    value={row.productId}
+                    onChange={(event) => {
+                      const picked = (retail.data ?? []).find((p) => p.id === event.target.value)
+                      patchSale(
+                        row.key,
+                        picked
+                          ? {
+                              productId: picked.id,
+                              description: picked.name,
+                              // a configured retail price is offered; with none the person types it (never assumed)
+                              ...(picked.retail_price ? { unitPrice: picked.retail_price } : {}),
+                            }
+                          : { productId: '' },
+                      )
+                    }}
+                  >
+                    <option value="">{t('billing.pos.typedProduct')}</option>
+                    {(retail.data ?? []).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </SelectField>
+                ) : null}
+                <div className="grid gap-2 sm:grid-cols-[1fr_5rem_7rem_auto] sm:items-end">
+                  <FormField
+                    label={t('billing.pos.productName')}
+                    value={row.description}
+                    maxLength={200}
+                    onChange={(event) => patchSale(row.key, { description: event.target.value })}
+                  />
+                  <FormField
+                    label={t('billing.pos.quantity')}
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={row.quantity}
+                    onChange={(event) =>
+                      patchSale(row.key, { quantity: Math.max(1, Math.min(99, Number(event.target.value) || 1)) })
+                    }
+                  />
+                  <FormField
+                    label={t('billing.pos.productPrice')}
+                    inputMode="decimal"
+                    value={row.unitPrice}
+                    onChange={(event) => patchSale(row.key, { unitPrice: event.target.value })}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSales(sales.filter((s) => s.key !== row.key))}
+                  >
+                    {t('billing.pos.removeProduct')}
+                  </Button>
+                </div>
               </div>
             ))}
             <Button
@@ -427,7 +471,10 @@ export function PosPage() {
               variant="outline"
               size="sm"
               onClick={() =>
-                setSales([...sales, { key: `sale-${(lineCounter += 1)}`, description: '', quantity: 1, unitPrice: '' }])
+                setSales([
+                  ...sales,
+                  { key: `sale-${(lineCounter += 1)}`, description: '', quantity: 1, unitPrice: '', productId: '' },
+                ])
               }
             >
               {t('billing.pos.addProductSale')}

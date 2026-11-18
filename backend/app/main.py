@@ -58,6 +58,7 @@ def create_app() -> FastAPI:
             "Content-Type",
             "X-Organization-Id",
             "X-Branch-Id",
+            "Idempotency-Key",
             REQUEST_ID_HEADER,
         ],
         expose_headers=[REQUEST_ID_HEADER],

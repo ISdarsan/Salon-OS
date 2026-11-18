@@ -5,6 +5,7 @@ description = "SalonOS backend API (FastAPI + SQLAlchemy + Alembic)"
 requires-python = ">=3.12"
 dependencies = [
     "reportlab>=4.2,<6",  # invoice PDFs
+    "openpyxl>=3.1,<4",  # stock-sheet import (.xlsx)
     "fastapi>=0.163,<1",
     "uvicorn[standard]>=0.54,<1",
     "pydantic-settings>=2.16,<3",
@@ -72,3 +73,7 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = ["reportlab", "reportlab.*"]
 ignore_missing_imports = true  # reportlab ships no type information
+
+[[tool.mypy.overrides]]
+module = ["openpyxl", "openpyxl.*"]
+ignore_missing_imports = true  # openpyxl ships no type information

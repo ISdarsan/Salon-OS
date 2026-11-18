@@ -1,0 +1,73 @@
+"""Migration 0006 is additive and reversible on a scratch database (never a hosted one)."""
+
+from alembic import command
+
+from tests.test_phase4_migration import _config, _scalar, _tables, scratch_url  # noqa: F401
+
+PHASE7_TABLES = {
+    "unit_conversions",
+    "inventory_settings",
+    "suppliers",
+    "product_inventory_profiles",
+    "branch_stock_settings",
+    "stock_batches",
+    "stock_movements",
+    "stock_levels",
+    "purchase_orders",
+    "purchase_order_lines",
+    "goods_receipts",
+    "goods_receipt_lines",
+    "stock_transfers",
+    "stock_transfer_lines",
+    "service_consumptions",
+    "service_consumption_lines",
+    "invoice_stock_postings",
+    "inventory_import_batches",
+}
+
+
+def test_0006_is_additive_reversible_and_seeds_only_unit_definitions(scratch_url: str) -> None:  # noqa: F811
+    config = _config(scratch_url)
+    command.upgrade(config, "0005_billing_payments")
+    before = _tables(scratch_url)
+    permissions_before = int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.permissions")))
+    invoices_columns = str(
+        _scalar(
+            scratch_url,
+            "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns "
+            "WHERE table_schema = 'salonos' AND table_name = 'invoice_lines'",
+        )
+    )
+    assert not PHASE7_TABLES & before
+
+    command.upgrade(config, "head")
+    assert _tables(scratch_url) >= PHASE7_TABLES
+    assert (
+        int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.permissions")))
+        == permissions_before + 12
+    )
+    # the physical unit definitions are the only seeded rows: no quantity, supplier, threshold, rule or price
+    assert _scalar(scratch_url, "SELECT count(*) FROM salonos.unit_conversions") == 6
+    for table in PHASE7_TABLES - {"unit_conversions"}:
+        assert _scalar(scratch_url, f"SELECT count(*) FROM salonos.{table}") == 0, table
+
+    command.downgrade(config, "0005_billing_payments")
+    assert _tables(scratch_url) == before
+    assert (
+        int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.permissions")))
+        == permissions_before
+    )
+    # the existing Phase 6 table was never altered by this migration
+    assert (
+        str(
+            _scalar(
+                scratch_url,
+                "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns "
+                "WHERE table_schema = 'salonos' AND table_name = 'invoice_lines'",
+            )
+        )
+        == invoices_columns
+    )
+
+    command.upgrade(config, "head")  # and it can be applied again
+    assert _tables(scratch_url) >= PHASE7_TABLES

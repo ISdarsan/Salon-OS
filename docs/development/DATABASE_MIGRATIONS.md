@@ -63,6 +63,11 @@ The downgrade drops schemas `salonos` and `salonos_private` (all data in them) a
 * Nothing is seeded. A tested upgrade → downgrade → re-upgrade runs on a scratch database (`test_phase6_migration.py`). Older migration tests now stop at the revision they cover (`0003`, `0004`) instead of `head`.
 * Not run against any hosted database.
 
+### Migration 0006 (Phase 7, inventory) — notes
+* Revision `0006_inventory`, revises `0005_billing_payments`. 18 new tables, five definer functions (`retail_products_for_sale`, `product_stock_info`, `inventory_profile_names`, `transfer_branches`) plus ledger/consumption/posting guard triggers, 12 permissions and their role grants. No existing object is altered.
+* Seeds only the six physical unit definitions. The downgrade drops everything it created **including any stock movements, receipts and orders**; never downgrade a database that holds real stock records.
+* Tested on a scratch database (`test_phase7_migration.py`: upgrade → downgrade → re-upgrade); the older migration tests stop at their own revision. Not run against any hosted database.
+
 ## 6. Supabase notes
 
 - Supabase's `postgres` role is not a superuser but has `BYPASSRLS` and `CREATEROLE`; the migration creates `salonos_app` and grants it to the connecting role so `SET LOCAL ROLE` works.

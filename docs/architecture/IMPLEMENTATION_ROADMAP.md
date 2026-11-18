@@ -27,7 +27,7 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 12 | AI agents and orchestration | M11 | ⏳ |
 | 13 | Churn prediction and production readiness | M12 | ⏳ |
 
-Phases 3, 4, 5 and 6 are implemented locally (Phases 3-5 are approved and pushed; **Phase 6 is implemented locally, awaiting review: not approved, not committed, not pushed**). Nothing from Phases 7–13 was pulled in (no payroll, inventory consumption, CV, AI agents, churn, external messaging or location enforcement). Next, after approval: **Phase 7 — Inventory**.
+Phases 3, 4, 5 and 6 are implemented locally (Phases 3-5 are approved and pushed; **Phase 6 is implemented locally, awaiting review: not approved, not committed, not pushed**). Nothing from Phases 7–13 was pulled in (no payroll, inventory consumption, CV, AI agents, churn, external messaging or location enforcement). Phase 6 is approved, committed and pushed (b939078). **Phase 7 — Inventory is implemented locally, awaiting review: not approved, not committed, not pushed.** Next, after approval: **Phase 8 — Expenses & payroll**.
 
 ## 1. Client module order vs. proposed order
 
@@ -82,9 +82,10 @@ Decisions and prerequisites that were gathered *within* this phase (formerly lab
 - **Built and tested:** POS, invoices (immutable, numbered, PDF), cash/UPI/card and split payments, discounts, refunds, cancellation, lifetime membership (₹100), customer invoice history, daily collection and cash count, branch-scoped accountant access, audit, idempotency. 'No browser end-to-end tests exist.'
 - **Exit (not yet met):** accountant reconciles a day's takings; numbering/tax approved. **Blocked on the owner for:** GST rates and registration numbers (no branch can issue an invoice until set), the meaning of 'NA', discount/refund limits, numbering format, credit policy (P6-03…P6-18).
 
-### Phase 7 — Consumable & retail inventory (M06)
+### Phase 7 — Consumable & retail inventory (M06) ✅ implemented locally, awaiting review — see `PHASE7_DESIGN.md`
 - Stock ledger, receipts, usage entry (mapping-prefilled), variance, stock-take, expiry, transfers, alerts, reorder drafts, retail SKU stock & sales via billing; opening-stock import (cleansed).
-- **Exit:** the "600 ml − 150 ml = 450 ml" scenario and a complete day's usage reconcile with physical counts at one branch.
+- **Built and tested:** append-only stock ledger with trigger-maintained branch aggregates, explicit units, negative-stock flags, batches/expiry, suppliers, purchase orders and goods receipts (partial), branch transfers with in-transit, human-confirmed service usage from approved mappings (fixed / length / kit / group / range / actual) with reversal and duplicate protection, retail posting under an owner-configured rule, safe stock-sheet import with preview and all-or-nothing approval, dashboard/reports, 15 screens. No full-stack browser tests.
+- **Exit (not yet met):** the "600 ml − 150 ml = 450 ml" scenario and a complete day's usage reconcile with physical counts at one branch. **Blocked on the owner for:** P7-01 (usage trigger), P7-02 (trusted opening figures and cut-off date), P7-03…P7-15.
 
 ### Phase 8 — Expenses & payroll (M08)
 - Expense vouchers & approvals, petty cash, salary structures, advances, deductions, incentives, monthly payroll runs, payslips, locking.

@@ -6,12 +6,14 @@ import { phase3 } from './en.phase3'
 import { phase4 } from './en.phase4'
 import { phase5 } from './en.phase5'
 import { phase6 } from './en.phase6'
+import { phase7 } from './en.phase7'
 
 export const en = {
   ...phase3,
   ...phase4,
   ...phase5,
   ...phase6,
+  ...phase7,
   app: {
     name: 'SalonOS',
     tagline: 'Multi-branch salon management',

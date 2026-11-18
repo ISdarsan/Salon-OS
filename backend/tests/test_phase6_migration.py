@@ -29,7 +29,7 @@ def test_0005_is_additive_reversible_and_seeds_nothing(scratch_url: str) -> None
     )
     assert not PHASE6_TABLES & before
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0005_billing_payments")
     assert _tables(scratch_url) >= PHASE6_TABLES
     assert (
         int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.permissions")))

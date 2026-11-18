@@ -51,6 +51,13 @@ export function errorDetail(error: unknown): string | null {
       'leave_overlap',
       'already_punched_in',
       'not_punched_in',
+      // inventory refusals (authored by us: e.g. "tracks expiry: enter the batch expiry date")
+      'stock_request_invalid',
+      'invalid_unit_or_quantity',
+      'no_approved_mapping',
+      'consumption_already_confirmed',
+      'import_file_invalid',
+      'idempotency_key_reused',
     ].includes(error.code)
   ) {
     return error.message

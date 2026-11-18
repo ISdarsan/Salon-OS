@@ -66,6 +66,8 @@ export const phase6 = {
         'Retail products bought with this bill. Type the price on the shelf or till; it already includes GST.',
       addProductSale: 'Add a product sale',
       productName: 'Product',
+      pickProduct: 'Product from the catalogue (optional)',
+      typedProduct: 'Other product (type the name)',
       productPrice: 'Price (₹)',
       removeProduct: 'Remove product',
       clientFeedback: 'Client feedback (optional)',
