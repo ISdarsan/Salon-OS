@@ -24,6 +24,10 @@ import { PayrollPage } from '@/pages/finance/PayrollPage'
 import { PayrollRunPage } from '@/pages/finance/PayrollRunPage'
 import { SalariesPage } from '@/pages/finance/SalariesPage'
 import { PrivacyPage } from '@/pages/portal/PrivacyPage'
+import { FeedbackPage } from '@/pages/portal/FeedbackPage'
+import { ComplaintsPage } from '@/pages/feedback/ComplaintsPage'
+import { FeedbackSettingsPage } from '@/pages/feedback/FeedbackSettingsPage'
+import { ReviewsPage } from '@/pages/feedback/ReviewsPage'
 import { ProfilePage } from '@/pages/portal/ProfilePage'
 import { ServicesPage } from '@/pages/portal/ServicesPage'
 import { MyAttendancePage } from '@/pages/me/MyAttendancePage'
@@ -147,6 +151,7 @@ export const routeObjects: RouteObject[] = [
                       { path: 'history', element: <HistoryPage /> },
                       { path: 'profile', element: <ProfilePage /> },
                       { path: 'privacy', element: <PrivacyPage /> },
+                      { path: 'feedback', element: <FeedbackPage /> },
                     ],
                   },
                 ],
@@ -243,6 +248,24 @@ export const routeObjects: RouteObject[] = [
                     Perm.EXPENSE_CATEGORY_MANAGE,
                     'finance.nav.categories',
                     <ExpenseCategoriesPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.complaints,
+                    [Perm.COMPLAINT_READ, Perm.COMPLAINT_READ_INVOLVED],
+                    'feedback.nav.complaints',
+                    <ComplaintsPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.reviews,
+                    [Perm.REVIEW_READ, Perm.REVIEW_READ_ABOUT_ME],
+                    'feedback.nav.reviews',
+                    <ReviewsPage />,
+                  ),
+                  permissionRoute(
+                    paths.feedbackSettings,
+                    Perm.FEEDBACK_CONFIGURE,
+                    'feedback.nav.settings',
+                    <FeedbackSettingsPage />,
                   ),
                   permissionRoute(paths.pos, Perm.INVOICE_CREATE, 'billing.nav.newBill', <PosPage />),
                   permissionRoute(paths.invoices, Perm.INVOICE_READ, 'billing.nav.invoices', <InvoicesPage />),

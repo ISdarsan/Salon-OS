@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarPlus, History, Home, UserRound } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, History, Home, MessageSquareWarning, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router-dom'
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher'
@@ -14,6 +14,7 @@ const TABS = [
   { to: '/customer/book', key: 'book', icon: CalendarPlus, end: false },
   { to: '/customer/appointments', key: 'appointments', icon: CalendarCheck, end: false },
   { to: '/customer/history', key: 'history', icon: History, end: false },
+  { to: '/customer/feedback', key: 'feedback', icon: MessageSquareWarning, end: false },
   { to: '/customer/profile', key: 'profile', icon: UserRound, end: false },
 ] as const
 

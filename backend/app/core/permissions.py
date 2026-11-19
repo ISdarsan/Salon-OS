@@ -99,6 +99,23 @@ class Perm:
     EXPENSE_CATEGORY_MANAGE: Final = "expense.category.manage"
     FINANCE_CONFIGURE: Final = "finance.configure"
     INVENTORY_CONFIGURE: Final = "inventory.configure"
+    # Phase 9 (complaints and reviews)
+    COMPLAINT_SUBMIT: Final = "complaint.submit"
+    COMPLAINT_READ_OWN: Final = "complaint.read_own"
+    COMPLAINT_LOG: Final = "complaint.log"
+    COMPLAINT_READ: Final = "complaint.read"
+    COMPLAINT_READ_INVOLVED: Final = "complaint.read_involved"
+    COMPLAINT_MANAGE: Final = "complaint.manage"
+    COMPLAINT_RESOLVE: Final = "complaint.resolve"
+    COMPLAINT_NOTE: Final = "complaint.note"
+    COMPLAINT_CATEGORY_MANAGE: Final = "complaint.category.manage"
+    REVIEW_SUBMIT: Final = "review.submit"
+    REVIEW_READ_OWN: Final = "review.read_own"
+    REVIEW_READ: Final = "review.read"
+    REVIEW_READ_ABOUT_ME: Final = "review.read_about_me"
+    REVIEW_MODERATE: Final = "review.moderate"
+    REVIEW_RESPOND: Final = "review.respond"
+    FEEDBACK_CONFIGURE: Final = "feedback.configure"
 
 
 class RoleKey:

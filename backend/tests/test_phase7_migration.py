@@ -48,6 +48,7 @@ def test_0006_is_additive_reversible_and_seeds_only_unit_definitions(scratch_url
         + 12
         + 2
         + 19  # inventory (12) + 0008: user.manage_staff, staff.contact.read + 0010: payroll/advances/expenses (19)
+        + 16  # 0012: complaints and reviews (16)
     )
     # the physical unit definitions are the only seeded rows: no quantity, supplier, threshold, rule or price
     assert _scalar(scratch_url, "SELECT count(*) FROM salonos.unit_conversions") == 6

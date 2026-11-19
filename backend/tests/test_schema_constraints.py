@@ -49,8 +49,8 @@ def test_relationships_and_defaults(admin: Connection, world: World) -> None:
         assert membership.organization.id == world.org_a
         role = session.query(Role).filter(Role.key == "owner").one()
         assert (
-            len(role.permissions) == 81
-        )  # 60 + user.manage_staff + staff.contact.read (D-05, D-13) + 19 Phase 8
+            len(role.permissions) == 97
+        )  # 60 + user.manage_staff + staff.contact.read (D-05, D-13) + 19 Phase 8 + 16 Phase 9
 
 
 def test_updated_at_is_maintained_by_trigger(admin: Connection, world: World) -> None:

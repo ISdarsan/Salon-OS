@@ -105,3 +105,9 @@ The downgrade drops schemas `salonos` and `salonos_private` (all data in them) a
 - Supabase's `postgres` role is not a superuser but has `BYPASSRLS` and `CREATEROLE`; the migration creates `salonos_app` and grants it to the connecting role so `SET LOCAL ROLE` works.
 - Do not run migrations through the transaction pooler (port 6543).
 - Take a backup / confirm PITR before the first migration against a hosted project.
+
+### Migration 0012 (Phase 9: complaints and reviews) — notes
+* Revision `0012_complaints_reviews`, revises `0011_payroll_payments` (single head; file dated 2026-11-27). 0001 to 0011 untouched.
+* Additive: nine tables, sixteen permissions (added to Owner, Manager, Front desk, Staff and Customer; none removed), `SECURITY DEFINER` helpers and guard triggers, the eight default complaint categories and a settings row for every existing organization (new organizations get them from a trigger). No existing row is changed.
+* **Downgrade** drops the tables, functions and permissions, but refuses (`downgrade refused`) while any complaint, review, branch link or customized feedback setting exists, because dropping them would destroy customer feedback. A clean downgrade restores the 0011 state exactly (tables, policies, triggers, role bundles, helper functions; tested), and re-upgrading re-seeds the categories.
+* Tests: `test_feedback_migration.py` (round trip, no loss of earlier security, bundle additions exactly as planned, grants, refusal with data); the 0011 and Phase 7 migration tests now pin their own revision / expected permission count.

@@ -14,6 +14,17 @@ from app.models.billing import (
 from app.models.branch import Branch
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
 from app.models.customer_link import CustomerBranchLink
+from app.models.feedback import (
+    Complaint,
+    ComplaintCategory,
+    ComplaintMessage,
+    ComplaintStatusHistory,
+    FeedbackBranchSettings,
+    FeedbackSettings,
+    Review,
+    ReviewModerationHistory,
+    ReviewResponse,
+)
 from app.models.finance import (
     AdvanceRecovery,
     Expense,
@@ -123,6 +134,15 @@ __all__ = [
     "AdvanceRecovery",
     "Expense",
     "ExpenseCategory",
+    "Complaint",
+    "ComplaintCategory",
+    "ComplaintMessage",
+    "ComplaintStatusHistory",
+    "FeedbackBranchSettings",
+    "FeedbackSettings",
+    "Review",
+    "ReviewModerationHistory",
+    "ReviewResponse",
     "FinanceBranchSettings",
     "FinanceSettings",
     "PayrollAdjustment",

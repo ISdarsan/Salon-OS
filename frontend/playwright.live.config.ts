@@ -28,7 +28,7 @@ export default defineConfig({
     // The data-changing workflow runs once, on a desktop viewport.
     {
       name: 'desktop',
-      testMatch: /flow\.spec\.ts|layout\.spec\.ts|access\.spec\.ts|finance\.spec\.ts/,
+      testMatch: /flow\.spec\.ts|layout\.spec\.ts|access\.spec\.ts|finance\.spec\.ts|feedback\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
     },
     // The same screens on a phone-sized viewport. Run it after the desktop project so the data exists

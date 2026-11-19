@@ -194,3 +194,15 @@ Documents written in Phase 1 reference earlier IDs. They map as follows.
 | Q-BR-1, Q-BIZ-1, Q-GEN-3, Q-CUS-2, Q-ROLE-1, Q-ROLE-2, Q-UX-1, Q-LEG-1, Q-GEN-2 | Section C (UNRECORDED) and open items by phase |
 | Q-HOST-1, Q-HOST-2 | Team (T-18); production region/budget owner item before go-live |
 | All other Phase 1 IDs | Re-issued, de-duplicated, by phase in `OPEN_QUESTIONS.md` (column "Old ID") |
+| T-75 | **Complaint authority (D1):** the Owner and the Manager of a branch assign, set priority and resolve complaints at that branch; staff add internal notes only on complaints assigned to or involving them | Matrix in `USER_ROLES_AND_PERMISSIONS.md` | P9-01 |
+| T-76 | **Reopening (D2):** a customer may reopen a resolved complaint within 14 days (owner-configurable); Owner/Manager at any time, audited | Fairness to the customer; bounded for staff | P9-01 |
+| T-77 | **No automatic closure (D3)**, **no branch transfers (D4)**; cross-branch assignment is rejected | Predictable ownership | — |
+| T-78 | **Compensation, refunds and redo (D5)** stay in the existing approval workflows; the complaint module records only the outcome in words | Single place for money decisions | P9-01 |
+| T-79 | **Public review link (D6, T-10 preserved):** every customer is offered the same external link whatever their internal rating; internal feedback stays private; the destination is configurable and empty until the provider is decided | Fair review practices (E-09) | P9-03 |
+| T-80 | **Staff visibility (D7):** staff see their own published reviews (without the customer's name) and only complaints they are involved in; never management's internal notes or other staff's reviews | Fairness and confidentiality | — |
+| T-81 | **Customer edits (D8):** a review can be edited once within 24 hours with the original preserved, and withdrawn but never deleted; complaint messages cannot be edited, customers may add messages | Integrity of the record | — |
+| T-82 | **Walk-ins (D9):** Front desk or Manager may log a complaint for a customer who is not signed in (`submitted_via = 'staff'`) | Q-CX-7 | — |
+| T-83 | **SLA (D10):** an optional `due_at` is stored; no automatic escalation or breach alerts yet | Policy not provided | P9-01 |
+| T-84 | **Retention (D11):** nothing is deleted automatically; the privacy workflow applies | T-45 | P5-03 |
+| T-85 | **Evidence uploads (D12)** are deferred | Needs consent and storage design | P9-05 |
+| T-86 | Complaints and reviews are **separate concepts**: a private complaint never becomes a review, a low rating never gates the public link, and only a person may take a review into the complaint workflow | Brief E-09, T-10 | — |

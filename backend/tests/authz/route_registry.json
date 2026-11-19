@@ -2962,5 +2962,385 @@
   "permissions": [],
   "level": null,
   "note": "readiness probe: reports only ready / not ready"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/complaint-categories",
+  "handler": "list_categories",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.category.manage",
+   "complaint.log",
+   "complaint.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaint-categories",
+  "handler": "create_category",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.category.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/complaint-categories/{category_id}",
+  "handler": "update_category",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.category.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/complaints",
+  "handler": "list_complaints",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "complaint.read_involved"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints",
+  "handler": "log_complaint",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.log"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/complaints/summary",
+  "handler": "complaint_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}",
+  "handler": "get_complaint",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "complaint.read_involved"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}",
+  "handler": "update_complaint",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}/assign",
+  "handler": "assign_complaint",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}/messages",
+  "handler": "add_complaint_message",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.manage",
+   "complaint.note"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}/status",
+  "handler": "change_complaint_status",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.manage",
+   "complaint.resolve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/feedback-settings",
+  "handler": "get_feedback_settings",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "feedback.configure"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/feedback-settings",
+  "handler": "put_feedback_settings",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "feedback.configure"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/feedback-settings/branches/{branch_id}",
+  "handler": "put_feedback_branch_link",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "feedback.configure"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/complaint-categories",
+  "handler": "portal_categories",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/complaints",
+  "handler": "portal_list_complaints",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/complaints",
+  "handler": "portal_create_complaint",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/complaints/{complaint_id}",
+  "handler": "portal_get_complaint",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/complaints/{complaint_id}/messages",
+  "handler": "portal_complaint_message",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/complaints/{complaint_id}/reopen",
+  "handler": "portal_reopen_complaint",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/review-link",
+  "handler": "portal_review_link",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/reviews",
+  "handler": "portal_my_reviews",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/reviews",
+  "handler": "portal_create_review",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/reviews/eligible",
+  "handler": "portal_eligible",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/portal/reviews/{review_id}",
+  "handler": "portal_edit_review",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/reviews/{review_id}/withdraw",
+  "handler": "portal_withdraw_review",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reviews",
+  "handler": "list_reviews",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.read",
+   "review.read_about_me"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reviews/{review_id}",
+  "handler": "get_review",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.read",
+   "review.read_about_me"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/reviews/{review_id}/complaint",
+  "handler": "open_complaint_from_review",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.log"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/reviews/{review_id}/moderate",
+  "handler": "moderate_review",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "review.moderate"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/reviews/{review_id}/responses",
+  "handler": "respond_to_review",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "review.respond"
+  ],
+  "level": "any",
+  "note": ""
  }
 ]

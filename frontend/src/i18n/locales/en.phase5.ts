@@ -11,6 +11,7 @@ export const phase5 = {
       book: 'Book Appointment',
       appointments: 'My Appointments',
       history: 'History',
+      feedback: 'Complaints & reviews',
       profile: 'Profile',
     },
     welcome: 'Welcome',

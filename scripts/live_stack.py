@@ -106,6 +106,8 @@ def seed(url: str) -> dict[str, object]:
             "legacy_accountant": (_person(c, "live_legacy_accountant"), "accountant", None),
             # a Manager of BOTH branches (second grant added below): the multi-branch switcher
             "manager_both": (_person(c, "live_manager_both"), "branch_manager", a1),
+            # a customer with a login, a linked customer record and completed visits (Phase 9 complaints and reviews)
+            "customer_login": (_person(c, "live_customer"), "customer", None),
         }
         for person, role, scope in people.values():
             if role != "none":
@@ -122,6 +124,41 @@ def seed(url: str) -> dict[str, object]:
             text("INSERT INTO salonos.staff_branch_assignments (organization_id, staff_id, branch_id) VALUES (:o, :s, :b)"),
             {"o": org, "s": stylist, "b": a1},
         )
+        # the Phase 9 customer: a signed-in account linked to its own record, with two COMPLETED visits at branch One
+        portal_customer = c.execute(
+            text(
+                "INSERT INTO salonos.customers (organization_id, full_name, user_profile_id) "
+                "VALUES (:o, 'Live Portal Customer', :p) RETURNING id"
+            ),
+            {"o": org, "p": people["customer_login"][0].profile_id},
+        ).scalar_one()
+        c.execute(
+            text("INSERT INTO salonos.customer_branch_links (customer_id, branch_id, organization_id) VALUES (:c, :b, :o)"),
+            {"c": portal_customer, "b": a1, "o": org},
+        )
+        cut = c.execute(
+            text(
+                "INSERT INTO salonos.services (organization_id, name, status, duration_minutes) "
+                "VALUES (:o, 'Live Cut', 'active', 60) RETURNING id"
+            ),
+            {"o": org},
+        ).scalar_one()
+        for day in ("2026-02-02", "2026-02-03"):
+            visit = c.execute(
+                text(
+                    "INSERT INTO salonos.appointments (organization_id, branch_id, customer_id, staff_id, status, source, "
+                    "starts_at, ends_at, confirmed_at) VALUES (:o, :b, :c, :s, 'COMPLETED', 'internal', :t, :e, now()) "
+                    "RETURNING id"
+                ),
+                {"o": org, "b": a1, "c": portal_customer, "s": stylist, "t": f"{day}T10:00:00+00", "e": f"{day}T11:00:00+00"},
+            ).scalar_one()
+            c.execute(
+                text(
+                    "INSERT INTO salonos.appointment_services (organization_id, appointment_id, service_id) "
+                    "VALUES (:o, :a, :s)"
+                ),
+                {"o": org, "a": visit, "s": cut},
+            )
         customer = c.execute(
             text("INSERT INTO salonos.customers (organization_id, full_name) VALUES (:o, 'Live Test Customer') RETURNING id"),
             {"o": org},

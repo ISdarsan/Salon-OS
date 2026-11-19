@@ -90,6 +90,22 @@ export const Perm = {
   EXPENSE_CATEGORY_MANAGE: 'expense.category.manage',
   FINANCE_CONFIGURE: 'finance.configure',
   INVENTORY_CONFIGURE: 'inventory.configure',
+  COMPLAINT_SUBMIT: 'complaint.submit',
+  COMPLAINT_READ_OWN: 'complaint.read_own',
+  COMPLAINT_LOG: 'complaint.log',
+  COMPLAINT_READ: 'complaint.read',
+  COMPLAINT_READ_INVOLVED: 'complaint.read_involved',
+  COMPLAINT_MANAGE: 'complaint.manage',
+  COMPLAINT_RESOLVE: 'complaint.resolve',
+  COMPLAINT_NOTE: 'complaint.note',
+  COMPLAINT_CATEGORY_MANAGE: 'complaint.category.manage',
+  REVIEW_SUBMIT: 'review.submit',
+  REVIEW_READ_OWN: 'review.read_own',
+  REVIEW_READ: 'review.read',
+  REVIEW_READ_ABOUT_ME: 'review.read_about_me',
+  REVIEW_MODERATE: 'review.moderate',
+  REVIEW_RESPOND: 'review.respond',
+  FEEDBACK_CONFIGURE: 'feedback.configure',
 } as const
 
 export const ROLE_KEYS = [

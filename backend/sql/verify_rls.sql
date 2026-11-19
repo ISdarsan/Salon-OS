@@ -30,8 +30,8 @@ SELECT * FROM (
          CASE WHEN pg_has_role(current_user, 'salonos_app', 'MEMBER') THEN 'PASS' ELSE 'FAIL' END,
          current_user::text
   UNION ALL
-  SELECT 4, 'all 78 tables have RLS enabled AND forced, each with >= 1 policy',
-         CASE WHEN count(*) = 78 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
+  SELECT 4, 'all 87 tables have RLS enabled AND forced, each with >= 1 policy',
+         CASE WHEN count(*) = 87 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
                    AND bool_and(EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'salonos' AND p.tablename = c.relname))
               THEN 'PASS' ELSE 'FAIL' END,
          count(*) || ' tables'

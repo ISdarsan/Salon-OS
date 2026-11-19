@@ -128,6 +128,17 @@ Status after the Phase 7 build: **none of these is answered.** The product is ne
 | P9-02 | Written complaint/refund/redo policy for the CX agent to use | Q-CX-4 |
 | P9-03 | Google review link per branch; when to ask customers for feedback | Q-CX-2 |
 
+Resolved by the owner for Phase 9 (decisions D1-D12, `OWNER_DECISIONS.md` T-75..T-86): who assigns, prioritises, resolves and reopens, no automatic closure, no branch transfers, compensation/refund/redo outside this module, the same external review link for every customer (configurable, empty until chosen), staff visibility, customer edit/withdraw rules, staff-logged complaints for walk-ins, a stored but inactive `due_at`, no deletion, evidence uploads deferred.
+
+| ID | Still open | Current behaviour |
+|---|---|---|
+| P9-01 | Complaint SLA, escalation chain, compensation limits | **Unresolved.** `due_at` is stored; no timers, escalation or breach alerts; compensation stays in the Phase 6 approval flow |
+| P9-02 | Written complaint / refund / redo policy | **Unresolved.** No policy text exists in the system; resolution notes are free text |
+| P9-03 | Where public reviews go (provider, per-branch links) and when to ask | **Unresolved.** The link settings exist and are empty; nothing is sent or requested automatically |
+| P9-04 | Customer-visible wording of complaint statuses | English labels only |
+| P9-05 | Evidence (photos) with consent | Deferred (D12): no upload |
+| P9-06 | **Review moderation policy** (when to hide, flag or reject) | **Unresolved.** Mechanism only; reasons are mandatory and audited |
+
 ## Phase 10 — Reports
 | ID | Decision needed | Old ID |
 |---|---|---|

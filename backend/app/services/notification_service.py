@@ -30,6 +30,15 @@ class Kind:
     LINK_REQUESTED = "link_requested"
     PRIVACY_REQUEST = "privacy_request"
     PRIVACY_DECISION = "privacy_decision"
+    # Phase 9. Titles are generic: a notification never carries the text of a complaint or a review.
+    COMPLAINT_SUBMITTED = "complaint_submitted"
+    COMPLAINT_ASSIGNED = "complaint_assigned"
+    COMPLAINT_STATUS = "complaint_status"
+    COMPLAINT_INFO_REQUESTED = "complaint_info_requested"
+    COMPLAINT_RESOLVED = "complaint_resolved"
+    COMPLAINT_MESSAGE = "complaint_message"
+    REVIEW_SUBMITTED = "review_submitted"
+    REVIEW_RESPONDED = "review_responded"
 
 
 def notify(

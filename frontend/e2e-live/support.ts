@@ -30,7 +30,8 @@ export interface State {
     | 'delegate_candidate'
     | 'legacy_reception'
     | 'legacy_accountant'
-    | 'manager_both',
+    | 'manager_both'
+    | 'customer_login',
     Person
   >
   import_file: string

@@ -40,7 +40,7 @@ def test_0011_is_additive_reversible_and_keeps_earlier_security(scratch_url: str
     status_0010 = _scalar(scratch_url, STATUS_TYPE)
     adjustment_policy_0010 = _scalar(scratch_url, ADJUSTMENT_POLICY)
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0011_payroll_payments")
     assert (
         _scalar(scratch_url, "SELECT version_num FROM salonos_alembic.alembic_version")
         == "0011_payroll_payments"
@@ -84,7 +84,7 @@ def test_0011_is_additive_reversible_and_keeps_earlier_security(scratch_url: str
     assert _scalar(scratch_url, ADJUSTMENT_POLICY) == adjustment_policy_0010
 
     # with a payment on record the downgrade refuses and nothing is lost
-    command.upgrade(config, "head")
+    command.upgrade(config, "0011_payroll_payments")
     engine = create_engine(scratch_url)
     with engine.begin() as c:
         org = c.execute(
@@ -264,7 +264,7 @@ def test_runs_paid_under_0010_stay_paid_and_owe_nothing_after_0011(scratch_url: 
     before = _query(scratch_url, SNAPSHOT)
     audits_before = _scalar(scratch_url, "SELECT count(*) FROM salonos.audit_logs")
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0011_payroll_payments")
     flags = {
         str(r[0]): r[1]
         for r in _query(
@@ -347,7 +347,7 @@ def test_a_legacy_run_reopened_by_0011_makes_the_downgrade_refuse(
     config = _config(scratch_url)
     command.upgrade(config, "0010_payroll_expenses")
     ids = _legacy_world(scratch_url)
-    command.upgrade(config, "head")
+    command.upgrade(config, "0011_payroll_payments")
     # a legacy run that 0011 reopened (an unpaid adjustment) makes the downgrade refuse: it is PARTIALLY_PAID
     try:
         command.downgrade(config, "0010_payroll_expenses")
@@ -387,7 +387,7 @@ def test_a_plain_legacy_paid_run_downgrades_cleanly_and_is_reflagged_on_reupgrad
         c.execute(text("DELETE FROM salonos.payroll_adjustments"))
     engine.dispose()
     before = _query(scratch_url, SNAPSHOT)
-    command.upgrade(config, "head")
+    command.upgrade(config, "0011_payroll_payments")
     command.downgrade(config, "0010_payroll_expenses")
     assert _query(scratch_url, SNAPSHOT) == before  # byte-for-byte the 0010 state, flag column gone
     assert (
@@ -398,7 +398,7 @@ def test_a_plain_legacy_paid_run_downgrades_cleanly_and_is_reflagged_on_reupgrad
         )
         == 0
     )
-    command.upgrade(config, "head")
+    command.upgrade(config, "0011_payroll_payments")
     assert (
         _scalar(
             scratch_url,

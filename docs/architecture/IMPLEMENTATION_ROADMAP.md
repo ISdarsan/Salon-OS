@@ -21,7 +21,7 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 6 | Billing and payments | M05 | ⏳ |
 | 7 | Consumable and retail inventory | M06 | ⏳ |
 | 8 | Expenses and payroll | M08 | ⏳ |
-| 9 | Complaints and reviews | M09 | ⏳ |
+| 9 | Complaints and reviews | M09 | ✅ implemented locally, awaiting review |
 | 10 | Reports and staff performance | M10 | ⏳ |
 | 11 | Retail computer vision | M07 | ⏳ |
 | 12 | AI agents and orchestration | M11 | ⏳ |
@@ -91,7 +91,7 @@ Decisions and prerequisites that were gathered *within* this phase (formerly lab
 - Expense vouchers & approvals, petty cash, salary structures, advances, deductions, incentives, monthly payroll runs, payslips, locking.
 - **Exit:** a dry-run payroll for a past month matches the owner's manual result.
 
-### Phase 9 — Complaints & reviews (M09)
+### Phase 9 — Complaints & reviews (M09) ✅ implemented locally, awaiting review — see `PHASE9_DESIGN.md`
 - Complaint workflow/SLA, evidence, resolution & compensation approvals, review collection with **fair routing** (Q-CX-1), feedback analysis (rule-based).
 - **Exit:** owner approves policy and flows.
 

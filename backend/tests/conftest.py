@@ -39,6 +39,7 @@ from app.api.deps import get_verifier
 from app.api.v1.endpoints.health import get_optional_database
 from app.db.session import Database, get_database
 from app.main import create_app
+from tests.feedback_helpers import fb  # noqa: F401  (registers the fixture for the Phase 9 tests)
 from tests.finance_helpers import fapi, fin  # noqa: F401  (registers the fixtures for the Phase 8 tests)
 from tests.helpers import KeyPair, World, make_verifier, new_key_pair, seed_world
 from tests.phase3_seed import seed  # noqa: F401  (registers the fixture for the Phase 3 tests)
