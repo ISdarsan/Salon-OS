@@ -18,7 +18,9 @@ try {
     Invoke-Step 'Backend: ruff lint'   { & $py -m ruff check . }
     Invoke-Step 'Backend: ruff format' { & $py -m ruff format --check . }
     Invoke-Step 'Backend: mypy'        { & $py -m mypy }
-    Invoke-Step 'Backend: pytest'      { & $py -m pytest -q }
+    # Same as CI: a missing database is a failure (not a skip) and skipped tests are listed.
+    $env:REQUIRE_DB_TESTS = '1'
+    Invoke-Step 'Backend: pytest'      { & $py -m pytest -q -rs }
 } finally { Pop-Location }
 
 Push-Location (Join-Path $root 'frontend')
@@ -29,6 +31,7 @@ try {
     Invoke-Step 'Frontend: tests'        { npm test }
     Invoke-Step 'Frontend: build'        { npm run build }
     Invoke-Step 'Frontend: browser tests' { npm run test:e2e }
+    Invoke-Step 'Frontend: build contains no credentials' { python ../scripts/check_secrets.py --path dist }
 } finally { Pop-Location }
 
 Write-Host "`nAll checks passed." -ForegroundColor Green

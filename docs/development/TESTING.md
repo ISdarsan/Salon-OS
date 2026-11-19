@@ -11,6 +11,18 @@ No test uses real customer or employee information, production credentials, or a
 | Frontend only | `cd frontend; npm test` |
 | Secret scan | `python scripts/check_secrets.py` |
 
+### Local versus CI (same gates)
+
+| CI job (`.github/workflows/ci.yml`) | Same thing locally |
+|---|---|
+| Secret scan | `python scripts/check_secrets.py` |
+| Backend: ruff, ruff format, mypy, `pytest -rs` with a PostgreSQL 16 service and `REQUIRE_DB_TESTS=1` | `check-all` runs the same four commands, also with `REQUIRE_DB_TESTS=1 -rs` (a missing database fails instead of skipping; skipped tests are listed) |
+| Frontend: `npm ci`, oxlint, Prettier, `tsc`, Vitest, build, Playwright browser tests (stubbed API), build credential scan | `check-all` runs the same commands, including `python ../scripts/check_secrets.py --path dist` |
+
+* `check-all.ps1` stops at the first failing step and throws (non-zero exit); it prints "All checks passed." only after every step. Read the exit code of the launching process, not a redirected log.
+* The GitHub runner uses Node 22 with **npm 10.x**; a lockfile written by a newer npm can pass locally and fail `npm ci` there. Before changing dependencies, check with the CI npm: `npx --yes npm@10.9.2 ci --dry-run --ignore-scripts` in a copy of `frontend/package.json` and `package-lock.json`, and regenerate the lock with `npx npm@10.9.2 install --package-lock-only --ignore-scripts`.
+* API timestamps are UTC instants (the session is set to UTC). Tests compare instants, not text offsets. To reproduce CI's database zone locally: `$env:PGTZ = "UTC"` before `pytest`.
+
 > **Windows:** run Vitest from a shell whose working directory starts with an **uppercase** drive letter (`D:\…`). A lowercase `d:\…` breaks Vitest's module resolution (see LOCAL_SETUP troubleshooting).
 
 ## 2. Backend (pytest) — 555 tests

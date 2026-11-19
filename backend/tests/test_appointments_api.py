@@ -1,6 +1,7 @@
 """Appointment API: booking workflow, lifecycle, overlap rules, walk-ins, privacy and permissions."""
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -9,7 +10,7 @@ from sqlalchemy import Connection, text
 
 from tests.api_helpers import Api, error_code
 from tests.helpers import KeyPair, Person, World
-from tests.phase4_helpers import P4, at, monday
+from tests.phase4_helpers import P4, at, local, monday
 
 DAY = monday()
 
@@ -577,9 +578,12 @@ def test_reschedule_records_history_and_rechecks_conflicts(api: Api, world: Worl
         {"starts_at": at(DAY, 17), "reason": "Customer asked"},
     )
     assert moved.status_code == 200, moved.text
-    assert moved.json()["status"] == "CONFIRMED" and moved.json()["starts_at"].startswith(
-        "2031-03-03T17:00"
-    )
+    # the API returns an instant (UTC); compare instants, never the textual offset
+    assert moved.json()["status"] == "CONFIRMED"
+    assert datetime.fromisoformat(moved.json()["starts_at"]) == local(DAY, 17)
+    assert moved.json()["starts_at"].endswith(
+        "Z"
+    )  # serialized in UTC whatever the database server's zone
     last = api.get(p4.reception, f"/appointments/{mine['id']}/history").json()[-1]
     assert last["event_type"] == "rescheduled" and last["from_starts_at"] and last["to_starts_at"]
     # moving onto its own previous slot is not a self-conflict

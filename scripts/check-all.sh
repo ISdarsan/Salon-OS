@@ -10,9 +10,9 @@ echo "=== Secret scan ==="
 ( cd "$root" && python scripts/check_secrets.py )
 
 echo "=== Backend ==="
-( cd "$root/backend" && "$py" -m ruff check . && "$py" -m ruff format --check . && "$py" -m mypy && "$py" -m pytest -q )
+( cd "$root/backend" && "$py" -m ruff check . && "$py" -m ruff format --check . && "$py" -m mypy && REQUIRE_DB_TESTS=1 "$py" -m pytest -q -rs )
 
 echo "=== Frontend ==="
-( cd "$root/frontend" && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run test:e2e )
+( cd "$root/frontend" && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run test:e2e && python ../scripts/check_secrets.py --path dist )
 
 echo "All checks passed."

@@ -58,6 +58,9 @@ class Database:
     def _apply_context(self, session: Session, auth_user_id: uuid.UUID | None) -> None:
         # app_role is validated as a plain identifier by Settings; it is double-quoted regardless.
         session.execute(text(f'SET LOCAL ROLE "{self.app_role}"'))
+        # API timestamps are instants serialized in UTC. Without this the offset in a response would follow the
+        # database server's own TimeZone setting (UTC on Supabase and CI, the machine's zone on a developer PC).
+        session.execute(text("SET LOCAL TIME ZONE 'UTC'"))
         session.execute(
             text("SELECT set_config('app.auth_user_id', :auth_user_id, true)"),
             {"auth_user_id": str(auth_user_id) if auth_user_id else ""},
