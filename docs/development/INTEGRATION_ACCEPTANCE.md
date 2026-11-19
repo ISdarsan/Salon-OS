@@ -1,4 +1,6 @@
-# Phase 2 Integration & Acceptance Checkpoint
+# Integration & Acceptance Checkpoint (hosted development project)
+
+> **Updated for migrations 0001 to 0009** (head `0009_delegation_lifecycle`, 67 tables). It began as the Phase 2 checkpoint; every count and expectation below was re-checked against the repository on 2026-11-19 (offline SQL preview, `backend/sql/verify_rls.sql`, the test suites). Credential rotation is **DEFERRED BY USER** until the end of the project: until it is done the hosted project must not be connected (hosted credential readiness is **BLOCKED**).
 
 Purpose: connect the **development** Supabase project, prove the foundation works against it, and confirm GitHub/CI — **without** pushing, downgrading the hosted database, or using the credentials that were exposed earlier.
 
@@ -14,7 +16,7 @@ Legend: 🧑 **YOU** must do this · 🤖 **verified locally by Claude** (eviden
 
 | # | Task | Who | Status |
 |---|---|---|---|
-| A1 | Rotate the database password and revoke the exposed secret key (the publishable key and URL are public and need no rotation); update `D:\SalonOS\.env` | 🧑 | ⛔ — old values are compromised and are **not used** anywhere |
+| A1 | Rotate the database password and revoke the exposed secret key (the publishable key and URL are public and need no rotation); update `D:\SalonOS\.env` | 🧑 | ⛔ **DEFERRED BY USER** (decision 2026-11-19). Old values are compromised and are **not used** anywhere. `python scripts/configure_env.py --dry-run` reports NOT CONFIGURED while the database password is the exposed one. **No hosted connection before this is done** |
 | A2 | Create `backend/.env` and `frontend/.env.local` with the variable **names** in §2 | 🧑 | names verified 🤖 |
 | A3 | Env example files contain placeholders only; variable names match the code; frontend exposes only `VITE_*` | — | 🤖 `tests/test_environment_variables.py` |
 | A4 | No credential-shaped strings in anything git would commit, and none in the production frontend bundle | — | 🤖 `scripts/check_secrets.py` (also detects a planted fake) |
@@ -28,7 +30,7 @@ Legend: 🧑 **YOU** must do this · 🤖 **verified locally by Claude** (eviden
 | B2 | Dashboard → Authentication → **JWT Keys**: note whether the project uses asymmetric keys (ES256/RS256) or the legacy shared secret | 🧑 | ⛔ |
 | B3 | Run the **JWKS URL check** (§4.2). If it returns keys at a different path, set `SUPABASE_JWKS_URL` | 🧑 | ⛔ — path is configurable and the fetch path is tested against a local JWKS server 🤖 |
 | B4 | Authentication → URL Configuration: add `http://localhost:5173` as Site URL / redirect URL | 🧑 | ⛔ |
-| B5 | Decide email confirmation (on = register screen says "check your email"); set min password length ≥ 8 | 🧑 | ⛔ |
+| B5 | Switch **email confirmation ON** (required: the API copies the token's `email` claim to the profile and does not check `email_verified`, and the Owner's account lookup is by exact e-mail); set min password length ≥ 8 | 🧑 | ⛔ |
 | B6 | Settings → API → Exposed schemas: leave as default; **do not add** `salonos` | 🧑 | ⛔ |
 | B7 | Take a backup (or confirm PITR) before the first migration | 🧑 | ⛔ |
 
@@ -36,10 +38,10 @@ Legend: 🧑 **YOU** must do this · 🤖 **verified locally by Claude** (eviden
 
 | # | Task | Who | Status |
 |---|---|---|---|
-| C1 | Migration is additive only: no `DROP`/`DELETE`/`TRUNCATE`/`UPDATE`; creates schemas `salonos`, `salonos_private`, `salonos_alembic` and one role | — | 🤖 offline SQL review (534 lines) |
+| C1 | The chain 0001 to 0009 is additive: no table, column or function is dropped; the only `DROP` statements are 13 `DROP POLICY` that 0008 replaces; no data `DELETE`, no `TRUNCATE` statement (the one match is a trigger that forbids truncating `audit_logs`); `UPDATE` only for the 0008 role flags and label and the 0009 delegation backfill (nothing on an empty database) and Alembic's version row; creates schemas `salonos`, `salonos_private`, `salonos_alembic` and one role | — | 🤖 offline SQL review (5,009 lines, `alembic upgrade head --sql`) |
 | C2 | Migration never references `auth`, `storage`, `public`, `realtime`, `vault`, `extensions` or any Supabase role other than to **revoke** `anon`/`authenticated`/`service_role` on *our* schemas | — | 🤖 |
 | C3 | On a database shaped like Supabase (non-superuser owner with CREATEROLE/BYPASSRLS; `auth`/`storage`/`public` owned by others; Data API roles + default privileges), upgrade leaves `auth`/`storage`/`public` **byte-for-byte unchanged** (objects, ACLs, policies, row hash) and adds only our 3 schemas; downgrade restores the original | — | 🤖 `tests/test_supabase_like_environment.py` |
-| C4 | `alembic upgrade head` against the hosted database (§4.4) | 🧑 | ⛔ |
+| C4 | `alembic upgrade head` against the hosted database (§4.4): applies 0001 to 0009 in one transaction (expected head `0009_delegation_lifecycle`) after a manual backup | 🧑 | ⛔ blocked by A1 |
 | C5 | **Never** run `alembic downgrade` against the hosted database | 🧑 | rule |
 
 ### D. Restricted role, RLS and tenant isolation
@@ -47,7 +49,7 @@ Legend: 🧑 **YOU** must do this · 🤖 **verified locally by Claude** (eviden
 | # | Task | Who | Status |
 |---|---|---|---|
 | D1 | `backend/sql/verify_rls.sql` is valid, all structure checks pass, and it **fails** when RLS is deliberately disabled (negative control) | — | 🤖 `tests/test_verify_sql.py` |
-| D2 | Run block **A** (structure) on the hosted database | 🧑 | ⛔ |
+| D2 | Run block **A** (structure: 13 checks) on the hosted database | 🧑 | ⛔ |
 | D3 | Run block **B** (unauthenticated / unknown identity sees and changes nothing) | 🧑 | ⛔ |
 | D4 | After bootstrap, run block **C** with the owner's Supabase user id (user sees only their organization) | 🧑 | ⛔ |
 | D5 | Isolation as the restricted role (org A vs B, branch A vs B, unauthenticated, no self-escalation, pooled connections) | — | 🤖 `tests/test_rls_isolation.py`, `tests/test_api.py` |
@@ -64,9 +66,9 @@ Legend: 🧑 **YOU** must do this · 🤖 **verified locally by Claude** (eviden
 
 | # | Task | Who | Status |
 |---|---|---|---|
-| F1 | `origin` = `https://github.com/ISdarsan/Salon-OS`, branch `main`, one local commit, no upstream, nothing pushed | — | 🤖 (§3) |
+| F1 | `origin` = `https://github.com/ISdarsan/Salon-OS`, branch `main`; local `main` is at `9617101` (role and access management), `origin/main` is still `b0d00b8` (Phase 7); no upstream configured; nothing from this work is pushed | — | 🤖 (§3, §6) |
 | F2 | CI reproduced in a clean environment without local-only packages: found and fixed **three** problems (below) | — | 🤖 |
-| F3 | Confirm the GitHub repository is **private** and who has access | 🧑 | ⛔ |
+| F3 | Confirm the GitHub repository is **private** and who has access (an unauthenticated API request returned 404 on 2026-11-19, which does not distinguish private from non-existent) | 🧑 | ⛔ |
 | F4 | Decide whether `assets/` may ever be committed (it stays excluded until then) | 🧑 | ⛔ |
 | F5 | Tell me explicitly when to push; then watch the first CI run | 🧑 | ⛔ |
 
@@ -116,16 +118,17 @@ Never put the secret key, a service-role key or the database password in a `fron
 
 | Check | Result |
 |---|---|
-| Git | branch `main`, commit `f22bcb8`, `origin` set, **no upstream**, nothing pushed; 186 tracked files; no `assets/`, no `.env` tracked |
-| Backend | `ruff`, `ruff format`, `mypy --strict`: clean · **140 tests pass** (was 122) |
+| Git (2026-11-19) | branch `main`, `HEAD` `9617101dd6c690b14addb0dce57079a6e51ab901`, parent `b0d00b8`; `origin` set, **no upstream**, `origin/main` = `b0d00b8`; migrations 0001 to 0009 present and linear, 0001 to 0006 unchanged since their commits; no `.env`, `assets/`, key, workbook or build output tracked; only docs differ in the working tree |
+| Backend | `ruff`, `ruff format`, `mypy --strict`: clean · **1016 tests pass, 0 skipped** (`check-all.ps1`, `REQUIRE_DB_TESTS=1`, 2026-11-18). On 2026-11-19 the configuration, JWT, environment, Supabase-shaped, verification-SQL, health and 0007 to 0009 migration suites were re-run: **71 passed** |
 | **Clean-environment CI reproduction** (no `localdb` extra, database from `TEST_DATABASE_URL`, `REQUIRE_DB_TESTS=1`) | ruff ✔ · format ✔ · mypy ✔ (after fix) · pytest ✔ |
-| Frontend | typecheck, oxlint, prettier, 55 tests, build ✔; `package-lock.json` contains the Linux native bindings (`@oxlint`, `@rolldown`, `lightningcss`, `@tailwindcss/oxide`) so `npm ci` works on `ubuntu-latest` |
-| Offline migration SQL — Phase 5 (`0004`) | 461 lines; 7 CREATE TABLE, 15 CREATE POLICY, 9 CREATE FUNCTION + 1 CREATE OR REPLACE (the availability helper, restored on downgrade), 5 CREATE TRIGGER, 12 GRANT, 5 REVOKE (one is `UPDATE (user_profile_id)` on `customers`, re-granted on downgrade); **0** DROP / DELETE FROM / TRUNCATE / CREATE EXTENSION; no reference to Supabase-managed schemas |
-| Offline migration SQL — Phase 4 (`0003`) | 974 lines; 13 CREATE TABLE, 38 CREATE POLICY, 16 CREATE FUNCTION (12 helpers + 4 trigger functions), 14 CREATE TRIGGER, 26 GRANT; **0** DROP / DELETE FROM / TRUNCATE / CREATE EXTENSION; no reference to Supabase-managed schemas (`auth`, `storage`); the only data statements are INSERTs of the 18 permissions, the `receptionist` role and role bundles |
-| Offline migration SQL — Phase 3 (`0002`) | 655 lines; 12 CREATE TABLE, 36 CREATE POLICY, 3 functions, 26 GRANT; **0** DROP/DELETE/TRUNCATE (the only UPDATE is Alembic's own version row); **0** references to Supabase-managed schemas. Upgrade is applied together with `0001` in one run |
-| Offline migration SQL — Phase 2 (`0001`) | 534 lines; kinds: 9 CREATE TABLE (8 + Alembic's), 16 CREATE POLICY, 18 GRANT, 3 REVOKE, 8 CREATE FUNCTION, 8 TRIGGER, 1 CREATE ROLE, 2 CREATE SCHEMA, 31 INSERT (reference data only); **0** DROP/DELETE/TRUNCATE/UPDATE; **0** references to Supabase-managed schemas |
+| Frontend | typecheck, oxlint, prettier, **216 Vitest tests**, build ✔, mocked browser suite 10 of 10, live browser suite 72 of 72 (local stack, stand-in identity provider); `package-lock.json` contains the Linux native bindings (`@oxlint`, `@rolldown`, `lightningcss`, `@tailwindcss/oxide`) so `npm ci` works on `ubuntu-latest` |
+| **Offline migration SQL, full chain 0001 to 0009 (2026-11-19)** | 5,009 lines, generated with a dummy URL and no connection; 68 CREATE TABLE (67 application tables + Alembic's version table), 184 CREATE POLICY, 64 CREATE FUNCTION + 5 CREATE OR REPLACE, 63 CREATE TRIGGER, 133 GRANT, 49 REVOKE, 1 CREATE ROLE, 2 CREATE SCHEMA, 67 ENABLE and 67 FORCE ROW LEVEL SECURITY; 13 DROP POLICY (0008); 0 DROP of any other object; 0 CREATE EXTENSION; 0 references to `auth.`, `storage.` or `public.`; UPDATE only role flags/label (0008), delegation backfill (0009) and Alembic's version row |
+| _(historical)_ Offline migration SQL — Phase 5 (`0004`) | 461 lines; 7 CREATE TABLE, 15 CREATE POLICY, 9 CREATE FUNCTION + 1 CREATE OR REPLACE (the availability helper, restored on downgrade), 5 CREATE TRIGGER, 12 GRANT, 5 REVOKE (one is `UPDATE (user_profile_id)` on `customers`, re-granted on downgrade); **0** DROP / DELETE FROM / TRUNCATE / CREATE EXTENSION; no reference to Supabase-managed schemas |
+| _(historical)_ Offline migration SQL — Phase 4 (`0003`) | 974 lines; 13 CREATE TABLE, 38 CREATE POLICY, 16 CREATE FUNCTION (12 helpers + 4 trigger functions), 14 CREATE TRIGGER, 26 GRANT; **0** DROP / DELETE FROM / TRUNCATE / CREATE EXTENSION; no reference to Supabase-managed schemas (`auth`, `storage`); the only data statements are INSERTs of the 18 permissions, the `receptionist` role and role bundles |
+| _(historical)_ Offline migration SQL — Phase 3 (`0002`) | 655 lines; 12 CREATE TABLE, 36 CREATE POLICY, 3 functions, 26 GRANT; **0** DROP/DELETE/TRUNCATE (the only UPDATE is Alembic's own version row); **0** references to Supabase-managed schemas. Upgrade is applied together with `0001` in one run |
+| _(historical)_ Offline migration SQL — Phase 2 (`0001`) | 534 lines; kinds: 9 CREATE TABLE (8 + Alembic's), 16 CREATE POLICY, 18 GRANT, 3 REVOKE, 8 CREATE FUNCTION, 8 TRIGGER, 1 CREATE ROLE, 2 CREATE SCHEMA, 31 INSERT (reference data only); **0** DROP/DELETE/TRUNCATE/UPDATE; **0** references to Supabase-managed schemas |
 | Supabase-shaped database | 3 tests: environment is genuinely non-superuser/BYPASSRLS; upgrade leaves `auth`/`storage`/`public` identical and adds only `salonos`, `salonos_private`, `salonos_alembic`; Data API roles have no access; isolation holds for a BYPASSRLS non-superuser owner; downgrade restores the original snapshot. Also exercised the "role does not exist yet, created by a non-superuser" path |
-| Verification SQL | blocks A–D execute; A = 12/12 PASS; B and C pass for owner/manager/staff/owner-B; C rejects a user with no membership; negative control: with RLS disabled both B and C **FAIL** as they should; running them leaves no data or role changes |
+| Verification SQL | blocks A–D execute in `tests/test_verify_sql.py`; block A = 13 checks, all PASS locally (check 4: all 67 tables RLS enabled and forced; check 12: at least 64 permissions, 5 roles, 38 role-permission links; check 13: the 0007 guard and audit triggers). Block A has **no check specific to 0008 or 0009**; those are covered by the test suites and by the acceptance checklist; B and C pass for owner/manager/staff/owner-B; C rejects a user with no membership; negative control: with RLS disabled both B and C **FAIL** as they should; running them leaves no data or role changes |
 | Secret scan | clean on committed files and on the production bundle; detects planted fake credentials; exits non-zero on an empty/missing scan path |
 
 ## 4. Exact manual procedure for the hosted development project
@@ -159,15 +162,18 @@ cd D:\SalonOS\backend
 $env:SALONOS_ENV_FILE = "NUL"; $env:DATABASE_URL = "postgresql+psycopg://x:x@localhost/x"
 .\.venv\Scripts\python.exe -m alembic upgrade head --sql > migration_preview.sql
 Remove-Item Env:DATABASE_URL; Remove-Item Env:SALONOS_ENV_FILE
-Select-String -Path migration_preview.sql -Pattern "DROP |DELETE |TRUNCATE |UPDATE |auth\.|storage\.|public\."   # expect no matches
+Select-String -Path migration_preview.sql -Pattern "auth\.|storage\.|public\.|CREATE EXTENSION"   # expect NO matches
+Select-String -Path migration_preview.sql -Pattern "DROP "        # expect only 13 lines, all "DROP POLICY" (migration 0008 replaces policies)
+Select-String -Path migration_preview.sql -Pattern "UPDATE salonos\." # expect only role flag/label updates (0008) and delegation backfill updates (0009) plus customer-link/profile updates inside functions
 ```
 (`migration_preview.sql` is not committed; delete it afterwards.)
 
 ### 4.4 Apply (additive only)
 ```powershell
 cd D:\SalonOS\backend
+# FIRST take a manual backup (pg_dump of the dev database); the free tier has no point-in-time recovery.
 .\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m alembic current          # expect: 0004_customer_portal (head)
+.\.venv\Scripts\python.exe -m alembic current          # expect: 0009_delegation_lifecycle (head)
 ```
 Runs in one transaction: it either completes or leaves nothing behind. **Do not run `alembic downgrade` on this database.** If it fails, copy the error and stop; do not retry blindly. Typical causes: the connection string uses the transaction pooler (6543), or the connecting role lacks `CREATEROLE`.
 
@@ -175,7 +181,7 @@ Runs in one transaction: it either completes or leaves nothing behind. **Do not 
 Open `backend/sql/verify_rls.sql`; in the Supabase **SQL editor** (or `psql`) run **one block at a time**:
 | Block | Expect |
 |---|---|
-| **A** | 12 rows, every `result` = `PASS` (40 tables, 37+ permissions) |
+| **A** | 13 rows, every `result` = `PASS` (67 tables with RLS enabled and forced, at least 64 permissions) |
 | **B** | message `PASS: restricted role is isolated…` (it writes nothing; any refused write is the PASS path) |
 | **C** | after §4.6 — replace the uuid with the owner's *User UID* (Authentication → Users); `PASS: user … sees exactly their 1 organization(s)…` |
 | **D** | optional table view of what that user can see |
@@ -219,7 +225,7 @@ Use two test accounts, **owner-test** and **other-test** (any email you control)
    $h = @{ Authorization = "Bearer $tok" }
    Invoke-RestMethod http://localhost:8000/api/v1/me -Headers $h | ConvertTo-Json -Depth 5
    ```
-   *Expect:* profile, one organization, one `owner` membership with 7 permissions.
+   *Expect:* profile, one organization, one `owner` membership carrying all 62 permissions.
 7. **Negative tests** (all must be refused):
    | Request | Expect |
    |---|---|
@@ -231,11 +237,11 @@ Use two test accounts, **owner-test** and **other-test** (any email you control)
 9. **Expiry/refresh** (optional): leave the app open past the token lifetime (default 1 h) and click around — it should refresh silently, not sign you out.
 10. **Sign out** → returns to the sign-in page; a protected URL redirects to sign-in.
 
-Record each step as pass/fail and send me anything unexpected (without tokens or passwords).
+Record each step as pass/fail and send me anything unexpected (without tokens or passwords). The full role-by-role acceptance checklist (Owner, Manager, Staff, Customer, legacy Accountant, delegated administrator, delegation lifecycle, isolation, audit, failure cases) is in [POST_ROLE_ACCESS_HOSTED_READINESS_REPORT.md](POST_ROLE_ACCESS_HOSTED_READINESS_REPORT.md) section 10.
 
 ## 6. GitHub (no push)
 
-Verified locally: `origin https://github.com/ISdarsan/Salon-OS`, branch `main`, commit `f22bcb8 feat: Phase 2 technical foundation`, no upstream, clean tree at that commit. The changes made in this checkpoint are **uncommitted** in the working tree; I will not commit or push without your instruction.
+Verified locally (2026-11-19): `origin https://github.com/ISdarsan/Salon-OS`, branch `main` at `9617101 feat(access): complete role and access management` (local only), `origin/main` at `b0d00b8`, no upstream. Documentation changes may be uncommitted in the working tree; I will not commit or push without your instruction.
 
 When you approve a push: `git push -u origin main`, then check the **Actions** tab. Expected first-run issues to watch: none known after the three fixes above, but this is the first time the workflow runs on GitHub (`ubuntu-latest`, Python 3.13, Node 22, `postgres:16` service).
 

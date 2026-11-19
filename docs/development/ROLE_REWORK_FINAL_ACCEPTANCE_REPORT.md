@@ -1,6 +1,6 @@
 # Role & Access Management: Final Acceptance Report
 
-> **Status: corrected and verified locally; NOT staged, NOT committed, NOT pushed, NOT deployed.** HEAD is `b0d00b8`. No hosted Supabase or hosted database was contacted; only disposable synthetic databases and a local stack with a stand-in identity provider were used. Phase 8 was not started. Migrations 0001 to 0008 are untouched.
+> **Status: corrected, verified locally and COMMITTED (`9617101`); NOT pushed, NOT deployed.** The work is committed as `9617101` on top of `b0d00b8` (the text below was written before the commit, so statements about the "working tree" refer to the tree that became that commit; see section 18). No hosted Supabase or hosted database was contacted; only disposable synthetic databases and a local stack with a stand-in identity provider were used. Phase 8 was not started. Migrations 0001 to 0008 are untouched.
 
 ## 1. Executive verdict
 
@@ -108,7 +108,7 @@ None. Open owner items (unchanged): commit approval; invitation and session-endi
 
 ## 17. Explicit statement
 
-No file was staged. **No hosted database was contacted, no commit, no push and no deployment was performed.** The local development environment was stopped to free its ports for the clean test stack and then restarted on the new code (its synthetic test data is reset again). Phase 8 was not started.
+Before the commit instruction no file was staged. **No hosted database was contacted and no push or deployment was performed;** the single commit is described in section 18. The local development environment was stopped to free its ports for the clean test stack and then restarted on the new code (its synthetic test data is reset again). Phase 8 was not started.
 
 ---
 
@@ -145,3 +145,10 @@ Tested through direct API calls (no frontend), list and single reads, and write 
 ### A.3 About the earlier `check-all.ps1` "stall"
 
 In earlier attempts I stopped two detached runs after the redirected log stopped advancing (about 36% of the backend suite) and observed the log freezing for long stretches in another run that then completed. A hung test is ruled out (with `faulthandler_timeout=300` no test exceeded 300 s; the same suite run directly always finished in about 6 minutes). I could not establish a root cause and I am not calling it solved; the evidence points at the redirected log lagging behind the process. In this task's final run the log advanced normally and the run completed. If it recurs, run the script in a visible terminal.
+
+## 18. Commit record
+
+* **Commit `9617101dd6c690b14addb0dce57079a6e51ab901`** (`9617101`) on `main`, parent `b0d00b8` (Phase 7): `feat(access): complete role and access management`. One combined commit, 90 files, 15,384 insertions and 50 deletions: S-1 (migration 0007), the role and access management work (0008) and the delegation lifecycle (0009), with code, tests, goldens and documents. **Not pushed, not deployed.**
+* **Final `scripts/check-all.ps1` before committing**, run in the foreground with `REQUIRE_DB_TESTS=1` and `-rs`, working tree unchanged except documentation since the earlier passing run: backend **1016 passed**, 0 skipped (494 s); ruff, format, mypy and secret scan clean; frontend typecheck, lint, Prettier, build clean; Vitest **216 of 216**; mocked browser **10 of 10**; script ended "All checks passed." and its **process exit code was 0** (548 s in total). The live browser and migration suites were not re-run because no code, test or migration file had changed since they passed (only documentation was edited afterwards, checked by file timestamps).
+* **Scope check at staging:** 90 paths staged, none ignored; no `.env`, key, workbook, CSV, build artefact, cache or customer data; no Phase 8 file; no tracked migration changed (0001 to 0006 identical to the previous commit); the final secret scan was clean and a pattern scan of the staged additions found only a documentation sentence naming `service_role`. Migration 0007 is part of this commit exactly as it was in the working tree (SHA-256 `a330fe3ff805bc9a80c2fa36...`, equal to the value recorded earlier); no independent earlier copy exists, so independent historical integrity is not claimed.
+* This section was written after the commit, so the report file shows as modified (uncommitted) in the working tree.

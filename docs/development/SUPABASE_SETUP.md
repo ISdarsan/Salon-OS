@@ -2,7 +2,7 @@
 
 How to point SalonOS at a Supabase project. **Use a separate project for development (synthetic data only) and another for production**, created in the region you intend to keep: a Supabase project's region cannot be changed later.
 
-> **Status:** Phase 2 was verified against PostgreSQL 16 (embedded and CI), including a database shaped like Supabase (non-superuser owner, `auth`/`storage`/`public` left untouched). The hosted project has **not** been connected yet because the credentials shared earlier were exposed in a chat and must be rotated first (§2). The step-by-step acceptance procedure is in [INTEGRATION_ACCEPTANCE.md](INTEGRATION_ACCEPTANCE.md).
+> **Status (2026-11-19):** migrations 0001 to 0009 (head `0009_delegation_lifecycle`, 67 tables) are verified against PostgreSQL 16 (embedded and CI), including a database shaped like Supabase (non-superuser owner with CREATEROLE and BYPASSRLS, `auth`/`storage`/`public` left untouched; `tests/test_supabase_like_environment.py`). The hosted project has **not** been connected: the credentials shared earlier were exposed in a chat, and their rotation (§2) is **DEFERRED BY USER** to the end of the project, so hosted credential readiness is **BLOCKED** until then. `python scripts/configure_env.py --dry-run` reports it. The step-by-step acceptance procedure is in [INTEGRATION_ACCEPTANCE.md](INTEGRATION_ACCEPTANCE.md).
 
 ## 1. What SalonOS uses from Supabase
 
@@ -13,7 +13,9 @@ How to point SalonOS at a Supabase project. **Use a separate project for develop
 | Storage | not yet (later phase) |
 | Data API (PostgREST) | **not used.** Our schemas are not exposed through it and all privileges for `anon`/`authenticated`/`service_role` on them are revoked |
 
-## 2. Rotate the previously shared credentials (required first)
+## 2. Rotate the previously shared credentials (required before the first hosted connection; DEFERRED BY USER)
+
+The owner decided on 2026-11-19 to rotate at the end of the project. Until then: keep the local `.env` unchanged, never use these values to connect, and treat them as an outstanding security risk (the database password gives owner access to the project's database, and the exposed secret key bypasses RLS).
 
 The database password, publishable key and **secret key** were pasted into a conversation. Treat them as compromised:
 
@@ -28,7 +30,7 @@ The database password, publishable key and **secret key** were pasted into a con
 |---|---|---|
 | Region | project creation | closest to users; decide before production (data-residency question is open: Q-HOST-1) |
 | Signing keys | Authentication → JWT Keys | Check which your project uses. **Asymmetric** keys (ES256/RS256) are preferred: SalonOS verifies tokens through the project's JWKS endpoint and needs no shared secret. A project still on the legacy shared secret needs `SUPABASE_JWT_SECRET`. The JWKS endpoint returns keys only for asymmetric projects. Supabase's pages show the path as `/auth/v1/.well-known/jwks.json` (our default) and, on one page, `/auth/v1/jwks` — run the check in INTEGRATION_ACCEPTANCE §4.2 and set `SUPABASE_JWKS_URL` if needed |
-| Email confirmation | Authentication → Providers → Email | On for production. If on, the register screen tells users to confirm their email |
+| Email confirmation | Authentication → Providers → Email | **On, including development.** The API copies the token's `email` claim into the profile and does not check `email_verified`; with confirmation off, someone could register with another person's address. The register screen tells users to confirm their email |
 | Site URL / redirect URLs | Authentication → URL Configuration | add `http://localhost:5173` for development and the production URL |
 | Rate limits & password rules | Authentication → Rate Limits / Policies | set a minimum password length ≥ 8 (the UI also enforces 8) |
 | MFA | Authentication → Multi-Factor | enable TOTP; enforcement for Owner/Accountant is a planned hardening step |
@@ -70,14 +72,18 @@ Encoding example: password `p@ss!word` → `p%40ss%21word`.
 cd D:\SalonOS\backend
 .\.venv\Scripts\python.exe -m alembic upgrade head
 ```
-This creates schemas `salonos`, `salonos_private`, `salonos_alembic`, the restricted role `salonos_app`, all tables, policies, grants and the seed roles/permissions. It does not touch Supabase-managed schemas. If the `postgres` role cannot `CREATE ROLE`/`GRANT`, the migration fails fast with a clear error and nothing is left half-applied (it runs in one transaction).
+This applies migrations 0001 to 0009 in one transaction and creates schemas `salonos`, `salonos_private`, `salonos_alembic`, the restricted role `salonos_app`, all 67 application tables, policies, grants, the audit and membership triggers (access hardening, delegation lifecycle) and the seed roles/permissions (Owner, Manager, Staff, Customer, the retired Receptionist and Accountant, and the technical delegation role). **Take a manual backup first** (the free tier has no point-in-time recovery) and never run `alembic downgrade` on the hosted database. Preview the SQL offline first (INTEGRATION_ACCEPTANCE.md §4.3). It does not touch Supabase-managed schemas. If the `postgres` role cannot `CREATE ROLE`/`GRANT`, the migration fails fast with a clear error and nothing is left half-applied (it runs in one transaction).
 
 **After the first hosted migration, verify:**
 ```sql
 select rolname, rolbypassrls, rolsuper from pg_roles where rolname = 'salonos_app';   -- false, false
 select relname, relrowsecurity, relforcerowsecurity from pg_class where relnamespace = 'salonos'::regnamespace and relkind = 'r';  -- all true/true
 select grantee, privilege_type from information_schema.role_table_grants where table_schema = 'salonos' and grantee in ('anon','authenticated','service_role');  -- no rows
+select version_num from salonos_alembic.alembic_version;   -- 0009_delegation_lifecycle
+select count(*) from pg_class where relnamespace = 'salonos'::regnamespace and relkind = 'r';   -- 67
+select rolname, rolbypassrls from pg_roles where rolname = current_user;   -- the owner role: bypassrls = true is what the SECURITY DEFINER triggers rely on
 ```
+Then run the four blocks (A to D) of `backend/sql/verify_rls.sql` one at a time (INTEGRATION_ACCEPTANCE.md §4.5).
 
 ## 6. Create the first organization and owner
 
@@ -93,7 +99,7 @@ select grantee, privilege_type from information_schema.role_table_grants where t
    ```
 4. The owner signs in again → lands on the Owner workspace; the branch switcher lists branches from the database.
 
-Branch names and codes are data. Nothing in code mentions any real branch.
+Branch names and codes are data. Nothing in code mentions any real branch. From here on, add people with **Users & access** in the application (an account must have signed in once; the product sends no invitations), and use `python -m app.cli legacy-report --org <slug>` for the read-only list of any retired Receptionist or Accountant memberships.
 
 ## 7. Verify
 
