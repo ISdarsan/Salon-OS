@@ -30,8 +30,8 @@ SELECT * FROM (
          CASE WHEN pg_has_role(current_user, 'salonos_app', 'MEMBER') THEN 'PASS' ELSE 'FAIL' END,
          current_user::text
   UNION ALL
-  SELECT 4, 'all 66 tables have RLS enabled AND forced, each with >= 1 policy',
-         CASE WHEN count(*) = 66 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
+  SELECT 4, 'all 67 tables have RLS enabled AND forced, each with >= 1 policy',
+         CASE WHEN count(*) = 67 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
                    AND bool_and(EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'salonos' AND p.tablename = c.relname))
               THEN 'PASS' ELSE 'FAIL' END,
          count(*) || ' tables'
@@ -88,6 +88,15 @@ SELECT * FROM (
                    AND (SELECT count(*) FROM salonos.role_permissions) >= 38 THEN 'PASS' ELSE 'FAIL' END,
          (SELECT count(*) FROM salonos.permissions) || ' / ' || (SELECT count(*) FROM salonos.roles) || ' / '
          || (SELECT count(*) FROM salonos.role_permissions)
+  UNION ALL
+  SELECT 13, 'access hardening (migration 0007): membership guard + audit triggers, audit forgery guard, own-record checks need an active membership',
+         CASE WHEN (SELECT count(*) FROM pg_trigger t WHERE NOT t.tgisinternal
+                    AND t.tgname IN ('trg_memberships_guard', 'trg_memberships_audit', 'trg_audit_logs_access_guard')) = 3
+                   AND position('attendance.punch' IN pg_get_functiondef('salonos_private.is_own_staff(uuid, uuid)'::regprocedure)) > 0
+                   AND position('appointment.request' IN pg_get_functiondef('salonos_private.is_own_customer(uuid, uuid)'::regprocedure)) > 0
+              THEN 'PASS' ELSE 'FAIL' END,
+         (SELECT count(*) FROM pg_trigger t WHERE NOT t.tgisinternal
+          AND t.tgname IN ('trg_memberships_guard', 'trg_memberships_audit', 'trg_audit_logs_access_guard')) || ' of 3 triggers'
 ) checks ORDER BY n;
 
 -- @@ B. isolation (negative): unauthenticated and unknown identities see and change nothing

@@ -31,6 +31,12 @@ class Role(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     allows_branch_scoped: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"
     )
+    # Retired roles (Receptionist, Accountant) cannot be newly assigned; existing memberships keep working.
+    is_assignable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    # Roles a non-owner (a delegate) may grant or change: only `staff`. Everything else is Owner-only.
+    grantable_by_delegate: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
 
     permissions: Mapped[list[Permission]] = relationship(secondary=f"{APP_SCHEMA}.role_permissions")
 

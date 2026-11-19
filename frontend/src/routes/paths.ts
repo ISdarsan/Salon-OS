@@ -7,6 +7,8 @@ export const paths = {
   branches: '/branches',
   catalogue: '/catalogue',
   team: '/team',
+  access: '/access',
+  accessLegacy: '/access/legacy',
   products: '/products',
   schedule: '/schedule',
   bookings: '/bookings',

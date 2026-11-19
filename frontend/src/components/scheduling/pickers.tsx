@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
+import { CustomerLookupPanel } from '@/components/access/CustomerLookupPanel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useResource } from '@/hooks/useResource'
@@ -18,10 +19,12 @@ interface CustomerPickerProps {
   organizationId: string
   value: CustomerChoice
   onChange: (value: CustomerChoice) => void
+  /** The branch the appointment is for: lets a found customer be linked to it (branch-limited directory). */
+  branchId?: string | null
 }
 
 /** Find an existing customer or enter a new one (a customer needs no login to be booked). */
-export function CustomerPicker({ organizationId, value, onChange }: CustomerPickerProps) {
+export function CustomerPicker({ organizationId, value, onChange, branchId = null }: CustomerPickerProps) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'search' | 'new'>(value?.kind === 'new' ? 'new' : 'search')
   const [query, setQuery] = useState('')
@@ -110,6 +113,25 @@ export function CustomerPicker({ organizationId, value, onChange }: CustomerPick
                 phone: event.target.value,
               })
             }
+          />
+          <CustomerLookupPanel
+            organizationId={organizationId}
+            branchId={branchId}
+            phone={value?.kind === 'new' ? value.phone : ''}
+            onUse={(match) => {
+              onChange({
+                kind: 'existing',
+                customer: {
+                  id: match.customer_id,
+                  full_name: match.display_name,
+                  phone: null,
+                  email: null,
+                  notes: null,
+                  status: 'active',
+                },
+              })
+              setMode('search')
+            }}
           />
           <div className="sm:col-span-2">
             <Button

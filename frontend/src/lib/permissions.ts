@@ -13,6 +13,8 @@ export const Perm = {
   BRANCH_MANAGE: 'branch.manage',
   USER_READ: 'user.read',
   USER_MANAGE: 'user.manage',
+  USER_MANAGE_STAFF: 'user.manage_staff',
+  STAFF_CONTACT_READ: 'staff.contact.read',
   AUDIT_READ: 'audit.read',
   CATALOGUE_READ: 'catalogue.read',
   CATALOGUE_MANAGE: 'catalogue.manage',

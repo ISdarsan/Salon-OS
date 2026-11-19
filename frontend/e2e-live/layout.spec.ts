@@ -26,6 +26,8 @@ const SCREENS: { path: string; heading: string; who?: 'owner' | 'manager_a1' }[]
   { path: '/inventory/import', heading: 'Stock import' },
   { path: '/inventory/reports', heading: 'Inventory reports' },
   { path: '/inventory/settings', heading: 'Inventory settings', who: 'owner' },
+  { path: '/access', heading: 'Users & access', who: 'owner' },
+  { path: '/access/legacy', heading: 'Legacy accounts', who: 'owner' },
 ]
 
 async function noSidewaysOverflow(page: Page): Promise<void> {

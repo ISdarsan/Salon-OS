@@ -43,7 +43,7 @@ def test_script_has_the_expected_blocks() -> None:
 def test_structure_checks_all_pass(conninfo: str) -> None:
     with psycopg.connect(conninfo, autocommit=True) as connection:
         rows = connection.execute(_blocks()["A"]).fetchall()
-    assert len(rows) == 12
+    assert len(rows) == 13
     failures = [row for row in rows if row[2] != "PASS"]
     assert failures == [], failures
 

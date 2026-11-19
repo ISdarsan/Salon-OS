@@ -18,7 +18,21 @@ export interface State {
   a2: string
   stylist: string
   customer: string
-  people: Record<'owner' | 'manager_a1' | 'manager_a2' | 'reception' | 'accountant' | 'stylist_login', Person>
+  people: Record<
+    | 'owner'
+    | 'manager_a1'
+    | 'manager_a2'
+    | 'reception'
+    | 'accountant'
+    | 'stylist_login'
+    | 'newcomer_one'
+    | 'newcomer_two'
+    | 'delegate_candidate'
+    | 'legacy_reception'
+    | 'legacy_accountant'
+    | 'manager_both',
+    Person
+  >
   import_file: string
 }
 

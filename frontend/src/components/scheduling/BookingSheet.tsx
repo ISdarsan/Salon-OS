@@ -142,7 +142,12 @@ export function BookingSheet({ organizationId, mode, initialStart = '', onClose,
             <p className="text-sm text-muted-foreground">{t('booking.branchFixed', { name: branch?.name ?? '' })}</p>
           )}
 
-          <CustomerPicker organizationId={organizationId} value={customer} onChange={setCustomer} />
+          <CustomerPicker
+            organizationId={organizationId}
+            value={customer}
+            onChange={setCustomer}
+            branchId={branchId || null}
+          />
           <ServicePicker organizationId={organizationId} value={services} onChange={setServices} />
 
           {walkIn ? (

@@ -84,6 +84,7 @@ from app.services.billing_math import (
     money,
     percent_of,
 )
+from app.services.customer_directory_service import link_to_creator_branches
 
 DEFAULT_MEMBERSHIP_FEE = Decimal(
     "100.00"
@@ -1261,6 +1262,7 @@ def create_invoice(
                 )
                 session.add(customer)
                 session.flush()
+                link_to_creator_branches(session, ctx, org, customer.id)
             invoice = _new_invoice(
                 session,
                 ctx,
@@ -1801,6 +1803,15 @@ def collection_summary(
     branch = _branch(session, org, branch_id)
     tz = _tz(branch)
     day = day or datetime.now(tz).date()
+    record_audit_event(  # D-15: report views are logged
+        session,
+        actor_user_id=ctx.profile_id,
+        action="report.viewed",
+        resource_type="report",
+        organization_id=org,
+        branch_id=branch_id,
+        metadata={"report": "daily_collection", "day": str(day)},
+    )
     totals = _day_totals(session, org, branch_id, str(branch.timezone), day)
     by_method = {m: (Decimal(r), Decimal(f)) for m, r, f in totals["methods"]}
     methods = [

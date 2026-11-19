@@ -13,6 +13,7 @@ from app.models.billing import (
 )
 from app.models.branch import Branch
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
+from app.models.customer_link import CustomerBranchLink
 from app.models.inventory import (
     BranchStockSetting,
     GoodsReceipt,
@@ -105,6 +106,7 @@ __all__ = [
     "AttendanceCorrection",
     "AttendanceRecord",
     "Customer",
+    "CustomerBranchLink",
     "LeaveRequest",
     "LeaveType",
     "Notification",

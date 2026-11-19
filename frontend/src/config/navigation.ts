@@ -32,6 +32,7 @@ import {
   FlaskConical,
   LayoutDashboard,
   Scissors,
+  KeyRound,
   ShieldCheck,
   UserRound,
   UsersRound,
@@ -241,6 +242,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: '/inventory/settings',
     icon: Settings2,
     permission: Perm.INVENTORY_CONFIGURE,
+  },
+  { id: 'access', labelKey: 'access.nav.title', to: '/access', icon: KeyRound, permission: Perm.USER_MANAGE_STAFF },
+  {
+    id: 'access-legacy',
+    labelKey: 'access.nav.legacy',
+    to: '/access/legacy',
+    icon: ShieldCheck,
+    permission: Perm.USER_MANAGE,
   },
   {
     id: 'customer-portal',

@@ -63,6 +63,7 @@ from app.schemas.inventory import (
 from app.services import consumption_service as cons
 from app.services import inventory_import as imports
 from app.services import inventory_service as svc
+from app.services.audit_service import record_audit_event
 
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["inventory"])
 
@@ -328,6 +329,15 @@ def movement_report(
         raise UnprocessableError("The end date is before the start date.")
     rows = svc.movement_summary(
         session, organization_id, branch_id=branch_id, date_from=date_from, date_to=date_to
+    )
+    record_audit_event(  # D-15: report views are logged
+        session,
+        actor_user_id=ctx.profile_id,
+        action="report.viewed",
+        resource_type="report",
+        organization_id=organization_id,
+        branch_id=branch_id,
+        metadata={"report": "inventory_movements", "from": str(date_from), "to": str(date_to)},
     )
     return {
         "date_from": str(date_from),

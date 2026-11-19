@@ -29,7 +29,7 @@ export function TeamPage() {
   const { branches, selectedBranchId } = useBranch()
   const permissions = usePermissions()
   const organizationId = current?.id ?? ''
-  const canManage = permissions.can(Perm.STAFF_MANAGE)
+  const canManage = permissions.can(Perm.STAFF_MANAGE) || permissions.canAnywhere(Perm.USER_MANAGE_STAFF)
 
   const [query, setQuery] = useState('')
   const [offset, setOffset] = useState(0)

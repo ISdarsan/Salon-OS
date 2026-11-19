@@ -3,7 +3,15 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, String, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -70,6 +78,11 @@ class Membership(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
     )
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
+    # Delegation lifecycle (migration 0009): true only while a Staff-administration delegation is suspended BECAUSE its
+    # parent Manager membership is suspended. Written by a database trigger only; callers cannot set it.
+    suspended_by_parent: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
 
     organization: Mapped[Organization] = relationship(back_populates="memberships")
     user: Mapped[UserProfile] = relationship(back_populates="memberships")

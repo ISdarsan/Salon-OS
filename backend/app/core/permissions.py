@@ -18,6 +18,8 @@ class Perm:
     BRANCH_MANAGE: Final = "branch.manage"
     USER_READ: Final = "user.read"
     USER_MANAGE: Final = "user.manage"
+    USER_MANAGE_STAFF: Final = "user.manage_staff"
+    STAFF_CONTACT_READ: Final = "staff.contact.read"
     AUDIT_READ: Final = "audit.read"
     CATALOGUE_READ: Final = "catalogue.read"
     CATALOGUE_MANAGE: Final = "catalogue.manage"
@@ -86,6 +88,7 @@ class RoleKey:
     RECEPTIONIST: Final = "receptionist"
     STAFF: Final = "staff"
     CUSTOMER: Final = "customer"
+    DELEGATE_STAFF_ADMIN: Final = "delegate_staff_admin"
 
 
 @dataclass(frozen=True)

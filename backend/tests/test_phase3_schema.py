@@ -330,7 +330,9 @@ def test_reference_data_for_new_permissions_and_no_business_rows_are_seeded(
     }
     assert bundle["owner"] == {
         f"{a}.{b}" for a in ("catalogue", "staff", "product", "mapping") for b in ("read", "manage")
-    }
+    } | {
+        "staff.contact.read"
+    }  # D-13: contact details are a separate right held by Owner and Manager
     assert not any(
         p.endswith(".manage")
         for key in ("branch_manager", "accountant", "staff", "customer")

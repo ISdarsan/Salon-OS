@@ -83,7 +83,7 @@ def p4(admin: Connection, world: World) -> P4:
         )
 
     def customer(name: str, profile: Person | None = None) -> uuid.UUID:
-        return _one(
+        created = _one(
             admin,
             "INSERT INTO salonos.customers (organization_id, full_name, user_profile_id) "
             "VALUES (:o, :n, :p) RETURNING id",
@@ -91,6 +91,16 @@ def p4(admin: Connection, world: World) -> P4:
             n=name,
             p=profile.profile_id if profile else None,
         )
+        # D-07: customers are branch-limited. These fixtures stand for customers the two branches serve.
+        for branch in (world.branch_a1, world.branch_a2):
+            admin.execute(
+                text(
+                    "INSERT INTO salonos.customer_branch_links (customer_id, branch_id, organization_id) "
+                    "VALUES (:c, :b, :o)"
+                ),
+                {"c": created, "b": branch, "o": a},
+            )
+        return created
 
     admin.execute(
         text("UPDATE salonos.branches SET timezone = :tz WHERE id = :b"),

@@ -48,12 +48,26 @@ def _need(ctx: AuthContext, org: uuid.UUID, permission: str, *, org_wide: bool =
 
 
 # --------------------------------------------------------------------------- settings
-def get_settings(session: Session, ctx: AuthContext, org: uuid.UUID) -> PortalSettingsRead:
+def _read_settings(session: Session, org: uuid.UUID) -> PortalSettingsRead:
     row = session.get(OrganizationPortalSettings, org)
     return PortalSettingsRead(
         self_registration_enabled=bool(row and row.self_registration_enabled),
         slot_minutes=row.slot_minutes if row else None,
     )
+
+
+def get_settings(session: Session, ctx: AuthContext, org: uuid.UUID) -> PortalSettingsRead:
+    """Administrative read of the portal settings: portal administrators only (never customers or other members).
+
+    The staff-side portal page needs it, so the right it already requires (`customer.link`, any scope) is accepted
+    next to `organization.manage`. Customers get the booking information they need from the /portal/* routes.
+    """
+    if not (
+        ctx.has_permission(Perm.ORGANIZATION_MANAGE, org, None)
+        or ctx.has_permission_anywhere_in(Perm.CUSTOMER_LINK, org)
+    ):
+        raise ForbiddenError()
+    return _read_settings(session, org)
 
 
 def put_settings(
@@ -85,7 +99,7 @@ def put_settings(
             "slot_minutes": data.slot_minutes,
         },
     )
-    return get_settings(session, ctx, org)
+    return _read_settings(session, org)
 
 
 # --------------------------------------------------------------------------- account linking

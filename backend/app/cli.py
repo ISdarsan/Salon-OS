@@ -19,6 +19,7 @@ In-app reminders for upcoming confirmed appointments (no default lead time exist
 """
 
 import argparse
+import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -28,7 +29,8 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_database
 from app.models import Branch, Membership, Organization, Role, UserProfile
-from app.services import import_service, notification_service
+from app.schemas.access import LegacyMapping
+from app.services import import_service, legacy_access_service, notification_service
 from app.services.audit_service import record_audit_event
 
 
@@ -72,6 +74,11 @@ def _grant_role(
     organization = session.scalars(select(Organization).where(Organization.slug == org_slug)).one()
     profile = session.scalars(select(UserProfile).where(UserProfile.email == email)).one()
     role = session.scalars(select(Role).where(Role.key == role_key)).one()
+    if not role.is_assignable:
+        raise SystemExit(
+            f"The role '{role_key}' is retired and cannot be assigned. Use 'branch_manager' (Manager) or 'staff'; "
+            "legacy memberships are migrated with 'legacy-report' and 'legacy-apply'."
+        )
     branch_id = None
     if branch_code:
         branch_id = session.scalars(
@@ -98,6 +105,72 @@ def _grant_role(
         f"Granted {role_key} to {email} in {org_slug}"
         + (f" (branch {branch_code})" if branch_code else "")
     )
+
+
+def _legacy_report(org_slug: str) -> int:
+    """Dry run: list legacy Receptionist/Accountant memberships with suggestions. Changes nothing."""
+    database = get_database()
+    with database.admin_connection() as connection, Session(connection) as session:
+        organization = session.scalars(
+            select(Organization).where(Organization.slug == org_slug)
+        ).one()
+        result = legacy_access_service.report(session, organization.id)
+    print(f"DRY RUN: {len(result.rows)} legacy membership(s) in {org_slug}; nothing was changed.")
+    for row in result.rows:
+        scope = f"branch {row.branch_name}" if row.branch_id else "ORGANIZATION-WIDE"
+        print(
+            f"- {row.membership_id} {row.full_name or row.email} | {row.role_key} | {scope} | {row.status}"
+        )
+        print(f"    suggestion: {row.suggestion_note}")
+    return 0
+
+
+def _legacy_apply(org_slug: str, plan_path: Path) -> int:
+    """Apply an owner-confirmed plan file. Each mapping needs `confirm: true`; `confirmed_by_owner` must be an active owner."""
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    mappings = [LegacyMapping(**m) for m in plan.get("mappings", [])]
+    database = get_database()
+    with database.admin_connection() as connection, Session(connection) as session, session.begin():
+        organization = session.scalars(
+            select(Organization).where(Organization.slug == org_slug)
+        ).one()
+        owner_email = str(plan.get("confirmed_by_owner", "")).strip().lower()
+        owner = session.scalars(
+            select(UserProfile)
+            .join(Membership, Membership.user_id == UserProfile.id)
+            .join(Role, Role.id == Membership.role_id)
+            .where(
+                Membership.organization_id == organization.id,
+                Membership.status == "active",
+                Role.key == "owner",
+                UserProfile.email == owner_email,
+            )
+        ).first()
+        if owner is None:
+            raise SystemExit(
+                "The plan must name an active owner of this organization in 'confirmed_by_owner'."
+            )
+        result = legacy_access_service.apply(session, organization.id, mappings, operator_ok=True)
+        record_audit_event(
+            session,
+            actor_user_id=None,
+            action="legacy.migration_applied",
+            resource_type="organization",
+            resource_id=organization.id,
+            organization_id=organization.id,
+            metadata={
+                "confirmed_by_owner": str(owner.id),
+                "applied": len(result.applied),
+                "skipped": len(result.skipped),
+                "via": "cli",
+            },
+        )
+    print(
+        f"Applied {len(result.applied)} mapping(s); created {result.created_memberships}, revoked {result.revoked_memberships}."
+    )
+    for note in result.skipped:
+        print(f"  skipped: {note}")
+    return 0
 
 
 def _run_import(kind: str, org_slug: str, path: Path, commit: bool) -> int:
@@ -182,6 +255,18 @@ def main(argv: list[str] | None = None) -> int:
         "--branch-code", help="limit the grant to one branch (omit for organization-wide)"
     )
 
+    legacy_report = commands.add_parser(
+        "legacy-report", help="dry run of the legacy role migration"
+    )
+    legacy_report.add_argument("--org", required=True, help="organization slug")
+    legacy_apply = commands.add_parser(
+        "legacy-apply", help="apply an owner-confirmed legacy migration plan"
+    )
+    legacy_apply.add_argument("--org", required=True, help="organization slug")
+    legacy_apply.add_argument(
+        "--plan", required=True, type=Path, help="JSON plan: confirmed_by_owner + mappings"
+    )
+
     for name in ("import-catalogue", "import-products", "import-mappings"):
         imp = commands.add_parser(name)
         imp.add_argument("--org", required=True, help="organization slug")
@@ -198,6 +283,10 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     args = parser.parse_args(argv)
+    if args.command == "legacy-report":
+        return _legacy_report(args.org)
+    if args.command == "legacy-apply":
+        return _legacy_apply(args.org, args.plan)
     if args.command == "notify-upcoming":
         return _notify_upcoming(args.org, args.within_hours)
     if args.command.startswith("import-"):

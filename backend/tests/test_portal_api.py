@@ -247,6 +247,16 @@ def test_ambiguous_matches_need_a_person_to_choose(
         ),
         {"o": world.org_a, "e": p5.newcomer.email},
     ).scalar_one()
+    for branch in (
+        world.branch_a1,
+        world.branch_a2,
+    ):  # D-07: both records belong to branches the reviewers serve
+        admin.execute(
+            text(
+                "INSERT INTO salonos.customer_branch_links (customer_id, branch_id, organization_id) VALUES (:c, :b, :o)"
+            ),
+            {"c": other, "b": branch, "o": world.org_a},
+        )
     set_email(admin, p4.customer, p5.newcomer.email.upper())  # case differences still match
     who = join(api, client, keys, world, p5)
     api.get(who, "/portal/me")

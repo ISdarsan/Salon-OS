@@ -97,9 +97,20 @@ def seed(url: str) -> dict[str, object]:
             "reception": (_person(c, "live_reception"), "receptionist", a1),
             "accountant": (_person(c, "live_accountant"), "accountant", a1),
             "stylist_login": (_person(c, "live_stylist"), "staff", a1),
+            # signed in once, no access yet: the people Users & access gives access to
+            "newcomer_one": (_person(c, "live_newcomer_one"), "none", None),
+            "newcomer_two": (_person(c, "live_newcomer_two"), "none", None),
+            # used only by the access-management live tests, so the other flows keep their personas unchanged
+            "delegate_candidate": (_person(c, "live_delegate_candidate"), "branch_manager", a1),
+            "legacy_reception": (_person(c, "live_legacy_reception"), "receptionist", a1),
+            "legacy_accountant": (_person(c, "live_legacy_accountant"), "accountant", None),
+            # a Manager of BOTH branches (second grant added below): the multi-branch switcher
+            "manager_both": (_person(c, "live_manager_both"), "branch_manager", a1),
         }
         for person, role, scope in people.values():
-            _grant(c, person, org, role, scope)
+            if role != "none":
+                _grant(c, person, org, role, scope)
+        _grant(c, people["manager_both"][0], org, "branch_manager", a2)
         stylist = c.execute(
             text(
                 "INSERT INTO salonos.staff_members (organization_id, full_name, user_profile_id) "
@@ -115,6 +126,11 @@ def seed(url: str) -> dict[str, object]:
             text("INSERT INTO salonos.customers (organization_id, full_name) VALUES (:o, 'Live Test Customer') RETURNING id"),
             {"o": org},
         ).scalar_one()
+        # Customers are branch-limited (D-07): the seeded customer is a branch One customer.
+        c.execute(
+            text("INSERT INTO salonos.customer_branch_links (customer_id, branch_id, organization_id) VALUES (:c, :b, :o)"),
+            {"c": customer, "b": a1, "o": org},
+        )
     engine.dispose()
     return {"org": str(org), "a1": str(a1), "a2": str(a2), "stylist": str(stylist), "customer": str(customer), "people": people}
 

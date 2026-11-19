@@ -7,6 +7,7 @@ import { phase4 } from './en.phase4'
 import { phase5 } from './en.phase5'
 import { phase6 } from './en.phase6'
 import { phase7 } from './en.phase7'
+import { accessStrings } from './en.access'
 
 export const en = {
   ...phase3,
@@ -14,6 +15,7 @@ export const en = {
   ...phase5,
   ...phase6,
   ...phase7,
+  ...accessStrings,
   app: {
     name: 'SalonOS',
     tagline: 'Multi-branch salon management',
@@ -54,18 +56,18 @@ export const en = {
     notifications: 'Notifications',
     portal: {
       owner: 'Owner',
-      branch_manager: 'Branch admin',
-      receptionist: 'Reception',
-      accountant: 'Accountant',
+      branch_manager: 'Manager',
+      receptionist: 'Reception (retiring)',
+      accountant: 'Accountant (retiring)',
       staff: 'Staff',
       customer: 'Customer',
     },
   },
   roles: {
     owner: 'Owner',
-    branch_manager: 'Branch admin / Manager',
-    receptionist: 'Receptionist',
-    accountant: 'Accountant',
+    branch_manager: 'Manager',
+    receptionist: 'Receptionist (retired)',
+    accountant: 'Accountant (retired)',
     staff: 'Staff',
     customer: 'Customer',
   },
@@ -105,6 +107,7 @@ export const en = {
   branchSwitcher: {
     label: 'Branch',
     allBranches: 'All branches',
+    allMyBranches: 'All my branches',
     noBranches: 'No branches available',
     loadFailed: 'Could not load branches',
     current: 'Current branch',

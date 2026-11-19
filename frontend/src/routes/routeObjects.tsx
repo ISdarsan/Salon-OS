@@ -13,6 +13,8 @@ import { BookPage } from '@/pages/portal/BookPage'
 import { CustomerHomePage } from '@/pages/portal/CustomerHomePage'
 import { CustomerLayout } from '@/pages/portal/CustomerLayout'
 import { PortalAdminPage } from '@/pages/portal/PortalAdminPage'
+import { LegacyAccountsPage } from '@/pages/access/LegacyAccountsPage'
+import { UsersAccessPage } from '@/pages/access/UsersAccessPage'
 import { PrivacyPage } from '@/pages/portal/PrivacyPage'
 import { ProfilePage } from '@/pages/portal/ProfilePage'
 import { ServicesPage } from '@/pages/portal/ServicesPage'
@@ -175,6 +177,8 @@ export const routeObjects: RouteObject[] = [
                   permissionRoute(paths.myAttendance, Perm.ATTENDANCE_PUNCH, 'nav.myAttendance', <MyAttendancePage />),
                   permissionRoute(paths.myLeave, Perm.LEAVE_REQUEST, 'nav.myLeave', <MyLeavePage />),
                   permissionRoute(paths.customerPortal, Perm.CUSTOMER_LINK, 'nav.customerPortal', <PortalAdminPage />),
+                  permissionRoute(paths.access, Perm.USER_MANAGE_STAFF, 'access.nav.title', <UsersAccessPage />),
+                  permissionRoute(paths.accessLegacy, Perm.USER_MANAGE, 'access.nav.legacy', <LegacyAccountsPage />),
                   permissionRoute(paths.pos, Perm.INVOICE_CREATE, 'billing.nav.newBill', <PosPage />),
                   permissionRoute(paths.invoices, Perm.INVOICE_READ, 'billing.nav.invoices', <InvoicesPage />),
                   permissionRoute(

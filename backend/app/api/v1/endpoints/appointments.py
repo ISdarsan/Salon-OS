@@ -43,6 +43,7 @@ from app.schemas.scheduling import (
     WalkInCreate,
 )
 from app.services import appointment_service as svc
+from app.services import customer_directory_service as customer_directory
 from app.services.audit_service import record_audit_event
 from app.services.db_helpers import run_or_conflict
 
@@ -122,6 +123,7 @@ def create_customer(
         created_by=ctx.profile_id,
     )
     run_or_conflict(session, lambda: session.add(customer), "That customer could not be saved.")
+    customer_directory.link_to_creator_branches(session, ctx, organization_id, customer.id)
     record_audit_event(
         session,
         actor_user_id=ctx.profile_id,

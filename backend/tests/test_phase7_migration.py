@@ -44,7 +44,9 @@ def test_0006_is_additive_reversible_and_seeds_only_unit_definitions(scratch_url
     assert _tables(scratch_url) >= PHASE7_TABLES
     assert (
         int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.permissions")))
-        == permissions_before + 12
+        == permissions_before
+        + 12
+        + 2  # inventory (12) + 0008: user.manage_staff, staff.contact.read
     )
     # the physical unit definitions are the only seeded rows: no quantity, supplier, threshold, rule or price
     assert _scalar(scratch_url, "SELECT count(*) FROM salonos.unit_conversions") == 6

@@ -27,8 +27,12 @@ interface StaffSheetProps {
 /** Create or edit a staff member. Branch assignment and services are saved separately, as the API does. */
 export function StaffSheet({ organizationId, member, designations, services, onClose, onSaved }: StaffSheetProps) {
   const { t } = useTranslation()
-  const { branches } = useBranch()
-  const canManage = usePermissions().can(Perm.STAFF_MANAGE)
+  const { branches: allBranches } = useBranch()
+  const permissions = usePermissions()
+  const isOwner = permissions.can(Perm.STAFF_MANAGE)
+  // D-05: a Manager with Staff administration works only with the branches where they hold it (the server enforces it).
+  const canManage = isOwner || permissions.canAnywhere(Perm.USER_MANAGE_STAFF)
+  const branches = isOwner ? allBranches : allBranches.filter((b) => permissions.can(Perm.USER_MANAGE_STAFF, b.id))
   const creating = member === null
   const readOnly = !creating && !canManage
 

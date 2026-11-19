@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useBranch } from '@/features/branch/useBranch'
+import { usePermissions } from '@/features/permissions/usePermissions'
 
 const ALL = '__all__'
 
@@ -22,6 +23,9 @@ const ALL = '__all__'
 export function BranchSwitcher() {
   const { t } = useTranslation()
   const { branches, loadState, selectedBranch, selectBranch } = useBranch()
+  const { hasRole } = usePermissions()
+  // D-08: for anyone but an Owner the combined view means only THEIR branches.
+  const allLabel = hasRole('owner') ? t('branchSwitcher.allBranches') : t('branchSwitcher.allMyBranches')
 
   if (loadState === 'idle') return null
   if (loadState === 'loading') {
@@ -38,7 +42,7 @@ export function BranchSwitcher() {
     return <span className="text-sm text-muted-foreground">{t('branchSwitcher.noBranches')}</span>
   }
 
-  const label = selectedBranch?.name ?? t('branchSwitcher.allBranches')
+  const label = selectedBranch?.name ?? allLabel
 
   // A single accessible branch needs no switching.
   if (branches.length === 1) {
@@ -67,7 +71,7 @@ export function BranchSwitcher() {
             value={selectedBranch?.id ?? ALL}
             onValueChange={(value) => selectBranch(value === ALL ? null : String(value))}
           >
-            <DropdownMenuRadioItem value={ALL}>{t('branchSwitcher.allBranches')}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value={ALL}>{allLabel}</DropdownMenuRadioItem>
             {branches.map((branch) => (
               <DropdownMenuRadioItem key={branch.id} value={branch.id}>
                 {branch.name}

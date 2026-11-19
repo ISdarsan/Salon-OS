@@ -255,9 +255,9 @@ def test_branch_scoped_readers_see_only_staff_assigned_to_their_branch(
     assert api.get(world.manager_a1, f"/staff/{at_a2['id']}").status_code == 404
 
 
-def test_contact_details_are_hidden_from_everyone_but_organization_wide_staff_managers(
-    api: Api, world: World
-) -> None:
+def test_contact_details_follow_the_branch_and_the_permission(api: Api, world: World) -> None:
+    # D-13 (owner decision): Managers see contact details of staff in their OWN branches; roles without
+    # `staff.contact.read` (for example the retired Accountant) and staff in other branches stay hidden.
     member = new_staff(
         api,
         world,
@@ -268,12 +268,16 @@ def test_contact_details_are_hidden_from_everyone_but_organization_wide_staff_ma
     )
     seen_by_manager = api.get(world.manager_a1, f"/staff/{member['id']}").json()
     assert seen_by_manager["full_name"] == "Private Person"
-    assert seen_by_manager["phone"] is None and seen_by_manager["email"] is None
+    assert seen_by_manager["phone"] == "+91 90000 11111"
     assert (
         api.get(world.owner_a, f"/staff/{member['id']}").json()["email"] == "private@example.test"
     )
     listing = api.get(world.manager_a1, "/staff", q="Private").json()["items"][0]
-    assert listing["phone"] is None and listing["email"] is None
+    assert listing["email"] == "private@example.test"
+    # not for a role without the contact permission (the retired Accountant), whatever it can see
+    seen = api.get(world.accountant_a_all, f"/staff/{member['id']}")
+    if seen.status_code == 200:
+        assert seen.json()["phone"] is None and seen.json()["email"] is None
 
 
 def test_roles_without_staff_read_and_other_tenants_are_refused(api: Api, world: World) -> None:

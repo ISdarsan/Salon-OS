@@ -1,0 +1,2446 @@
+[
+ {
+  "method": "GET",
+  "path": "/context",
+  "handler": "get_context",
+  "action": "View",
+  "enforcement": "authenticated",
+  "permissions": [],
+  "level": null,
+  "note": "validates the organization/branch the caller says they work in; refuses anything they cannot access"
+ },
+ {
+  "method": "GET",
+  "path": "/health",
+  "handler": "get_health",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "liveness probe, no data"
+ },
+ {
+  "method": "GET",
+  "path": "/me",
+  "handler": "get_me",
+  "action": "View",
+  "enforcement": "authenticated",
+  "permissions": [],
+  "level": null,
+  "note": "the caller's own identity and memberships only"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/delegations",
+  "handler": "grant_delegation",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/delegations/revoke",
+  "handler": "revoke_delegation",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/legacy",
+  "handler": "legacy_report",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/legacy/apply",
+  "handler": "legacy_apply",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/lookup",
+  "handler": "lookup",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/memberships",
+  "handler": "assign",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/memberships/{membership_id}/reactivate",
+  "handler": "reactivate_membership",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/memberships/{membership_id}/revoke",
+  "handler": "revoke_membership",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/memberships/{membership_id}/suspend",
+  "handler": "suspend_membership",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/roles",
+  "handler": "list_roles",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/users",
+  "handler": "list_users",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/users/{user_id}",
+  "handler": "get_user",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/users/{user_id}/history",
+  "handler": "history",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/users/{user_id}/reactivate",
+  "handler": "reactivate_user",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/users/{user_id}/revoke",
+  "handler": "revoke_user",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/users/{user_id}/suspend",
+  "handler": "suspend_user",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/appointments",
+  "handler": "list_appointments",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments",
+  "handler": "create_appointment",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.confirm",
+   "appointment.create",
+   "appointment.request",
+   "appointment.update"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}",
+  "handler": "get_appointment",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}",
+  "handler": "edit_appointment",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/assign",
+  "handler": "assign_appointment",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/cancel",
+  "handler": "cancel_appointment",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/change-request",
+  "handler": "request_change",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/confirm",
+  "handler": "confirm_appointment",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/history",
+  "handler": "appointment_history",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/notes",
+  "handler": "list_notes",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/notes",
+  "handler": "add_note",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/reject",
+  "handler": "reject_appointment",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/reschedule",
+  "handler": "reschedule_appointment",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/status",
+  "handler": "change_status",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/attendance",
+  "handler": "list_attendance",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "attendance.correct",
+   "attendance.punch",
+   "attendance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/attendance",
+  "handler": "record_manually",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "attendance.correct",
+   "attendance.punch",
+   "attendance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/attendance/open",
+  "handler": "my_open_session",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "attendance.correct",
+   "attendance.punch",
+   "attendance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/attendance/punch-in",
+  "handler": "punch_in",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "attendance.correct",
+   "attendance.punch",
+   "attendance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/attendance/punch-out",
+  "handler": "punch_out",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "attendance.correct",
+   "attendance.punch",
+   "attendance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/attendance/{record_id}",
+  "handler": "correct_attendance",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "attendance.correct",
+   "attendance.punch",
+   "attendance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/attendance/{record_id}/corrections",
+  "handler": "attendance_corrections",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "attendance.correct",
+   "attendance.punch",
+   "attendance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/audit-logs",
+  "handler": "list_audit_logs",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "audit.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/billing/settings",
+  "handler": "get_settings",
+  "action": "View",
+  "enforcement": "handler",
+  "permissions": [
+   "invoice.create",
+   "invoice.read",
+   "membership.issue"
+  ],
+  "level": "any",
+  "note": "any billing user may read the settings they need to bill"
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/billing/settings",
+  "handler": "put_settings",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "billing.configure"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/booking-requests",
+  "handler": "create_booking_request",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.progress",
+   "appointment.read",
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches",
+  "handler": "list_branches",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "branch.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches",
+  "handler": "create_branch",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "branch.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/availability",
+  "handler": "check_availability",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.confirm",
+   "appointment.create",
+   "appointment.request",
+   "appointment.update"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/billing/catalogue",
+  "handler": "pos_catalogue",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.create"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/billing/reconciliations",
+  "handler": "reconcile",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "cash.reconcile"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/billing/summary",
+  "handler": "collection_summary",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/billing/tax-settings",
+  "handler": "get_tax",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.create"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/billing/tax-settings",
+  "handler": "put_tax",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "billing.configure"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/catalogue",
+  "handler": "branch_catalogue",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.read"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/consumption/pending",
+  "handler": "consumption_pending",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/goods-receipts",
+  "handler": "create_receipt",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.receive"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/inventory/imports/inspect",
+  "handler": "import_inspect",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.import.preview"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/inventory/imports/preview",
+  "handler": "import_preview",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.import.preview"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/inventory/products/{product_id}/settings",
+  "handler": "put_branch_setting",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.product.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/invoices",
+  "handler": "create_invoice",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.create"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/invoices/preview",
+  "handler": "preview_invoice",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.create"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/memberships",
+  "handler": "issue_membership",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "membership.issue"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/purchase-orders",
+  "handler": "create_po",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.purchase.create"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/retail-products",
+  "handler": "retail_products",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.create"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/schedules",
+  "handler": "branch_schedules",
+  "action": "View",
+  "enforcement": "handler",
+  "permissions": [
+   "schedule.read"
+  ],
+  "level": "branch",
+  "note": "people without schedule.read only ever see their own schedule"
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/settings",
+  "handler": "branch_settings",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "branch.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/stock/entries",
+  "handler": "record_entry",
+  "action": "Create",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": "opening-balance entries follow additional service rules"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/stylists",
+  "handler": "list_stylists",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.confirm",
+   "appointment.create",
+   "appointment.request",
+   "appointment.update"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/transfers",
+  "handler": "create_transfer",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.transfer"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/variants/{variant_id}/override",
+  "handler": "set_override",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/consumption",
+  "handler": "consumption_list",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume",
+   "inventory.read",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/consumption",
+  "handler": "consumption_confirm",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/consumption/preview",
+  "handler": "consumption_preview",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/consumption/{consumption_id}/reverse",
+  "handler": "consumption_reverse",
+  "action": "Reverse",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/customers",
+  "handler": "list_customers",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/customers",
+  "handler": "create_customer",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.confirm",
+   "appointment.create",
+   "appointment.request",
+   "appointment.update"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/customers/lookup",
+  "handler": "lookup",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/customers/{customer_id}",
+  "handler": "update_customer",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.confirm",
+   "appointment.create",
+   "appointment.request",
+   "appointment.update"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/customers/{customer_id}/associate",
+  "handler": "associate",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/customers/{customer_id}/invoices",
+  "handler": "customer_invoices",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/customers/{customer_id}/membership",
+  "handler": "customer_membership",
+  "action": "View",
+  "enforcement": "handler",
+  "permissions": [
+   "invoice.create",
+   "membership.issue",
+   "membership.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/goods-receipts",
+  "handler": "list_receipts",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.purchase.create",
+   "inventory.read",
+   "inventory.receive",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/branches",
+  "handler": "inventory_branches",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read",
+   "inventory.report",
+   "inventory.transfer"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/imports",
+  "handler": "list_imports",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.import.approve",
+   "inventory.import.preview"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/imports/{batch_id}",
+  "handler": "get_import",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.import.approve",
+   "inventory.import.preview"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/inventory/imports/{batch_id}/approve",
+  "handler": "approve_import",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.import.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/inventory/imports/{batch_id}/reject",
+  "handler": "reject_import",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.import.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/overview",
+  "handler": "overview",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.product.manage",
+   "inventory.read",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/products",
+  "handler": "list_products",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.product.manage",
+   "inventory.read",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/products/{product_id}",
+  "handler": "product_detail",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.product.manage",
+   "inventory.read",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/products/{product_id}/profile",
+  "handler": "get_profile",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.product.manage",
+   "inventory.read",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/inventory/products/{product_id}/profile",
+  "handler": "put_profile",
+  "action": "Edit",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.product.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/reports/movements",
+  "handler": "movement_report",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/inventory/settings",
+  "handler": "get_settings",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.adjust",
+   "inventory.configure",
+   "inventory.consume",
+   "inventory.read",
+   "inventory.report",
+   "invoice.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/inventory/settings",
+  "handler": "put_settings",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.configure"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/invoices",
+  "handler": "list_invoices",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/invoices/{invoice_id}",
+  "handler": "get_invoice",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/invoices/{invoice_id}/cancel",
+  "handler": "cancel",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/invoices/{invoice_id}/payments",
+  "handler": "add_payments",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/invoices/{invoice_id}/pdf",
+  "handler": "invoice_pdf",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/invoices/{invoice_id}/refunds",
+  "handler": "refund",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "invoice.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/invoices/{invoice_id}/stock",
+  "handler": "invoice_stock",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.adjust",
+   "inventory.read",
+   "invoice.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/invoices/{invoice_id}/stock-posting",
+  "handler": "post_invoice_stock",
+  "action": "Approve/Execute",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": "checked at the invoice's branch"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/leave-requests",
+  "handler": "list_leave",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "leave.approve",
+   "leave.read",
+   "leave.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/leave-requests",
+  "handler": "submit_leave",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "leave.approve",
+   "leave.read",
+   "leave.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/leave-requests/{request_id}/cancel",
+  "handler": "cancel_leave",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "leave.approve",
+   "leave.read",
+   "leave.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/leave-requests/{request_id}/decision",
+  "handler": "decide_leave",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "leave.approve",
+   "leave.read",
+   "leave.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/leave-types",
+  "handler": "list_leave_types",
+  "action": "View",
+  "enforcement": "member",
+  "permissions": [],
+  "level": null,
+  "note": "any member may read the leave types (needed to request leave); creating and editing need leave.manage"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/leave-types",
+  "handler": "create_leave_type",
+  "action": "Create",
+  "enforcement": "handler",
+  "permissions": [
+   "leave.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/leave-types/{type_id}",
+  "handler": "update_leave_type",
+  "action": "Edit",
+  "enforcement": "handler",
+  "permissions": [
+   "leave.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/me/staff",
+  "handler": "my_staff",
+  "action": "View",
+  "enforcement": "self",
+  "permissions": [],
+  "level": null,
+  "note": "returns only the staff record linked to the caller's own login"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/memberships/{card_id}/revoke",
+  "handler": "revoke_membership",
+  "action": "Cancel/Delete",
+  "enforcement": "service",
+  "permissions": [
+   "membership.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/notifications",
+  "handler": "list_notifications",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "notification.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/notifications/{notification_id}/read",
+  "handler": "read_notification",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "notification.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal-admin/consent-versions",
+  "handler": "list_versions",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "privacy.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal-admin/consent-versions",
+  "handler": "create_version",
+  "action": "Create",
+  "enforcement": "service",
+  "permissions": [
+   "privacy.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal-admin/consent-versions/{version_id}/publish",
+  "handler": "publish_version",
+  "action": "Approve/Execute",
+  "enforcement": "service",
+  "permissions": [
+   "privacy.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal-admin/consent-versions/{version_id}/retire",
+  "handler": "retire_version",
+  "action": "Cancel/Delete",
+  "enforcement": "service",
+  "permissions": [
+   "privacy.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal-admin/link-requests",
+  "handler": "link_requests",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "customer.link"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal-admin/link-requests/{request_id}/decision",
+  "handler": "decide_link",
+  "action": "Approve/Execute",
+  "enforcement": "service",
+  "permissions": [
+   "customer.link"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal-admin/privacy-requests",
+  "handler": "admin_privacy_requests",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "privacy.read"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal-admin/privacy-requests/{request_id}/decision",
+  "handler": "decide_privacy",
+  "action": "Approve/Execute",
+  "enforcement": "service",
+  "permissions": [
+   "privacy.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal-admin/settings",
+  "handler": "get_settings",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "customer.link",
+   "organization.manage"
+  ],
+  "level": "any",
+  "note": "portal administrators only (S-1: was open to any member)"
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/portal-admin/settings",
+  "handler": "put_settings",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "organization.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/appointments",
+  "handler": "list_appointments",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/appointments/{appointment_id}",
+  "handler": "get_appointment",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/appointments/{appointment_id}/change-requests",
+  "handler": "change_request",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/appointments/{appointment_id}/withdraw",
+  "handler": "withdraw",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/availability",
+  "handler": "availability",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/bookings",
+  "handler": "create_booking",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/branches",
+  "handler": "branches",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/branches/{branch_id}/stylists",
+  "handler": "stylists",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/catalogue",
+  "handler": "catalogue",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/consents",
+  "handler": "consents",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "privacy.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/consents",
+  "handler": "record_consent",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "privacy.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/me",
+  "handler": "portal_me",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/my-data",
+  "handler": "my_data",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "privacy.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/privacy-requests",
+  "handler": "my_privacy_requests",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "privacy.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/privacy-requests",
+  "handler": "create_privacy_request",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "privacy.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/privacy-requests/{request_id}/cancel",
+  "handler": "cancel_privacy_request",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "privacy.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/profile",
+  "handler": "get_profile",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/portal/profile",
+  "handler": "update_profile",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/product-groups",
+  "handler": "list_groups",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "product.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/product-groups",
+  "handler": "create_group",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "product.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/product-groups/{group_id}",
+  "handler": "update_group",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "product.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/product-groups/{group_id}/members",
+  "handler": "set_group_members",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "product.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/products",
+  "handler": "list_products",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "product.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/products",
+  "handler": "create_product",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "product.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/products/{product_id}",
+  "handler": "update_product",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "product.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/purchase-orders",
+  "handler": "list_pos",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.purchase.create",
+   "inventory.read",
+   "inventory.receive",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/purchase-orders/{po_id}",
+  "handler": "get_po",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.purchase.create",
+   "inventory.read",
+   "inventory.receive",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/purchase-orders/{po_id}/cancel",
+  "handler": "cancel_po",
+  "action": "Cancel/Delete",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.purchase.create"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/purchase-orders/{po_id}/place",
+  "handler": "place_po",
+  "action": "Approve/Execute",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.purchase.create"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/schedule-overrides/{override_id}/cancel",
+  "handler": "cancel_override",
+  "action": "Cancel/Delete",
+  "enforcement": "service",
+  "permissions": [
+   "schedule.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/service-categories",
+  "handler": "list_categories",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/service-categories",
+  "handler": "create_category",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/service-categories/{category_id}",
+  "handler": "update_category",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/service-mappings",
+  "handler": "list_mappings",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "mapping.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/service-mappings",
+  "handler": "create_mapping",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "mapping.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/service-mappings/{mapping_id}",
+  "handler": "update_mapping",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "mapping.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/service-mappings/{mapping_id}/approve",
+  "handler": "approve_mapping",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "mapping.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/service-mappings/{mapping_id}/archive",
+  "handler": "archive_mapping",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "mapping.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/services",
+  "handler": "list_services",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/services",
+  "handler": "create_service",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/services/{service_id}",
+  "handler": "get_service",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/services/{service_id}",
+  "handler": "update_service",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/services/{service_id}/effective-mapping",
+  "handler": "effective_mapping",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "mapping.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/services/{service_id}/variants",
+  "handler": "add_variant",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/services/{service_id}/variants/{variant_id}",
+  "handler": "update_variant",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "catalogue.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/staff",
+  "handler": "list_staff",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "staff.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/staff",
+  "handler": "create_staff",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "staff.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/staff-designations",
+  "handler": "list_designations",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "staff.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/staff-designations",
+  "handler": "create_designation",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "staff.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/staff-designations/{designation_id}",
+  "handler": "update_designation",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "staff.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/staff/{staff_id}",
+  "handler": "get_staff",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "staff.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/staff/{staff_id}",
+  "handler": "update_staff",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "staff.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/staff/{staff_id}/branches",
+  "handler": "set_branches",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "staff.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/staff/{staff_id}/schedule",
+  "handler": "set_schedule",
+  "action": "Edit",
+  "enforcement": "service",
+  "permissions": [
+   "schedule.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/staff/{staff_id}/schedule-overrides",
+  "handler": "create_override",
+  "action": "Create",
+  "enforcement": "service",
+  "permissions": [
+   "schedule.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/staff/{staff_id}/skills",
+  "handler": "set_skills",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "staff.manage",
+   "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/stock/batches",
+  "handler": "list_batches",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.product.manage",
+   "inventory.read",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/stock/movements",
+  "handler": "list_movements",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.product.manage",
+   "inventory.read",
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/stock/movements/{movement_id}/reverse",
+  "handler": "reverse_movement",
+  "action": "Reverse",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/suppliers",
+  "handler": "list_suppliers",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.purchase.create",
+   "inventory.read",
+   "inventory.receive",
+   "inventory.supplier.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/suppliers",
+  "handler": "create_supplier",
+  "action": "Create",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.supplier.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/suppliers/{supplier_id}",
+  "handler": "get_supplier",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.purchase.create",
+   "inventory.read",
+   "inventory.receive",
+   "inventory.supplier.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/suppliers/{supplier_id}",
+  "handler": "update_supplier",
+  "action": "Edit",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.supplier.manage"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/transfers",
+  "handler": "list_transfers",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read",
+   "inventory.report",
+   "inventory.transfer"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/transfers/{transfer_id}",
+  "handler": "get_transfer",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.transfer"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/transfers/{transfer_id}/cancel",
+  "handler": "cancel_transfer",
+  "action": "Cancel/Delete",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.transfer"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/transfers/{transfer_id}/dispatch",
+  "handler": "dispatch_transfer",
+  "action": "Approve/Execute",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.transfer"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/transfers/{transfer_id}/receive",
+  "handler": "receive_transfer",
+  "action": "Approve/Execute",
+  "enforcement": "service",
+  "permissions": [
+   "inventory.transfer"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/walk-ins",
+  "handler": "create_walk_in",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "appointment.confirm",
+   "appointment.create",
+   "appointment.request",
+   "appointment.update"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/portal/enroll",
+  "handler": "enroll",
+  "action": "Create",
+  "enforcement": "authenticated",
+  "permissions": [],
+  "level": null,
+  "note": "self-enrolment as a customer; works only when the owner enabled self-registration and the caller knows the salon code"
+ },
+ {
+  "method": "GET",
+  "path": "/ready",
+  "handler": "get_ready",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "readiness probe: reports only ready / not ready"
+ }
+]

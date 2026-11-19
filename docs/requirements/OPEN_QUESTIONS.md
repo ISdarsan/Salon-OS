@@ -158,7 +158,28 @@ Status after the Phase 7 build: **none of these is answered.** The product is ne
 
 ---
 
+## Role rework: technical findings from stage S-1
+Only items where a confirmed technical finding needs a business answer. Owner decisions D-01 to D-17 in `development/ROLE_REWORK_PROPOSAL.md` remain open and were not touched.
+
+| ID | Question | Why it matters / current behaviour |
+|---|---|---|
+| RR-01 | **RESOLVED (technical, stage S-1 final review): a person who is both a Manager (or Owner, or Receptionist) and a stylist does NOT need a second `staff` membership.** Staff self-service is recognised through the **permissions** the person's active membership carries (`attendance.punch`, `leave.request` or `appointment.progress`), exactly what the API requires for the same actions. | The first S-1 version required the role key `staff`, which was stricter than the API, broke "roles are data" for custom roles, and would have locked a manager-stylist out of own-record rows. Final rule: staff record = linked login + active membership carrying one of those permissions; customer record = linked login + active membership carrying `appointment.request`. Consequences: revoking or suspending access ends own-record access in the database; an Accountant-only login linked to a staff record gets no staff self-service (it never could: the API refuses it); custom roles that carry a staff right work like `staff`. **Nothing for the owner to decide**; recorded so S-2 and S-3 plan on it. Read-only check for the hosted project (operator only): staff records linked to a login whose memberships carry none of those permissions, query in `ROLE_REWORK_S1_FINAL_REVIEW.md`. |
+
+---
+
 ### Summary of blocking items
 - **Blocks Phase 2 (foundation):** none.
 - **First real blockers:** Phase 3 — P3-01, P3-02, P3-03..P3-07.
 - **Highest-risk unknown:** P3-02 (franchise restrictions, especially mandated software) — can change product scope from Phase 6 onward.
+
+## Role rework: decisions fixed by the owner's master assignment
+D-01 to D-17 (`development/ROLE_REWORK_OWNER_DECISIONS.md`) were fixed in the owner's master assignment and implemented locally; they are **RESOLVED** (four roles; legacy retirement by flag with owner-confirmed migration; Manager key `branch_manager` labelled "Manager"; delegation = Staff administration only, Owner-granted, branch-scoped; branch-limited customers with minimal exact lookup; access history Owner-only; contact details for own-branch staff; branch settings and privacy Owner-only; report views logged; no customer invoice portal; no new approval workflows; Manager keeps financial permissions; suspension covers all organisation memberships).
+
+Still open (need the owner or an external service):
+
+| ID | Item | Current behaviour |
+|---|---|---|
+| RR-02 | Invitations: should the product create sign-in invitations? | Not built. Needs the identity provider's admin API; credentials must never reach the frontend. "Add person" finds accounts that have already signed in. |
+| RR-03 | Ending an already issued session on suspension or revocation | Next API request is blocked; an existing token stays valid at the identity provider until it expires. Needs the identity provider. |
+| RR-04 | Migrating real Receptionist/Accountant accounts | Tooling is ready (Legacy accounts screen, `legacy-report`, `legacy-apply`). Which person becomes a Manager, at which branches, is the owner's call. Nothing was applied anywhere. |
+| RR-05 | D-04 follow-up: should Manager financial overrides ever be limited by amount? | Not limited (as decided); documented as a limitation. |

@@ -6,14 +6,18 @@ organization-wide; everyone else with `staff.read` sees names, designation, bran
 """
 
 import uuid
+from collections.abc import Callable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import NotFoundError, UnprocessableError
+from app.core.context import AuthContext
+from app.core.errors import ForbiddenError, NotFoundError, UnprocessableError
+from app.core.permissions import Perm
 from app.models import (
     Branch,
     Membership,
+    Role,
     Service,
     StaffBranchAssignment,
     StaffDesignation,
@@ -135,9 +139,69 @@ def _check_primary(branch_ids: list[uuid.UUID], primary: uuid.UUID | None) -> No
         raise UnprocessableError("The primary branch must be one of the assigned branches.")
 
 
+# --------------------------------------------------------------------------- delegated scope (D-05)
+def _scope(ctx: AuthContext | None, org: uuid.UUID) -> set[uuid.UUID] | None:
+    """None = unrestricted (the Owner, or the operator tools). Otherwise the branches this Manager administers."""
+    if ctx is None or ctx.has_permission(Perm.STAFF_MANAGE, org, None):
+        return None
+    branches = {
+        g.branch_id
+        for g in ctx.grants
+        if g.organization_id == org
+        and g.branch_id is not None
+        and Perm.USER_MANAGE_STAFF in g.permissions
+    }
+    if not branches:
+        raise ForbiddenError()
+    return branches
+
+
+def _require_in_scope(session: Session, member: StaffMember, scope: set[uuid.UUID] | None) -> None:
+    if scope is None:
+        return
+    assigned = {
+        a.branch_id
+        for a in StaffRepository(session).all_assignments(member.id)
+        if a.status == "active"
+    }
+    if not assigned & scope:
+        raise ForbiddenError("This staff member is not assigned to a branch you administer.")
+
+
+def _require_branches_in_scope(branch_ids: list[uuid.UUID], scope: set[uuid.UUID] | None) -> None:
+    if scope is not None and not set(branch_ids) <= scope:
+        raise ForbiddenError("You can only use branches where you administer staff.")
+
+
+def _require_login_in_scope(
+    session: Session, org: uuid.UUID, profile_id: uuid.UUID | None, scope: set[uuid.UUID] | None
+) -> None:
+    """A delegate may only link a login that already holds Staff access at one of their branches."""
+    if scope is None or profile_id is None:
+        return
+    found = session.scalars(
+        select(Membership.id)
+        .join(Role, Role.id == Membership.role_id)
+        .where(
+            Membership.organization_id == org,
+            Membership.user_id == profile_id,
+            Membership.status == "active",
+            Role.key == "staff",
+            Membership.branch_id.in_(scope),
+        )
+    ).first()
+    if found is None:
+        raise ForbiddenError(
+            "You can only link a login that holds Staff access at one of your branches."
+        )
+
+
 # --------------------------------------------------------------------------- staff
 def to_read(
-    session: Session, members: list[StaffMember], *, include_contact: bool
+    session: Session,
+    members: list[StaffMember],
+    *,
+    include_contact: bool | Callable[[list[uuid.UUID]], bool],
 ) -> list[StaffRead]:
     repo = StaffRepository(session)
     ids = [m.id for m in members]
@@ -150,7 +214,8 @@ def to_read(
         read.branch_ids = sorted(a.branch_id for a in rows)
         read.primary_branch_id = next((a.branch_id for a in rows if a.is_primary), None)
         read.service_ids = sorted(skills.get(member.id, []))
-        if not include_contact:
+        allowed = include_contact(read.branch_ids) if callable(include_contact) else include_contact
+        if not allowed:
             read.phone = None
             read.email = None
         result.append(read)
@@ -208,8 +273,18 @@ def _apply_skills(
 
 
 def create_staff(
-    session: Session, actor: uuid.UUID | None, org: uuid.UUID, data: StaffCreate
+    session: Session,
+    actor: uuid.UUID | None,
+    org: uuid.UUID,
+    data: StaffCreate,
+    *,
+    ctx: AuthContext | None = None,
 ) -> StaffMember:
+    scope = _scope(ctx, org)
+    if scope is not None and not data.branch_ids:
+        raise ForbiddenError("Choose at least one branch you administer.")
+    _require_branches_in_scope(data.branch_ids, scope)
+    _require_login_in_scope(session, org, data.user_profile_id, scope)
     _check_designation(session, org, data.designation_id)
     _check_login(session, org, data.user_profile_id)
     _check_branches(session, org, data.branch_ids)
@@ -259,9 +334,15 @@ def update_staff(
     org: uuid.UUID,
     staff_id: uuid.UUID,
     data: StaffUpdate,
+    *,
+    ctx: AuthContext | None = None,
 ) -> StaffMember:
+    scope = _scope(ctx, org)
     member = get_staff(session, org, staff_id)
+    _require_in_scope(session, member, scope)
     changes = data.model_dump(exclude_unset=True)
+    if "user_profile_id" in changes:
+        _require_login_in_scope(session, org, changes["user_profile_id"], scope)
     if "designation_id" in changes:
         _check_designation(session, org, changes["designation_id"])
     if "user_profile_id" in changes:
@@ -287,8 +368,13 @@ def set_branches(
     org: uuid.UUID,
     staff_id: uuid.UUID,
     data: BranchAssignmentWrite,
+    *,
+    ctx: AuthContext | None = None,
 ) -> StaffMember:
+    scope = _scope(ctx, org)
     member = get_staff(session, org, staff_id)
+    _require_in_scope(session, member, scope)
+    _require_branches_in_scope(data.branch_ids, scope)
     _check_branches(session, org, data.branch_ids)
     _check_primary(data.branch_ids, data.primary_branch_id)
     _apply_branches(session, org, member.id, data.branch_ids, data.primary_branch_id)
@@ -310,8 +396,12 @@ def set_skills(
     org: uuid.UUID,
     staff_id: uuid.UUID,
     data: SkillsWrite,
+    *,
+    ctx: AuthContext | None = None,
 ) -> StaffMember:
+    scope = _scope(ctx, org)
     member = get_staff(session, org, staff_id)
+    _require_in_scope(session, member, scope)
     _check_services(session, org, data.service_ids)
     _apply_skills(session, org, member.id, data.service_ids)
     record_audit_event(
