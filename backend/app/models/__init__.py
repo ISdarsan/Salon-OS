@@ -14,6 +14,19 @@ from app.models.billing import (
 from app.models.branch import Branch
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
 from app.models.customer_link import CustomerBranchLink
+from app.models.finance import (
+    AdvanceRecovery,
+    Expense,
+    ExpenseCategory,
+    FinanceBranchSettings,
+    FinanceSettings,
+    PayrollAdjustment,
+    PayrollLine,
+    PayrollPayment,
+    PayrollRun,
+    SalaryAdvance,
+    SalaryStructure,
+)
 from app.models.inventory import (
     BranchStockSetting,
     GoodsReceipt,
@@ -107,6 +120,17 @@ __all__ = [
     "AttendanceRecord",
     "Customer",
     "CustomerBranchLink",
+    "AdvanceRecovery",
+    "Expense",
+    "ExpenseCategory",
+    "FinanceBranchSettings",
+    "FinanceSettings",
+    "PayrollAdjustment",
+    "PayrollPayment",
+    "PayrollLine",
+    "PayrollRun",
+    "SalaryAdvance",
+    "SalaryStructure",
     "LeaveRequest",
     "LeaveType",
     "Notification",

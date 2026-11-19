@@ -423,11 +423,14 @@ class CorrectionRead(BaseModel):
 class LeaveTypeCreate(WriteModel):
     name: Name120
     requires_attachment: bool = False
+    # Phase 8: approved leave of an unpaid type reduces salary. Defaults to paid (no deduction).
+    is_paid: bool = True
 
 
 class LeaveTypeUpdate(WriteModel):
     name: Name120 | None = None
     requires_attachment: bool | None = None
+    is_paid: bool | None = None
     status: Literal["active", "inactive"] | None = None
 
 
@@ -437,6 +440,7 @@ class LeaveTypeRead(BaseModel):
     id: uuid.UUID
     name: str
     requires_attachment: bool
+    is_paid: bool = True
     status: str
 
 

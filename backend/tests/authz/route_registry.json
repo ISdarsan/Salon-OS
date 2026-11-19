@@ -234,6 +234,115 @@
  },
  {
   "method": "GET",
+  "path": "/organizations/{organization_id}/advances",
+  "handler": "list_advances",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "advance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances",
+  "handler": "request_advance",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "advance.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/advances/export.csv",
+  "handler": "export_advances",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "advance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/advances/my",
+  "handler": "my_advances",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "advance.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/advances/summary",
+  "handler": "advance_summary",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "advance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/approve",
+  "handler": "approve_advance",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "advance.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/cancel",
+  "handler": "cancel_advance",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "advance.approve",
+   "advance.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/pay",
+  "handler": "pay_advance",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "advance.pay"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/reject",
+  "handler": "reject_advance",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "advance.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
   "path": "/organizations/{organization_id}/appointments",
   "handler": "list_appointments",
   "action": "View",
@@ -788,6 +897,18 @@
  },
  {
   "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/payroll/runs",
+  "handler": "generate",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.generate"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
   "path": "/organizations/{organization_id}/branches/{branch_id}/purchase-orders",
   "handler": "create_po",
   "action": "Create",
@@ -1023,6 +1144,224 @@
    "invoice.create",
    "membership.issue",
    "membership.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expense-categories",
+  "handler": "list_categories",
+  "action": "View",
+  "enforcement": "member",
+  "permissions": [],
+  "level": null,
+  "note": "Any member may read expense category names (needed to record an expense); managing them needs expense.category.manage"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expense-categories",
+  "handler": "create_category",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "expense.category.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/expense-categories/{category_id}",
+  "handler": "update_category",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "expense.category.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses",
+  "handler": "list_expenses",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve",
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses",
+  "handler": "create_expense",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses/export.csv",
+  "handler": "export_expenses",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve",
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}",
+  "handler": "get_expense",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve",
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}",
+  "handler": "update_expense",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/approve",
+  "handler": "approve_expense",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve",
+   "expense.approve_any"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/cancel",
+  "handler": "cancel_expense",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve",
+   "expense.approve_any",
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/pay",
+  "handler": "pay_expense",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "expense.pay"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/reject",
+  "handler": "reject_expense",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve",
+   "expense.approve_any"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/submit",
+  "handler": "submit_expense",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/finance/settings",
+  "handler": "get_settings",
+  "action": "View",
+  "enforcement": "member",
+  "permissions": [],
+  "level": null,
+  "note": "Any member may read the financial policy (limits and payroll date) so screens can explain them; changing it needs finance.configure"
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/finance/settings",
+  "handler": "put_settings",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "finance.configure"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/finance/settings/branches/{branch_id}",
+  "handler": "put_branch_settings",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "finance.configure"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/finance/summary",
+  "handler": "summary",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "advance.read",
+   "expense.read",
+   "payroll.read"
   ],
   "level": "any",
   "note": ""
@@ -1445,6 +1784,150 @@
   "enforcement": "route",
   "permissions": [
    "notification.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/lines/{line_id}/adjustments",
+  "handler": "adjust",
+  "action": "Reverse",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.finalize"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/my",
+  "handler": "my_payroll",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/runs",
+  "handler": "list_runs",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}",
+  "handler": "get_run",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/approve",
+  "handler": "approve",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/export.csv",
+  "handler": "export_run",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/finalize",
+  "handler": "finalize",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.finalize"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/pay",
+  "handler": "pay",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.pay"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/payments",
+  "handler": "list_payments",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/lines/{line_id}/payments",
+  "handler": "pay_line",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.pay"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/reject",
+  "handler": "reject",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/submit",
+  "handler": "submit",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.review"
   ],
   "level": "any",
   "note": ""
@@ -1922,6 +2405,43 @@
    "inventory.purchase.create"
   ],
   "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/salaries",
+  "handler": "list_salaries",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read",
+   "salary.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/salaries",
+  "handler": "create_salary",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "salary.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/salaries/{salary_id}/end",
+  "handler": "end_salary",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "salary.manage"
+  ],
+  "level": "any",
   "note": ""
  },
  {

@@ -63,7 +63,7 @@ LEVELS = {"org", "branch", "any"}
 EXCEPTIONS = {"member", "self", "authenticated", "public"}  # these need a written `note`
 ROLES = ["owner", "branch_manager", "receptionist", "accountant", "staff", "customer"]
 # Also in the approved bundle golden (but not a column of the access matrix): the technical delegation role.
-GOLDEN_EXTRA_ROLES = ["delegate_staff_admin"]
+GOLDEN_EXTRA_ROLES = ["delegate_staff_admin", "front_desk"]
 
 _LEVEL_BY_GUARD = {
     "require_org_permission": "org",

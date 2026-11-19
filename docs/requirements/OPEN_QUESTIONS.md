@@ -183,3 +183,16 @@ Still open (need the owner or an external service):
 | RR-03 | Ending an already issued session on suspension or revocation | Next API request is blocked; an existing token stays valid at the identity provider until it expires. Needs the identity provider. |
 | RR-04 | Migrating real Receptionist/Accountant accounts | Tooling is ready (Legacy accounts screen, `legacy-report`, `legacy-apply`). Which person becomes a Manager, at which branches, is the owner's call. Nothing was applied anywhere. |
 | RR-05 | D-04 follow-up: should Manager financial overrides ever be limited by amount? | Not limited (as decided); documented as a limitation. |
+
+## Phase 8 — decisions from the Phase 8 brief and what remains open
+Resolved by the owner's Phase 8 brief: P8-01 (monthly fixed salary, no mandatory commissions/incentives), P8-02 (no statutory deductions in this system), P8-03 (advance workflow; recovery only of paid amounts; no instalment plan), P8-04 (monthly cycle; Owner-configured processing day; payment recorded, not paid out by the system), P8-05 (eight default categories, Manager limit ₹5,000 configurable, Owner above it), D-A (a dedicated restricted Receptionist (front desk) role).
+
+| ID | Still open | Current behaviour |
+|---|---|---|
+| P8-06 | ~~Half-day deduction policy~~ **Resolved by the owner (final policy reconciliation):** an unpaid half-day absence deducts half the daily salary; paid half-day leave deducts nothing | Implemented and shown on payslips |
+| P8-07 | ~~Calendar or working days for unpaid leave?~~ **Resolved:** calendar days; divisor and rounding documented (`PHASE8_DESIGN.md` section 3) | Implemented (absences: scheduled working days) |
+| P8-08 | ~~Default front-desk discount/refund limits~~ **Resolved:** separate Owner-configurable limits, no hard-coded value (₹1,000 is not used); until a limit is configured the Receptionist cannot independently approve that type of transaction (T-52 kept) | Implemented; **the Owner still has to enter the actual values** in Billing settings / Financial settings |
+| P8-09 | ~~Front desk creates appointments/customers?~~ **Resolved:** yes, within the assigned branch only; no organization-wide access | Implemented and tested |
+| P8-10 | Receipt file storage | **Decided for Phase 8:** text references only; secure file uploads are a documented future enhancement (nothing partial or insecure was built) |
+| P8-11 | ~~Payroll payment per employee~~ **Resolved:** individual employee payments; a run is PARTIALLY_PAID until every employee is paid in full (migration 0011) | Implemented and tested |
+

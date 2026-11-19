@@ -119,7 +119,7 @@ export const attendanceApi = {
 export const leaveApi = {
   types: (org: string, signal?: AbortSignal) =>
     apiGet<LeaveType[]>(`${base(org)}/leave-types`, signal ? { signal } : undefined),
-  createType: (org: string, body: { name: string; requires_attachment: boolean }) =>
+  createType: (org: string, body: { name: string; requires_attachment: boolean; is_paid?: boolean }) =>
     apiPost<LeaveType>(`${base(org)}/leave-types`, body),
   list: (org: string, params: Params, signal?: AbortSignal) =>
     apiGet<Page<LeaveRequest>>(`${base(org)}/leave-requests`, opts(params, signal)),

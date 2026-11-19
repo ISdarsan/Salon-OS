@@ -206,9 +206,11 @@ export const phase6 = {
       feeNoTax: 'No GST on the fee',
       allowBalance: 'Allow an invoice to be issued with an unpaid balance',
       discountLimit: 'Discount limit (%)',
-      discountLimitHelp: 'Empty means no limit. A larger discount then needs a manager.',
+      discountLimitHelp:
+        'Empty means managers are not limited, and the Receptionist cannot give discounts until a limit is set. A larger discount then needs a manager.',
       refundLimit: 'Refund limit (₹)',
-      refundLimitHelp: 'Empty means no limit. A larger refund then needs a manager.',
+      refundLimitHelp:
+        'Empty means managers are not limited, and the Receptionist cannot approve refunds until a limit is set. A larger refund then needs a manager.',
       saved: 'Saved.',
       save: 'Save',
       loadFailed: 'Billing settings could not be loaded.',

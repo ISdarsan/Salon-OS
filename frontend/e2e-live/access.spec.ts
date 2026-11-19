@@ -40,7 +40,7 @@ test('the owner gives a signed-in person Manager access at one branch (UI), and 
   await sheet.getByRole('button', { name: 'Find account' }).click()
   await expect(sheet.getByText('Account found')).toBeVisible()
   const options = await sheet.getByLabel('Role').locator('option').allTextContents()
-  expect(options).toEqual(['Choose a role', 'Owner', 'Manager', 'Staff']) // retired and delegation roles are never offered
+  expect(options).toEqual(['Choose a role', 'Owner', 'Manager', 'Staff', 'Receptionist (front desk)']) // retired and delegation roles are never offered; the Phase 8 front-desk role is
   await sheet.getByLabel('Role').selectOption('branch_manager')
   await expect(sheet.getByRole('button', { name: 'Give access' })).toBeDisabled() // a branch is required
   await sheet.getByLabel('Live Branch One').check()

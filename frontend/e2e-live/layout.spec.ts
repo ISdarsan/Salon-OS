@@ -28,6 +28,13 @@ const SCREENS: { path: string; heading: string; who?: 'owner' | 'manager_a1' }[]
   { path: '/inventory/settings', heading: 'Inventory settings', who: 'owner' },
   { path: '/access', heading: 'Users & access', who: 'owner' },
   { path: '/access/legacy', heading: 'Legacy accounts', who: 'owner' },
+  { path: '/finance', heading: 'Finance' },
+  { path: '/expenses', heading: 'Expenses' },
+  { path: '/payroll', heading: 'Payroll' },
+  { path: '/payroll/salaries', heading: 'Salaries', who: 'owner' },
+  { path: '/advances', heading: 'Salary advances' },
+  { path: '/finance/settings', heading: 'Financial settings', who: 'owner' },
+  { path: '/expenses/categories', heading: 'Expense categories', who: 'owner' },
 ]
 
 async function noSidewaysOverflow(page: Page): Promise<void> {

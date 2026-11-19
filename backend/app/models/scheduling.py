@@ -384,6 +384,8 @@ class LeaveType(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Boolean, nullable=False, server_default=text("false")
     )
     status: Mapped[str] = mapped_column(String(12), nullable=False, server_default="active")
+    # Phase 8 (migration 0010): approved leave of an unpaid type reduces salary; paid leave does not.
+    is_paid: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
 
 class LeaveRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):

@@ -87,6 +87,19 @@ The downgrade drops schemas `salonos` and `salonos_private` (all data in them) a
 * **Downgrade** removes the 0009 objects; suspended delegations stay suspended (safe direction); no membership row is deleted.
 * Tested on scratch databases (`test_delegation_lifecycle_migration.py`): seed orphan and independent delegations at 0008, upgrade, check states, compare the S-1 guard body, audit function, every policy and every trigger with what 0008 left, downgrade, compare again, re-upgrade. Not run against any hosted database.
 
+### Migration 0011 (Phase 8 reconciliation: individual payroll payments) — notes
+* Revision `0011_payroll_payments`, revises `0010_payroll_expenses` (single head; file dated 2026-11-26). 0001 to 0010 untouched.
+* **Additive:** table `payroll_payments` (RLS enabled and forced, composite tenant keys, SELECT and INSERT only for the app role, unique payment reference per employee line); `payroll_runs.status` widened to `varchar(20)` and the state check gains `PARTIALLY_PAID`; functions `payroll_line_balance`, `payroll_run_outstanding`, `guard_payroll_payment`, `guard_payroll_payment_immutable`, `guard_payroll_adjustment`; `guard_payroll_run` and `payroll_run_published` are replaced (a superset of their 0010 behaviour); the `payroll_adjustments` SELECT policy is widened so employees see the adjustments of their own published payslip. No role gained or lost a permission.
+* **Legacy PAID runs:** Runs paid before payment records existed (migration 0010) are flagged `payroll_runs.paid_before_payment_records` by migration 0011 and counted as paid in full for each line's net payable as it was then. The flag is a settlement baseline, **not** a payment: no payment rows, dates, methods, references or audit entries are invented, and the run-level payment record of 0010 (date, method, reference, paid_by, paid_at) stays untouched and is shown with a note. Only adjustments recorded afterwards are owed; an adjustment that already existed under 0010 reopens that run as PARTIALLY_PAID during the migration. Downgrade refuses while payments exist or a run is PARTIALLY_PAID (this includes a legacy run reopened that way). Tested in `test_payroll_payments_migration.py` (0010 data written, upgraded, byte-for-byte comparison of the historical rows, no payment or audit rows created, balances, new partial payments, downgrade and re-upgrade).
+* **Downgrade** restores the 0010 definitions exactly (tested) but **refuses** while any payroll payment exists or a run is PARTIALLY_PAID.
+* Tested on scratch databases (`test_payroll_payments_migration.py`); `test_payroll_migration.py` now upgrades to 0010 explicitly because it tests that revision. Not run against any hosted database.
+
+### Migration 0010 (Phase 8: payroll, advances, expenses, front desk) — notes
+* Revision `0010_payroll_expenses`, revises `0009_delegation_lifecycle` (single head; file dated 2026-11-25 by the one-day-per-revision label convention). 0001 to 0009 untouched.
+* Additive: ten tables, one column (`leave_types.is_paid`), nineteen permissions added to existing roles (Owner, Manager, Staff, legacy Accountant read-only), one new role `front_desk`, helper functions and triggers. No existing row, policy, S-1 or delegation object changes. Existing organizations get their settings row and the eight default categories; new organizations get them from a trigger.
+* **Downgrade** removes the 0010 objects but **refuses** while any payroll run, advance, expense, salary or front-desk membership exists.
+* Tested on scratch databases (`test_payroll_migration.py`: 0009 → 0010 → 0009 → 0010, earlier guard/policies/triggers/bundles unchanged, refusal with data). Not run against any hosted database.
+
 ## 6. Supabase notes
 
 - Supabase's `postgres` role is not a superuser but has `BYPASSRLS` and `CREATEROLE`; the migration creates `salonos_app` and grants it to the connecting role so `SET LOCAL ROLE` works.

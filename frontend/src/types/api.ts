@@ -390,6 +390,8 @@ export interface LeaveType {
   id: string
   name: string
   requires_attachment: boolean
+  /** Phase 8: approved leave of an unpaid type reduces salary. */
+  is_paid?: boolean
   status: string
 }
 

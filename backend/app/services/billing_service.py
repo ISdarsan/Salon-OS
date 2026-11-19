@@ -28,7 +28,7 @@ from app.core.errors import (
     NotFoundError,
     UnprocessableError,
 )
-from app.core.permissions import Perm
+from app.core.permissions import Perm, RoleKey
 from app.models import (
     Appointment,
     AppointmentService,
@@ -38,6 +38,7 @@ from app.models import (
     BranchVariantOverride,
     CashReconciliation,
     Customer,
+    FinanceBranchSettings,
     Invoice,
     InvoiceLine,
     MembershipCard,
@@ -94,6 +95,7 @@ FORBIDDEN_ISSUES = {
     "discount_not_permitted",
     "price_override_not_permitted",
     "discount_limit_exceeded",
+    "discount_limit_not_configured",
 }
 
 
@@ -167,6 +169,26 @@ def _translate(exc: DBAPIError) -> AppError:
 # --------------------------------------------------------------------------- settings
 def settings_row(session: Session, org: uuid.UUID) -> BillingSettings | None:
     return session.get(BillingSettings, org)
+
+
+def _branch_limits(
+    session: Session, org: uuid.UUID, branch_id: uuid.UUID
+) -> FinanceBranchSettings | None:
+    """Branch overrides of the discount/refund limits (Phase 8). Readable by every organization member."""
+    return session.get(FinanceBranchSettings, (org, branch_id))
+
+
+def front_desk_only(
+    ctx: AuthContext, permission: str, org: uuid.UUID, branch_id: uuid.UUID
+) -> bool:
+    """True when the caller's ONLY authority for `permission` at this branch comes from the front-desk role.
+
+    Phase 8 policy (T-52 kept): the Owner configures the discount and refund limits. Until a limit is configured the
+    Receptionist (front desk) cannot independently approve that kind of transaction; managers and the Owner keep their
+    existing behaviour (their override rights are the "manager-level" approval).
+    """
+    grants = [g for g in ctx.grants if g.allows(permission, org, branch_id)]
+    return bool(grants) and all(g.role_key == RoleKey.FRONT_DESK for g in grants)
 
 
 def read_settings(session: Session, org: uuid.UUID) -> BillingSettingsRead:
@@ -502,6 +524,10 @@ def evaluate(
 
     settings = settings_row(session, org)
     limit_percent = settings.discount_limit_percent if settings else None
+    # Phase 8: a branch override (finance branch settings) replaces the organization's discount limit there.
+    branch_limits = _branch_limits(session, org, branch_id)
+    if branch_limits is not None and branch_limits.discount_limit_percent is not None:
+        limit_percent = branch_limits.discount_limit_percent
     raw_lines = list(body.lines)
     if not raw_lines and ev.appointment is not None:
         raw_lines = _appointment_lines(session, org, branch_id, ev.appointment, ev)
@@ -593,6 +619,14 @@ def evaluate(
             if discount > ZERO:
                 if not can_discount:
                     ev.issue("discount_not_permitted", "You cannot apply discounts.", index)
+                elif limit_percent is None and front_desk_only(
+                    ctx, Perm.DISCOUNT_APPLY, org, branch_id
+                ):
+                    ev.issue(
+                        "discount_limit_not_configured",
+                        "No discount limit has been configured yet; a manager must apply this discount.",
+                        index,
+                    )
                 elif (
                     limit_percent is not None
                     and gross > ZERO
@@ -1422,14 +1456,23 @@ def refund(
     if invoice.status != "issued":
         raise ConflictError("This invoice is cancelled; nothing can be refunded.")
     settings = settings_row(session, org)
+    refund_limit = settings.refund_limit_amount if settings is not None else None
+    # Phase 8: a branch override (finance branch settings) replaces the organization's refund limit there.
+    branch_limits = _branch_limits(session, org, invoice.branch_id)
+    if branch_limits is not None and branch_limits.refund_limit_amount is not None:
+        refund_limit = branch_limits.refund_limit_amount
+    if refund_limit is None and front_desk_only(ctx, Perm.REFUND_APPROVE, org, invoice.branch_id):
+        raise ForbiddenError(
+            "No refund limit has been configured yet; a manager must approve this refund.",
+            extra={"issues": [{"code": "refund_limit_not_configured"}]},
+        )
     if (
-        settings is not None
-        and settings.refund_limit_amount is not None
-        and amount > settings.refund_limit_amount
+        refund_limit is not None
+        and amount > refund_limit
         and not ctx.has_permission(Perm.REFUND_OVERRIDE, org, invoice.branch_id)
     ):
         raise ForbiddenError(
-            f"This refund is above the configured limit of {settings.refund_limit_amount}.",
+            f"This refund is above the configured limit of {refund_limit}.",
             extra={"issues": [{"code": "refund_limit_exceeded"}]},
         )
     paid, refunded = _sums(session, [invoice.id]).get(invoice.id, (ZERO, ZERO))

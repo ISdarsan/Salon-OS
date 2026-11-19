@@ -37,6 +37,11 @@ import {
   UserRound,
   UsersRound,
   Users,
+  HandCoins,
+  IndianRupee,
+  Landmark,
+  Tags,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import type { ParseKeys } from 'i18next'
@@ -51,6 +56,8 @@ export interface NavItem {
   roles?: readonly RoleKey[]
   /** Visible only when a grant in the current organization carries this permission. */
   permission?: string
+  /** Visible when any grant carries at least one of these permissions. */
+  anyPermission?: readonly string[]
 }
 
 /** Sidebar entries. Role/permission rules only decide visibility; routes and the API enforce access. */
@@ -69,6 +76,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: PORTAL_PATHS.accountant,
     icon: Calculator,
     roles: ['accountant'],
+  },
+  {
+    id: 'front-desk',
+    labelKey: 'nav.portal.front_desk',
+    to: PORTAL_PATHS.front_desk,
+    icon: ConciergeBell,
+    roles: ['front_desk'],
   },
   {
     id: 'reception',
@@ -242,6 +256,57 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: '/inventory/settings',
     icon: Settings2,
     permission: Perm.INVENTORY_CONFIGURE,
+  },
+  {
+    id: 'finance',
+    labelKey: 'finance.nav.dashboard',
+    to: '/finance',
+    icon: Landmark,
+    anyPermission: [Perm.EXPENSE_READ, Perm.PAYROLL_READ, Perm.ADVANCE_READ],
+  },
+  {
+    id: 'expenses',
+    labelKey: 'finance.nav.expenses',
+    to: '/expenses',
+    icon: Receipt,
+    anyPermission: [Perm.EXPENSE_READ, Perm.EXPENSE_CREATE, Perm.EXPENSE_APPROVE, Perm.EXPENSE_APPROVE_ANY],
+  },
+  { id: 'payroll', labelKey: 'finance.nav.payroll', to: '/payroll', icon: Wallet, permission: Perm.PAYROLL_READ },
+  {
+    id: 'salaries',
+    labelKey: 'finance.nav.salaries',
+    to: '/payroll/salaries',
+    icon: IndianRupee,
+    anyPermission: [Perm.PAYROLL_READ, Perm.SALARY_MANAGE],
+  },
+  { id: 'advances', labelKey: 'finance.nav.advances', to: '/advances', icon: HandCoins, permission: Perm.ADVANCE_READ },
+  {
+    id: 'my-advances',
+    labelKey: 'finance.nav.myAdvances',
+    to: '/my/advances',
+    icon: HandCoins,
+    permission: Perm.ADVANCE_REQUEST,
+  },
+  {
+    id: 'my-payslips',
+    labelKey: 'finance.nav.myPayroll',
+    to: '/my/payslips',
+    icon: ReceiptText,
+    permission: Perm.PAYROLL_READ_OWN,
+  },
+  {
+    id: 'expense-categories',
+    labelKey: 'finance.nav.categories',
+    to: '/expenses/categories',
+    icon: Tags,
+    permission: Perm.EXPENSE_CATEGORY_MANAGE,
+  },
+  {
+    id: 'finance-settings',
+    labelKey: 'finance.nav.settings',
+    to: '/finance/settings',
+    icon: Settings2,
+    permission: Perm.FINANCE_CONFIGURE,
   },
   { id: 'access', labelKey: 'access.nav.title', to: '/access', icon: KeyRound, permission: Perm.USER_MANAGE_STAFF },
   {

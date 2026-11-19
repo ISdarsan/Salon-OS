@@ -63,6 +63,12 @@ export function RequirePermission({ permission }: { permission: string }) {
   return permissions.canAnywhere(permission) ? <Outlet /> : <Navigate to={paths.unauthorized} replace />
 }
 
+/** Any one of several permissions (anywhere in the organization) opens the route; the API re-checks. */
+export function RequireAnyPermission({ permissions: wanted }: { permissions: readonly string[] }) {
+  const permissions = usePermissions()
+  return wanted.some((p) => permissions.canAnywhere(p)) ? <Outlet /> : <Navigate to={paths.unauthorized} replace />
+}
+
 /** "/" sends each person to the workspace of their highest-priority role. */
 export function RoleRedirect() {
   const permissions = usePermissions()

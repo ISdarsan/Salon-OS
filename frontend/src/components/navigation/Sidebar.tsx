@@ -18,7 +18,8 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const items = NAV_ITEMS.filter(
     (item) =>
       (item.roles === undefined || permissions.hasAnyRole(item.roles)) &&
-      (item.permission === undefined || permissions.canAnywhere(item.permission)),
+      (item.permission === undefined || permissions.canAnywhere(item.permission)) &&
+      (item.anyPermission === undefined || item.anyPermission.some((p) => permissions.canAnywhere(p))),
   )
 
   return (

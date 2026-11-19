@@ -51,6 +51,7 @@ def create_type(
         organization_id=org,
         name=data.name,
         requires_attachment=data.requires_attachment,
+        is_paid=data.is_paid,
     )
     run_or_conflict(session, lambda: session.add(leave_type), "A leave type with this name exists.")
     record_audit_event(

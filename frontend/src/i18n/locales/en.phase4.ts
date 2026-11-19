@@ -304,6 +304,8 @@ export const phase4 = {
     typesHelp: 'The business decides which kinds of leave exist. No entitlements or balances are tracked.',
     noTypes: 'No leave types yet.',
     needsProof: 'needs a document',
+    unpaid: 'unpaid (reduces salary)',
+    typeUnpaid: 'Unpaid leave: approved days reduce the monthly salary',
     typeName: 'New leave type',
     typeNeedsProof: 'Needs a supporting document',
   },

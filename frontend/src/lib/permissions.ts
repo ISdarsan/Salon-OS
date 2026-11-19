@@ -69,10 +69,38 @@ export const Perm = {
   INVENTORY_IMPORT_PREVIEW: 'inventory.import.preview',
   INVENTORY_IMPORT_APPROVE: 'inventory.import.approve',
   INVENTORY_REPORT: 'inventory.report',
+  // Phase 8
+  PAYROLL_READ: 'payroll.read',
+  PAYROLL_READ_OWN: 'payroll.read_own',
+  SALARY_MANAGE: 'salary.manage',
+  PAYROLL_GENERATE: 'payroll.generate',
+  PAYROLL_REVIEW: 'payroll.review',
+  PAYROLL_APPROVE: 'payroll.approve',
+  PAYROLL_FINALIZE: 'payroll.finalize',
+  PAYROLL_PAY: 'payroll.pay',
+  ADVANCE_REQUEST: 'advance.request',
+  ADVANCE_READ: 'advance.read',
+  ADVANCE_APPROVE: 'advance.approve',
+  ADVANCE_PAY: 'advance.pay',
+  EXPENSE_CREATE: 'expense.create',
+  EXPENSE_READ: 'expense.read',
+  EXPENSE_APPROVE: 'expense.approve',
+  EXPENSE_APPROVE_ANY: 'expense.approve_any',
+  EXPENSE_PAY: 'expense.pay',
+  EXPENSE_CATEGORY_MANAGE: 'expense.category.manage',
+  FINANCE_CONFIGURE: 'finance.configure',
   INVENTORY_CONFIGURE: 'inventory.configure',
 } as const
 
-export const ROLE_KEYS = ['owner', 'branch_manager', 'receptionist', 'accountant', 'staff', 'customer'] as const
+export const ROLE_KEYS = [
+  'owner',
+  'branch_manager',
+  'front_desk',
+  'receptionist',
+  'accountant',
+  'staff',
+  'customer',
+] as const
 export type RoleKey = (typeof ROLE_KEYS)[number]
 
 export function isRoleKey(value: string): value is RoleKey {
@@ -83,6 +111,7 @@ export function isRoleKey(value: string): value is RoleKey {
 export const PORTAL_PATHS: Record<RoleKey, string> = {
   owner: '/owner',
   branch_manager: '/branch',
+  front_desk: '/front-desk',
   receptionist: '/reception',
   accountant: '/accountant',
   staff: '/staff',

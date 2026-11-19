@@ -8,6 +8,7 @@ import { phase5 } from './en.phase5'
 import { phase6 } from './en.phase6'
 import { phase7 } from './en.phase7'
 import { accessStrings } from './en.access'
+import { financeStrings } from './en.finance'
 
 export const en = {
   ...phase3,
@@ -16,6 +17,7 @@ export const en = {
   ...phase6,
   ...phase7,
   ...accessStrings,
+  ...financeStrings,
   app: {
     name: 'SalonOS',
     tagline: 'Multi-branch salon management',
@@ -57,6 +59,7 @@ export const en = {
     portal: {
       owner: 'Owner',
       branch_manager: 'Manager',
+      front_desk: 'Front desk',
       receptionist: 'Reception (retiring)',
       accountant: 'Accountant (retiring)',
       staff: 'Staff',
@@ -66,6 +69,7 @@ export const en = {
   roles: {
     owner: 'Owner',
     branch_manager: 'Manager',
+    front_desk: 'Receptionist (front desk)',
     receptionist: 'Receptionist (retired)',
     accountant: 'Accountant (retired)',
     staff: 'Staff',

@@ -40,15 +40,21 @@ export function LeaveApprovalsPage() {
 
   const [typeName, setTypeName] = useState('')
   const [needsProof, setNeedsProof] = useState(false)
+  const [unpaid, setUnpaid] = useState(false)
   const [typeFailure, setTypeFailure] = useState<unknown>(null)
   const addType = async (event: FormEvent) => {
     event.preventDefault()
     if (!typeName.trim()) return
     setTypeFailure(null)
     try {
-      await leaveApi.createType(organizationId, { name: typeName.trim(), requires_attachment: needsProof })
+      await leaveApi.createType(organizationId, {
+        name: typeName.trim(),
+        requires_attachment: needsProof,
+        is_paid: !unpaid,
+      })
       setTypeName('')
       setNeedsProof(false)
+      setUnpaid(false)
       types.reload()
     } catch (error) {
       setTypeFailure(error)
@@ -144,6 +150,7 @@ export function LeaveApprovalsPage() {
             <li key={type.id} className="rounded-full border px-3 py-1 text-sm">
               {type.name}
               {type.requires_attachment ? ` · ${t('leave.needsProof')}` : ''}
+              {type.is_paid === false ? ` · ${t('leave.unpaid')}` : ''}
             </li>
           ))}
         </ul>
@@ -155,6 +162,7 @@ export function LeaveApprovalsPage() {
               checked={needsProof}
               onChange={(e) => setNeedsProof(e.target.checked)}
             />
+            <CheckField label={t('leave.typeUnpaid')} checked={unpaid} onChange={(e) => setUnpaid(e.target.checked)} />
             <Button type="submit" variant="outline">
               {t('actions.add')}
             </Button>

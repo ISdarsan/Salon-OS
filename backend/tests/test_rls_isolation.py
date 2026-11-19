@@ -58,7 +58,9 @@ def test_every_table_has_rls_enabled_forced_and_at_least_one_policy(admin: Conne
             "FROM pg_class c WHERE c.relnamespace = 'salonos'::regnamespace AND c.relkind = 'r'"
         )
     ).all()
-    assert len(tables) == 67  # 66 + customer_branch_links (migration 0008)
+    assert (
+        len(tables) == 78
+    )  # 66 + customer_branch_links (0008) + 10 finance tables (0010) + payroll_payments (0011)
     for name, enabled, forced, policy_count in tables:
         assert enabled, f"RLS not enabled on {name}"
         assert forced, f"RLS not forced on {name}"

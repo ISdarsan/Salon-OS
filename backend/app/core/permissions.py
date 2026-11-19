@@ -78,6 +78,26 @@ class Perm:
     INVENTORY_IMPORT_PREVIEW: Final = "inventory.import.preview"
     INVENTORY_IMPORT_APPROVE: Final = "inventory.import.approve"
     INVENTORY_REPORT: Final = "inventory.report"
+    # Phase 8 (payroll, advances, expenses, financial settings)
+    PAYROLL_READ: Final = "payroll.read"
+    PAYROLL_READ_OWN: Final = "payroll.read_own"
+    SALARY_MANAGE: Final = "salary.manage"
+    PAYROLL_GENERATE: Final = "payroll.generate"
+    PAYROLL_REVIEW: Final = "payroll.review"
+    PAYROLL_APPROVE: Final = "payroll.approve"
+    PAYROLL_FINALIZE: Final = "payroll.finalize"
+    PAYROLL_PAY: Final = "payroll.pay"
+    ADVANCE_REQUEST: Final = "advance.request"
+    ADVANCE_READ: Final = "advance.read"
+    ADVANCE_APPROVE: Final = "advance.approve"
+    ADVANCE_PAY: Final = "advance.pay"
+    EXPENSE_CREATE: Final = "expense.create"
+    EXPENSE_READ: Final = "expense.read"
+    EXPENSE_APPROVE: Final = "expense.approve"
+    EXPENSE_APPROVE_ANY: Final = "expense.approve_any"
+    EXPENSE_PAY: Final = "expense.pay"
+    EXPENSE_CATEGORY_MANAGE: Final = "expense.category.manage"
+    FINANCE_CONFIGURE: Final = "finance.configure"
     INVENTORY_CONFIGURE: Final = "inventory.configure"
 
 
@@ -89,6 +109,7 @@ class RoleKey:
     STAFF: Final = "staff"
     CUSTOMER: Final = "customer"
     DELEGATE_STAFF_ADMIN: Final = "delegate_staff_admin"
+    FRONT_DESK: Final = "front_desk"
 
 
 @dataclass(frozen=True)

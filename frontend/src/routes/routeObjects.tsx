@@ -15,6 +15,14 @@ import { CustomerLayout } from '@/pages/portal/CustomerLayout'
 import { PortalAdminPage } from '@/pages/portal/PortalAdminPage'
 import { LegacyAccountsPage } from '@/pages/access/LegacyAccountsPage'
 import { UsersAccessPage } from '@/pages/access/UsersAccessPage'
+import { AdvancesPage } from '@/pages/finance/AdvancesPage'
+import { ExpensesPage } from '@/pages/finance/ExpensesPage'
+import { ExpenseCategoriesPage, FinanceSettingsPage } from '@/pages/finance/FinanceAdminPages'
+import { FinanceDashboardPage } from '@/pages/finance/FinanceDashboardPage'
+import { MyAdvancesPage, MyPayslipsPage } from '@/pages/finance/MyFinancePages'
+import { PayrollPage } from '@/pages/finance/PayrollPage'
+import { PayrollRunPage } from '@/pages/finance/PayrollRunPage'
+import { SalariesPage } from '@/pages/finance/SalariesPage'
 import { PrivacyPage } from '@/pages/portal/PrivacyPage'
 import { ProfilePage } from '@/pages/portal/ProfilePage'
 import { ServicesPage } from '@/pages/portal/ServicesPage'
@@ -54,7 +62,14 @@ import { PortalHomePage } from '@/pages/PortalHomePage'
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage'
 import { PORTAL_PATHS, Perm, type RoleKey } from '@/lib/permissions'
 import { AuthenticatedRoot } from './AuthenticatedRoot'
-import { PublicOnly, RequireMembership, RequirePermission, RequireRole, RoleRedirect } from './guards'
+import {
+  PublicOnly,
+  RequireAnyPermission,
+  RequireMembership,
+  RequirePermission,
+  RequireRole,
+  RoleRedirect,
+} from './guards'
 import { paths } from './paths'
 
 const handle = (crumb: RouteHandle['crumb']): RouteHandle => ({ crumb })
@@ -79,6 +94,20 @@ function permissionRoute(
   return {
     path,
     element: <RequirePermission permission={permission} />,
+    handle: handle(crumb),
+    children: [{ index: true, element }],
+  }
+}
+
+function anyPermissionRoute(
+  path: string,
+  permissions: readonly string[],
+  crumb: NonNullable<RouteHandle['crumb']>,
+  element: ReactElement,
+): RouteObject {
+  return {
+    path,
+    element: <RequireAnyPermission permissions={permissions} />,
     handle: handle(crumb),
     children: [{ index: true, element }],
   }
@@ -127,6 +156,7 @@ export const routeObjects: RouteObject[] = [
                 children: [
                   portalRoute('owner', 'nav.portal.owner'),
                   portalRoute('branch_manager', 'nav.portal.branch_manager'),
+                  portalRoute('front_desk', 'nav.portal.front_desk'),
                   portalRoute('receptionist', 'nav.portal.receptionist'),
                   portalRoute('accountant', 'nav.portal.accountant'),
                   portalRoute('staff', 'nav.portal.staff'),
@@ -179,6 +209,41 @@ export const routeObjects: RouteObject[] = [
                   permissionRoute(paths.customerPortal, Perm.CUSTOMER_LINK, 'nav.customerPortal', <PortalAdminPage />),
                   permissionRoute(paths.access, Perm.USER_MANAGE_STAFF, 'access.nav.title', <UsersAccessPage />),
                   permissionRoute(paths.accessLegacy, Perm.USER_MANAGE, 'access.nav.legacy', <LegacyAccountsPage />),
+                  anyPermissionRoute(
+                    paths.finance,
+                    [Perm.EXPENSE_READ, Perm.PAYROLL_READ, Perm.ADVANCE_READ],
+                    'finance.nav.dashboard',
+                    <FinanceDashboardPage />,
+                  ),
+                  permissionRoute(
+                    paths.financeSettings,
+                    Perm.FINANCE_CONFIGURE,
+                    'finance.nav.settings',
+                    <FinanceSettingsPage />,
+                  ),
+                  permissionRoute(paths.payroll, Perm.PAYROLL_READ, 'finance.nav.payroll', <PayrollPage />),
+                  permissionRoute(paths.payrollRun, Perm.PAYROLL_READ, 'finance.nav.payroll', <PayrollRunPage />),
+                  anyPermissionRoute(
+                    paths.salaries,
+                    [Perm.PAYROLL_READ, Perm.SALARY_MANAGE],
+                    'finance.nav.salaries',
+                    <SalariesPage />,
+                  ),
+                  permissionRoute(paths.advances, Perm.ADVANCE_READ, 'finance.nav.advances', <AdvancesPage />),
+                  permissionRoute(paths.myAdvances, Perm.ADVANCE_REQUEST, 'finance.nav.myAdvances', <MyAdvancesPage />),
+                  permissionRoute(paths.myPayroll, Perm.PAYROLL_READ_OWN, 'finance.nav.myPayroll', <MyPayslipsPage />),
+                  anyPermissionRoute(
+                    paths.expenses,
+                    [Perm.EXPENSE_READ, Perm.EXPENSE_CREATE, Perm.EXPENSE_APPROVE, Perm.EXPENSE_APPROVE_ANY],
+                    'finance.nav.expenses',
+                    <ExpensesPage />,
+                  ),
+                  permissionRoute(
+                    paths.expenseCategories,
+                    Perm.EXPENSE_CATEGORY_MANAGE,
+                    'finance.nav.categories',
+                    <ExpenseCategoriesPage />,
+                  ),
                   permissionRoute(paths.pos, Perm.INVOICE_CREATE, 'billing.nav.newBill', <PosPage />),
                   permissionRoute(paths.invoices, Perm.INVOICE_READ, 'billing.nav.invoices', <InvoicesPage />),
                   permissionRoute(
