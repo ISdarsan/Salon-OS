@@ -1,3 +1,4 @@
+import { FilterBar } from '@/components/ui/surface'
 import { Receipt } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -76,7 +77,7 @@ export function ExpensesPage() {
           {t('finance.common.export')}
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <FilterBar className="lg:grid-cols-5">
         <BranchFilter value={branch} onChange={setBranch} />
         <SelectField label={t('finance.common.status')} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">—</option>
@@ -105,7 +106,7 @@ export function ExpensesPage() {
           onChange={(e) => setFrom(e.target.value)}
         />
         <FormField label={t('finance.expenses.to')} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-      </div>
+      </FilterBar>
       {canDecideSomewhere ? (
         <CheckField
           label={t('finance.expenses.awaitingMine')}

@@ -1,3 +1,5 @@
+import { FilterBar } from '@/components/ui/surface'
+import { PageHeader } from '@/components/ui/page-header'
 import { ClipboardCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -60,10 +62,7 @@ export function AttendanceOverviewPage() {
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('attendance.title')}</h1>
-          <p className="max-w-2xl text-muted-foreground">{t('attendance.description')}</p>
-        </div>
+        <PageHeader title={t('attendance.title')} description={t('attendance.description')} />
         {canCorrect && selectedBranchId ? (
           <Button onClick={() => setRecording(true)}>{t('attendance.record')}</Button>
         ) : null}
@@ -71,7 +70,7 @@ export function AttendanceOverviewPage() {
       <p role="note" className="rounded-lg border p-3 text-sm text-muted-foreground">
         {t('attendance.notVerified')}
       </p>
-      <div className="grid max-w-md gap-3 sm:grid-cols-2">
+      <FilterBar className="md:max-w-xl md:grid-cols-2">
         <FormField
           label={t('attendance.from')}
           type="date"
@@ -90,7 +89,7 @@ export function AttendanceOverviewPage() {
             setOffset(0)
           }}
         />
-      </div>
+      </FilterBar>
 
       <DataBoundary
         resource={records}

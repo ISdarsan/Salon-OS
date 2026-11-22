@@ -36,9 +36,24 @@ export function AppointmentCard({
   const zone = appointment.timezone ?? deviceTimeZone()
   const [dialog, setDialog] = useState<'withdraw' | 'change' | null>(null)
   return (
-    <li className="space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-xs">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+    <li className="reveal lift space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-card">
+      <div className="flex items-start gap-3">
+        <div
+          aria-hidden="true"
+          className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-sidebar text-sidebar-accent-foreground"
+        >
+          <span className="text-[0.6rem] font-medium tracking-widest text-sidebar-primary uppercase">
+            {new Intl.DateTimeFormat(i18n.language, { month: 'short', timeZone: zone }).format(
+              new Date(appointment.starts_at),
+            )}
+          </span>
+          <span className="text-xl leading-none font-semibold tabular-nums">
+            {new Intl.DateTimeFormat(i18n.language, { day: 'numeric', timeZone: zone }).format(
+              new Date(appointment.starts_at),
+            )}
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
           <p className="text-base font-semibold">
             {formatDayIn(appointment.starts_at, zone, i18n.language)},{' '}
             {formatTimeIn(appointment.starts_at, zone, i18n.language)}

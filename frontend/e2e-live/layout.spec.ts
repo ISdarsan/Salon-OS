@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { Api, productIdByName, signedIn } from './support'
+import { Api, openNavGroup, productIdByName, signedIn } from './support'
 
 /**
  * Every inventory screen on the viewport of the current project (desktop and phone), against the real stack:
@@ -93,6 +93,7 @@ test('navigation reaches the inventory screens (a phone uses the menu button)', 
     await link.click()
     await expect(page.getByRole('heading', { name: 'Stock inward' })).toBeVisible()
   } else {
+    await openNavGroup(page, 'Inventory')
     await page.getByRole('link', { name: 'Stock inward' }).first().click()
     await expect(page.getByRole('heading', { name: 'Stock inward' })).toBeVisible()
   }

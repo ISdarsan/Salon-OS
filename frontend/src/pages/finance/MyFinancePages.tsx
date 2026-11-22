@@ -40,7 +40,10 @@ export function MyAdvancesPage() {
   return (
     <section className="space-y-5">
       <PageHeader title={t('finance.advances.myTitle')} description={t('finance.advances.myDescription')} />
-      <form onSubmit={submit} className="grid max-w-3xl gap-3 rounded-xl border p-4 md:grid-cols-4 md:items-end">
+      <form
+        onSubmit={submit}
+        className="grid max-w-3xl gap-3 rounded-2xl border bg-card p-5 shadow-card md:grid-cols-4 md:items-end"
+      >
         <FormField
           label={t('finance.advances.requestAmount')}
           inputMode="decimal"

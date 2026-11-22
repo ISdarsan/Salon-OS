@@ -1,3 +1,4 @@
+import { ShieldCheck } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
 import { FormError } from '@/components/FormError'
 import { CheckField } from '@/components/forms/CheckField'
@@ -61,15 +62,18 @@ function ImportFlow({ branchId }: { branchId: string }) {
   })
   const selected = info?.sheets.find((s) => s.name === sheet)
   return (
-    <div className="max-w-4xl space-y-6">
-      <p className="rounded-lg border p-3 text-sm">{t('inventory.import.safety')}</p>
-      <label className="block space-y-1 text-sm font-medium">
+    <div className="max-w-5xl space-y-5">
+      <p className="flex items-start gap-3 rounded-2xl border border-[var(--copper)]/30 bg-[var(--copper)]/8 p-4 text-sm">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[var(--copper)]" aria-hidden="true" />
+        {t('inventory.import.safety')}
+      </p>
+      <label className="block space-y-2 rounded-2xl border-2 border-dashed bg-card p-6 text-sm font-medium shadow-card transition-colors duration-200 hover:border-primary/50">
         {t('inventory.import.file')}
         <input type="file" accept=".xlsx,.csv" onChange={choose} className="block w-full text-sm" />
       </label>
       <FormError error={inspect.failure} />
       {info && selected ? (
-        <section className="space-y-3">
+        <section className="pop-in space-y-3 rounded-2xl border bg-card p-5 shadow-card">
           <p className="text-sm text-muted-foreground">{info.units_note}</p>
           <div className="grid gap-3 md:grid-cols-5">
             <SelectField
@@ -144,7 +148,7 @@ function ImportFlow({ branchId }: { branchId: string }) {
         </section>
       ) : null}
       {preview ? (
-        <section className="space-y-4">
+        <section className="pop-in space-y-4 rounded-2xl border bg-card p-5 shadow-card">
           <h2 className="text-lg font-semibold">{t('inventory.import.report')}</h2>
           <p>
             {t('inventory.import.counts', {
@@ -185,7 +189,7 @@ function ImportFlow({ branchId }: { branchId: string }) {
             ))}
           </SimpleTable>
           {canApprove && preview.batch.status === 'previewed' && preview.clean_rows.length > 0 ? (
-            <div className="space-y-3 rounded-xl border p-4">
+            <div className="space-y-3 rounded-xl bg-muted/50 p-4 ring-1 ring-border">
               <p className="text-sm">{t('inventory.import.approveHelp')}</p>
               <div className="grid gap-3 md:grid-cols-2">
                 <FormField

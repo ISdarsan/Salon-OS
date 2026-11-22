@@ -211,7 +211,7 @@ export function AppointmentSheet({ organizationId, appointment, onClose, onChang
           </div>
 
           {panel === 'confirm' || panel === 'assign' ? (
-            <div className="space-y-3 rounded-lg border p-3">
+            <div className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
               <StylistChoice
                 organizationId={organizationId}
                 branchId={appointment.branch_id}
@@ -250,7 +250,7 @@ export function AppointmentSheet({ organizationId, appointment, onClose, onChang
           ) : null}
 
           {panel === 'reschedule' ? (
-            <div className="space-y-3 rounded-lg border p-3">
+            <div className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
               <FormField
                 label={t('booking.startsAt')}
                 type="datetime-local"

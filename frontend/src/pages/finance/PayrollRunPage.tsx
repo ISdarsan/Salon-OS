@@ -81,7 +81,7 @@ export function PayrollRunPage() {
                 </Figure>
               </div>
               {detail.paid_before_payment_records ? (
-                <p role="note" className="rounded-lg border p-3 text-sm">
+                <p role="note" className="rounded-xl bg-muted/40 p-3 ring-1 ring-border text-sm">
                   {t('finance.payroll.legacyPaid')}{' '}
                   {[detail.payment_date, detail.payment_method, detail.payment_reference].filter(Boolean).join(' · ')}
                 </p>
@@ -98,7 +98,7 @@ export function PayrollRunPage() {
                 </div>
               ) : null}
               {detail.warnings.length ? (
-                <div className="rounded-lg border p-3 text-sm" role="note">
+                <div className="rounded-xl bg-muted/40 p-3 ring-1 ring-border text-sm" role="note">
                   <div className="font-medium">{t('finance.payroll.warnings')}</div>
                   <ul className="list-disc pl-5">
                     {detail.warnings.map((w) => (

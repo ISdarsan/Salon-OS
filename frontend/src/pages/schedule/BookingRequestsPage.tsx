@@ -5,6 +5,7 @@ import { DataBoundary } from '@/components/DataBoundary'
 import { AppointmentSheet } from '@/components/scheduling/AppointmentSheet'
 import { AppointmentStatusBadge } from '@/components/scheduling/AppointmentStatusBadge'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import { useBranch } from '@/features/branch/useBranch'
 import { useOrganization } from '@/features/organization/useOrganization'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -44,10 +45,7 @@ export function BookingRequestsPage() {
 
   return (
     <section className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('requests.title')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('requests.description')}</p>
-      </div>
+      <PageHeader title={t('requests.title')} description={t('requests.description')} />
       <DataBoundary
         resource={requests}
         isEmpty={(page) => page.items.length === 0}
@@ -57,31 +55,58 @@ export function BookingRequestsPage() {
         loadFailed={t('requests.loadFailed')}
       >
         {(page) => (
-          <ul className="space-y-2">
-            {page.items.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
-                <div className="space-y-1 text-sm">
-                  <p className="font-medium">{item.customer?.full_name ?? t('calendar.unknownCustomer')}</p>
-                  <p>
-                    {formatDayIn(item.starts_at, item.timezone ?? timeZone, i18n.language)},{' '}
-                    {formatTimeIn(item.starts_at, item.timezone ?? timeZone, i18n.language)}
-                  </p>
-                  <p className="text-muted-foreground">{item.services.map((s) => s.name).join(', ')}</p>
-                  <p className="text-muted-foreground">
-                    {item.requested_staff
-                      ? t('requests.preferred', { name: item.requested_staff.name })
-                      : t('requests.noPreference')}
-                    {' · '}
-                    {t(`source.${item.source}`)}
-                  </p>
-                  {item.customer_note ? <p className="italic">“{item.customer_note}”</p> : null}
-                </div>
-                <div className="flex items-center gap-2">
-                  <AppointmentStatusBadge status={item.status} />
-                  <Button onClick={() => setSelectedId(item.id)}>{t('requests.review')}</Button>
-                </div>
-              </li>
-            ))}
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {page.items.map((item, index) => {
+              const zone = item.timezone ?? timeZone
+              const when = new Date(item.starts_at)
+              return (
+                <li
+                  key={item.id}
+                  className="reveal lift flex gap-4 rounded-2xl border bg-card p-4 shadow-card"
+                  style={{ ['--i' as string]: Math.min(index, 8) }}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-sidebar text-sidebar-accent-foreground"
+                  >
+                    <span className="text-[0.65rem] font-medium tracking-widest text-sidebar-primary uppercase">
+                      {new Intl.DateTimeFormat(i18n.language, { month: 'short', timeZone: zone }).format(when)}
+                    </span>
+                    <span className="text-2xl leading-none font-semibold tabular-nums">
+                      {new Intl.DateTimeFormat(i18n.language, { day: 'numeric', timeZone: zone }).format(when)}
+                    </span>
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <div className="space-y-1 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-base font-semibold">
+                          {item.customer?.full_name ?? t('calendar.unknownCustomer')}
+                        </p>
+                        <AppointmentStatusBadge status={item.status} />
+                      </div>
+                      <p className="font-medium tabular-nums">
+                        {formatDayIn(item.starts_at, zone, i18n.language)},{' '}
+                        {formatTimeIn(item.starts_at, zone, i18n.language)}
+                      </p>
+                      <p className="text-muted-foreground">{item.services.map((s) => s.name).join(', ')}</p>
+                      <p className="text-muted-foreground">
+                        {item.requested_staff
+                          ? t('requests.preferred', { name: item.requested_staff.name })
+                          : t('requests.noPreference')}
+                        {' · '}
+                        {t(`source.${item.source}`)}
+                      </p>
+                      {item.customer_note ? (
+                        <p className="rounded-lg bg-muted/70 px-3 py-2 italic">“{item.customer_note}”</p>
+                      ) : null}
+                    </div>
+                    <div className="mt-auto">
+                      <Button onClick={() => setSelectedId(item.id)}>{t('requests.review')}</Button>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
       </DataBoundary>

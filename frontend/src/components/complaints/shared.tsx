@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 import { SelectField } from '@/components/forms/SelectField'
 import { Badge } from '@/components/ui/badge'
 import { useBranch } from '@/features/branch/useBranch'
@@ -155,19 +155,5 @@ export function TextArea({
   )
 }
 
-export function CardList({ children }: { children: ReactNode }) {
-  return <ul className="divide-y rounded-xl border">{children}</ul>
-}
-
-export function CardRow({ children }: { children: ReactNode }) {
-  return <li className="flex flex-wrap items-start justify-between gap-3 p-3">{children}</li>
-}
-
-export function Figure({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="rounded-xl border p-4">
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums">{children}</div>
-    </div>
-  )
-}
+// The same raised rows and figure tiles as the finance screens, so every list in the product reads alike.
+export { CardList, CardRow, Figure } from '@/components/finance/shared'

@@ -1,8 +1,10 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { CalendarOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataBoundary } from '@/components/DataBoundary'
+import { LeaveStatusBadge } from '@/components/LeaveStatusBadge'
 import { CheckField } from '@/components/forms/CheckField'
 import { SelectField } from '@/components/forms/SelectField'
 import { FormError } from '@/components/FormError'
@@ -68,10 +70,7 @@ export function LeaveApprovalsPage() {
 
   return (
     <section className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('leave.approvalsTitle')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('leave.approvalsDescription')}</p>
-      </div>
+      <PageHeader title={t('leave.approvalsTitle')} description={t('leave.approvalsDescription')} />
       <div className="max-w-xs">
         <SelectField
           label={t('leave.filterStatus')}
@@ -107,7 +106,7 @@ export function LeaveApprovalsPage() {
                     <p className="font-medium">
                       {r.staff_name} · {r.leave_type_name}
                     </p>
-                    <span className="rounded-full border px-2 py-0.5 text-xs">{t(`leaveStatus.${r.status}`)}</span>
+                    <LeaveStatusBadge status={r.status} />
                   </div>
                   <p>{range(r)}</p>
                   {r.reason ? <p className="text-muted-foreground">{r.reason}</p> : null}

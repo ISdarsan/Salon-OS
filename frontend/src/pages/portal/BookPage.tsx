@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { CheckCircle2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -118,7 +119,7 @@ export function BookPage() {
     return (
       <section className="mx-auto max-w-lg space-y-4 text-center" aria-live="polite">
         <CheckCircle2 className="mx-auto size-12 text-primary" aria-hidden="true" />
-        <h1 className="text-2xl font-semibold tracking-tight">{t('cportal.book.sentTitle')}</h1>
+        <h1>{t('cportal.book.sentTitle')}</h1>
         <p className="text-muted-foreground">{t('cportal.book.sentText')}</p>
         <div className="space-y-2 rounded-2xl border p-4 text-left text-sm">
           <div className="flex items-center justify-between gap-2">
@@ -139,10 +140,7 @@ export function BookPage() {
 
   return (
     <section className="mx-auto max-w-2xl space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('cportal.nav.book')}</h1>
-        <p className="text-muted-foreground">{t('cportal.book.intro')}</p>
-      </div>
+      <PageHeader title={t('cportal.nav.book')} description={t('cportal.book.intro')} />
       <LinkPendingNotice me={me.data} />
 
       <ol className="flex gap-1.5" aria-label={t('cportal.book.progress')}>
@@ -150,13 +148,18 @@ export function BookPage() {
           <li
             key={s}
             aria-current={s === step ? 'step' : undefined}
-            className={`h-1.5 flex-1 rounded-full ${index <= STEPS.indexOf(step) ? 'bg-primary' : 'bg-muted'}`}
+            className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${index <= STEPS.indexOf(step) ? 'bg-primary' : 'bg-muted'}`}
           >
             <span className="sr-only">{t(`cportal.book.steps.${s}`)}</span>
           </li>
         ))}
       </ol>
-      <h2 className="text-lg font-semibold">{t(`cportal.book.steps.${step}`)}</h2>
+      <div className="space-y-0.5">
+        <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+          {t('cportal.book.stepOf', { current: STEPS.indexOf(step) + 1, total: STEPS.length })}
+        </p>
+        <h2 className="text-xl font-semibold tracking-tight">{t(`cportal.book.steps.${step}`)}</h2>
+      </div>
 
       {step === 'branch' ? (
         <div className="space-y-2">
@@ -166,7 +169,7 @@ export function BookPage() {
             <ul className="space-y-2">
               {branches.data?.map((b) => (
                 <li key={b.id}>
-                  <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-3 has-checked:border-primary has-checked:bg-primary/5">
+                  <label className="lift press flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border bg-card p-4 shadow-card has-checked:border-primary has-checked:bg-accent/60 has-checked:shadow-raised has-focus-visible:ring-2 has-focus-visible:ring-ring">
                     <input
                       type="radio"
                       name="branch"
@@ -198,7 +201,7 @@ export function BookPage() {
             {catalogue.data?.services.map((service) => {
               const on = service.id in picked
               return (
-                <li key={service.id} className="space-y-2 rounded-xl border p-3">
+                <li key={service.id} className="space-y-2 rounded-2xl border bg-card p-4 shadow-card">
                   <label className="flex min-h-10 cursor-pointer items-center gap-3">
                     <input
                       type="checkbox"

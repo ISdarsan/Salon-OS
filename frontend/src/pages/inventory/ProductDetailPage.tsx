@@ -9,6 +9,7 @@ import { useAction } from '@/components/inventory/useAction'
 import { useInv } from '@/components/inventory/useInv'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SectionHeading, Surface } from '@/components/ui/surface'
 import { useBranch } from '@/features/branch/useBranch'
 import { useOrganization } from '@/features/organization/useOrganization'
 import { usePermissions } from '@/features/permissions/usePermissions'
@@ -47,7 +48,7 @@ function ProfileForm({
     })
   }
   return (
-    <form onSubmit={submit} className="max-w-xl space-y-3 rounded-xl border p-4">
+    <form onSubmit={submit} className="max-w-xl space-y-3">
       <h2 className="text-lg font-semibold">{t('inventory.detail.facts')}</h2>
       <FormField
         label={t('inventory.detail.category')}
@@ -154,8 +155,8 @@ export function ProductDetailPage() {
               title={p.name}
               description={`${p.brand ?? ''} ${p.sku ? `· ${p.sku}` : ''} · ${p.base_unit}`.trim()}
             />
-            <section className="space-y-2">
-              <h2 className="text-lg font-semibold">{t('inventory.detail.stockByBranch')}</h2>
+            <section className="space-y-3">
+              <SectionHeading>{t('inventory.detail.stockByBranch')}</SectionHeading>
               {p.levels.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('inventory.detail.noLevels')}</p>
               ) : (
@@ -167,67 +168,93 @@ export function ProductDetailPage() {
                     t('inventory.cols.state'),
                   ]}
                 >
-                  {p.levels.map((lv) => (
-                    <tr key={lv.branch_id ?? 'all'} className="border-b last:border-0">
-                      <Td>{branches.find((b) => b.id === lv.branch_id)?.name ?? lv.branch_id}</Td>
-                      <Td right>
-                        {qty(lv.quantity)} {lv.base_unit}
-                      </Td>
-                      <Td right>{lv.min_stock ? qty(lv.min_stock) : '—'}</Td>
-                      <Td>
-                        {lv.is_negative ? <Badge variant="destructive">{t('inventory.flags.negative')}</Badge> : null}
-                        {lv.is_low ? <Badge variant="outline">{t('inventory.flags.low')}</Badge> : null}
-                      </Td>
-                    </tr>
-                  ))}
+                  {p.levels.map((lv) => {
+                    const min = Number(lv.min_stock ?? 0)
+                    const have = Number(lv.quantity)
+                    // geometry only: how far up to its minimum; the figures shown are the real values
+                    const share = min > 0 && have >= 0 ? Math.min(1, have / min) : null
+                    return (
+                      <tr key={lv.branch_id ?? 'all'} className="border-b last:border-0">
+                        <Td>{branches.find((b) => b.id === lv.branch_id)?.name ?? lv.branch_id}</Td>
+                        <Td right>
+                          <span className="text-base font-semibold">
+                            {qty(lv.quantity)} {lv.base_unit}
+                          </span>
+                          {share !== null ? (
+                            <span
+                              className="mt-1.5 ml-auto block h-1.5 w-28 overflow-hidden rounded-full bg-muted"
+                              aria-hidden="true"
+                            >
+                              <span
+                                className={`meter-fill block h-full rounded-full ${lv.is_low ? 'bg-[var(--copper)]' : 'bg-primary'}`}
+                                style={{ width: `${share * 100}%` }}
+                              />
+                            </span>
+                          ) : null}
+                        </Td>
+                        <Td right>{lv.min_stock ? qty(lv.min_stock) : '—'}</Td>
+                        <Td>
+                          {lv.is_negative ? <Badge variant="destructive">{t('inventory.flags.negative')}</Badge> : null}
+                          {lv.is_low ? <Badge variant="outline">{t('inventory.flags.low')}</Badge> : null}
+                        </Td>
+                      </tr>
+                    )
+                  })}
                 </SimpleTable>
               )}
             </section>
             {permissions.can(Perm.INVENTORY_PRODUCT_MANAGE, null) ? (
-              <ProfileForm org={org} productId={p.product_id} retail={p.kind === 'retail'} profile={p.profile} />
+              <Surface>
+                <ProfileForm org={org} productId={p.product_id} retail={p.kind === 'retail'} profile={p.profile} />
+              </Surface>
             ) : null}
             {selectedBranchId && permissions.can(Perm.INVENTORY_PRODUCT_MANAGE, selectedBranchId) ? (
-              <ThresholdForm
-                key={selectedBranchId}
-                org={org}
-                branchId={selectedBranchId}
-                productId={p.product_id}
-                current={p.levels.find((lv) => lv.branch_id === selectedBranchId)?.min_stock ?? null}
-              />
+              <Surface>
+                <ThresholdForm
+                  key={selectedBranchId}
+                  org={org}
+                  branchId={selectedBranchId}
+                  productId={p.product_id}
+                  current={p.levels.find((lv) => lv.branch_id === selectedBranchId)?.min_stock ?? null}
+                />
+              </Surface>
             ) : null}
             {p.batches.length > 0 ? (
-              <section className="space-y-2">
-                <h2 className="text-lg font-semibold">{t('inventory.detail.batches')}</h2>
-                <SimpleTable
-                  columns={[
-                    t('inventory.lines.batchCode'),
-                    t('inventory.lines.expiry'),
-                    t('inventory.cols.quantity'),
-                    t('inventory.cols.state'),
-                  ]}
-                >
+              <section className="space-y-3">
+                <SectionHeading>{t('inventory.detail.batches')}</SectionHeading>
+                <ul className="grid gap-2 sm:grid-cols-2">
                   {p.batches.map((b) => (
-                    <tr key={b.id} className="border-b last:border-0">
-                      <Td>{b.batch_code ?? '—'}</Td>
-                      <Td>{b.expiry_date ?? '—'}</Td>
-                      <Td right>
-                        {qty(b.remaining)} {b.base_unit}
-                      </Td>
-                      <Td>
+                    <li
+                      key={b.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-card"
+                    >
+                      <div className="min-w-0 text-sm">
+                        <p className="font-medium">
+                          <span className="sr-only">{t('inventory.lines.batchCode')}: </span>
+                          {b.batch_code ?? '—'}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {t('inventory.lines.expiry')}: {b.expiry_date ?? '—'}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1 text-sm">
+                        <span className="tabular-nums">
+                          {qty(b.remaining)} {b.base_unit}
+                        </span>
                         <Badge variant={b.status === 'expired' ? 'destructive' : 'outline'}>
                           {t(`inventory.batchStatus.${b.status}`)}
                         </Badge>
-                      </Td>
-                    </tr>
+                      </div>
+                    </li>
                   ))}
-                </SimpleTable>
+                </ul>
               </section>
             ) : null}
           </>
         )}
       </DataBoundary>
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">{t('inventory.detail.history')}</h2>
+      <section className="space-y-3">
+        <SectionHeading>{t('inventory.detail.history')}</SectionHeading>
         <DataBoundary
           resource={history}
           isEmpty={(page) => page.items.length === 0}

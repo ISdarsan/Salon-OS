@@ -2,7 +2,6 @@ import { CalendarPlus, Scissors } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '@/components/feedback/EmptyState'
-import { Button } from '@/components/ui/button'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useResource } from '@/hooks/useResource'
 import { portalApi } from '@/services/portalService'
@@ -23,33 +22,47 @@ export function CustomerHomePage() {
 
   return (
     <section className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {me.data?.customer_name ? t('cportal.welcomeName', { name: me.data.customer_name }) : t('cportal.welcome')}
-        </h1>
-        <p className="text-muted-foreground">{t('cportal.welcomeText')}</p>
+      <div className="reveal relative overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground shadow-raised md:p-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 -right-24 size-[26rem] rounded-full border border-primary-foreground/15"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-8 size-[17rem] rounded-full border border-primary-foreground/10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -left-10 size-72 rounded-full bg-[var(--copper)]/25 blur-3xl"
+        />
+        <div className="relative max-w-xl space-y-3">
+          <h1 className="hero-title text-4xl leading-[1.05] md:text-5xl">
+            {me.data?.customer_name ? t('cportal.welcomeName', { name: me.data.customer_name }) : t('cportal.welcome')}
+          </h1>
+          <p className="text-base text-primary-foreground/80">{t('cportal.welcomeText')}</p>
+          <div className="flex flex-wrap gap-3 pt-3">
+            <Link
+              to="/customer/book"
+              className="press lift inline-flex h-14 items-center gap-2.5 rounded-xl bg-[var(--copper)] px-5 text-base font-semibold text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            >
+              <CalendarPlus className="size-5" aria-hidden="true" />
+              {t('cportal.bookNow')}
+            </Link>
+            <Link
+              to="/customer/services"
+              className="press inline-flex h-14 items-center gap-2.5 rounded-xl bg-primary-foreground/12 px-5 text-base font-medium transition-colors hover:bg-primary-foreground/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            >
+              <Scissors className="size-5" aria-hidden="true" />
+              {t('cportal.browseServices')}
+            </Link>
+          </div>
+        </div>
       </div>
 
       <LinkPendingNotice me={me.data} />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Button render={<Link to="/customer/book" />} size="lg" className="h-14 justify-start gap-3 text-base">
-          <CalendarPlus className="size-5" aria-hidden="true" />
-          {t('cportal.bookNow')}
-        </Button>
-        <Button
-          render={<Link to="/customer/services" />}
-          size="lg"
-          variant="outline"
-          className="h-14 justify-start gap-3 text-base"
-        >
-          <Scissors className="size-5" aria-hidden="true" />
-          {t('cportal.browseServices')}
-        </Button>
-      </div>
-
       <section aria-labelledby="next-heading" className="space-y-3">
-        <h2 id="next-heading" className="text-lg font-semibold">
+        <h2 id="next-heading" className="text-lg font-semibold tracking-tight">
           {t('cportal.nextAppointment')}
         </h2>
         {next ? (

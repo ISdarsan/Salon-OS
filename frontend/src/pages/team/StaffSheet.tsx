@@ -160,7 +160,7 @@ export function StaffSheet({ organizationId, member, designations, services, onC
             ))}
           </SelectField>
 
-          <fieldset className="space-y-2 rounded-lg border p-3">
+          <fieldset className="space-y-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
             <legend className="px-1 text-sm font-medium">{t('team.form.branches')}</legend>
             {branches.map((branch) => (
               <CheckField
@@ -205,7 +205,7 @@ export function StaffSheet({ organizationId, member, designations, services, onC
             ) : null}
           </fieldset>
 
-          <fieldset className="space-y-2 rounded-lg border p-3">
+          <fieldset className="space-y-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
             <legend className="px-1 text-sm font-medium">{t('team.form.skills')}</legend>
             {services.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('team.form.noServices')}</p>

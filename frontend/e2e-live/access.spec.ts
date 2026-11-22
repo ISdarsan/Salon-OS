@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { Api, signedIn, state } from './support'
+import { Api, openNavGroup, signedIn, state } from './support'
 
 /**
  * Role & access management against the REAL stack (browser + FastAPI + PostgreSQL with row-level security and the S-1/0008
@@ -25,6 +25,7 @@ test('the owner sees everyone, with the four-role vocabulary and retired roles m
       .first(),
   ).toBeVisible()
   await expect(page.getByText(/Branch admin/)).toHaveCount(0) // the role is shown as Manager
+  await openNavGroup(page, 'Administration')
   await expect(page.getByRole('link', { name: 'Legacy accounts' }).first()).toBeVisible()
   await context.close()
 })

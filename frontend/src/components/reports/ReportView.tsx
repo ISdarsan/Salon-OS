@@ -1,4 +1,6 @@
 import { BarChart3 } from 'lucide-react'
+import { ON_DARK } from '@/components/dashboard/stats'
+import { cn } from '@/lib/utils'
 import { DataBoundary } from '@/components/DataBoundary'
 import { useOrganization } from '@/features/organization/useOrganization'
 import { useResource } from '@/hooks/useResource'
@@ -28,19 +30,28 @@ export function ReportView({
   const branches = result.branches.map((b) => b.name).join(', ')
   return (
     <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">{result.title}</h2>
-        <p className="text-sm text-muted-foreground">
+      <header
+        className={cn(
+          'reveal relative space-y-1.5 overflow-hidden rounded-2xl bg-sidebar p-5 text-sidebar-foreground shadow-raised',
+          ON_DARK,
+        )}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-20 size-56 rounded-full border border-sidebar-primary/20"
+        />
+        <h2 className="hero-title relative text-2xl text-sidebar-accent-foreground">{result.title}</h2>
+        <p className="relative text-sm text-muted-foreground">
           {t('reports.common.basis')}: {result.basis}
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="relative text-sm text-muted-foreground">
           {result.period.start} → {result.period.end}
           {result.period.compare_start
             ? ` (${t('reports.common.compare')}: ${result.period.compare_start} → ${result.period.compare_end ?? ''})`
             : ''}
         </p>
-        {branches ? <p className="text-sm">{t('reports.common.scopeIntro', { branches })}</p> : null}
-      </div>
+        {branches ? <p className="relative text-sm">{t('reports.common.scopeIntro', { branches })}</p> : null}
+      </header>
       {result.metrics.length > 0 ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {result.metrics.map((m, i) => (
@@ -59,9 +70,9 @@ export function ReportView({
       {exportKey && period ? <ExportButtons reportKey={exportKey} period={period} branchId={branchId ?? ''} /> : null}
       <section className="space-y-2" aria-label={t('reports.common.definitions')}>
         <h3 className="text-base font-semibold">{t('reports.common.definitions')}</h3>
-        <ul className="space-y-2">
+        <ul className="grid gap-2 md:grid-cols-2">
           {result.definitions.map((d) => (
-            <li key={d.key} className="rounded-lg border p-2">
+            <li key={d.key} className="rounded-xl border bg-card p-3 shadow-card">
               <div className="text-sm font-medium">{d.label}</div>
               <MetricInfo definition={d} />
             </li>

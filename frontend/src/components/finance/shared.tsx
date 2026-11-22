@@ -17,19 +17,19 @@ export function Money({ value }: { value: string | null | undefined }) {
   return <span className="tabular-nums">{rupees(value, language)}</span>
 }
 
-const TONE: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+const TONE: Record<string, 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' | 'info'> = {
   DRAFT: 'outline',
-  REQUESTED: 'secondary',
-  SUBMITTED: 'secondary',
-  REVIEWED: 'secondary',
-  APPROVED: 'default',
-  FINALIZED: 'default',
-  PARTIALLY_PAID: 'secondary',
-  PAID: 'default',
-  PARTIALLY_RECOVERED: 'secondary',
-  RECOVERED: 'outline',
+  REQUESTED: 'warning',
+  SUBMITTED: 'warning',
+  REVIEWED: 'info',
+  APPROVED: 'success',
+  FINALIZED: 'success',
+  PARTIALLY_PAID: 'info',
+  PAID: 'success',
+  PARTIALLY_RECOVERED: 'info',
+  RECOVERED: 'secondary',
   REJECTED: 'destructive',
-  CANCELLED: 'outline',
+  CANCELLED: 'secondary',
 }
 
 export function StateBadge({ state }: { state: string }) {
@@ -40,9 +40,9 @@ export function StateBadge({ state }: { state: string }) {
 /** A labelled figure on the dashboards. */
 export function Figure({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border p-4">
+    <div className="reveal rounded-2xl border bg-card p-4 shadow-card">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 text-xl font-semibold">{children}</div>
+      <div className="mt-1.5 text-2xl leading-tight font-semibold tracking-tight tabular-nums">{children}</div>
     </div>
   )
 }
@@ -170,9 +170,22 @@ export function PaymentSheet({
 
 /** A list of cards that stays readable on a phone (action buttons never scroll off-screen). */
 export function CardList({ children }: { children: ReactNode }) {
-  return <ul className="divide-y rounded-xl border">{children}</ul>
+  return <ul className="space-y-2">{children}</ul>
 }
 
-export function CardRow({ children }: { children: ReactNode }) {
-  return <li className="flex flex-wrap items-start justify-between gap-3 p-3">{children}</li>
+export { Initial } from '@/components/ui/initial'
+
+/** A raised row. `accent` paints a thin rail on its leading edge: copper when something awaits action, green when settled. */
+export function CardRow({ children, accent }: { children: ReactNode; accent?: 'warn' | 'good' }) {
+  return (
+    <li className="reveal lift relative flex flex-wrap items-start justify-between gap-3 overflow-hidden rounded-2xl border bg-card p-4 pl-5 shadow-card">
+      {accent ? (
+        <span
+          aria-hidden="true"
+          className={`absolute inset-y-0 left-0 w-1.5 ${accent === 'warn' ? 'bg-[var(--copper)]' : 'bg-primary/60'}`}
+        />
+      ) : null}
+      {children}
+    </li>
+  )
 }

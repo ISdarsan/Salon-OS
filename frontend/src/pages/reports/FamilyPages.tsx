@@ -44,15 +44,17 @@ function Family({ title, description, documentTitle, sections }: FamilyProps) {
       <div className="max-w-sm">
         <ReportBranchFilter scopeKey={section.key} value={branch} onChange={setBranch} />
       </div>
-      <nav aria-label={t(title)} className="flex flex-wrap gap-2">
+      <nav aria-label={t(title)} className="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-sunken p-1 sm:w-fit">
         {sections.map((s, i) => (
           <button
             key={s.key}
             type="button"
             aria-pressed={i === active}
             onClick={() => setActive(i)}
-            className={`rounded-lg border px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 ${
-              i === active ? 'bg-primary font-medium text-primary-foreground' : 'bg-background'
+            className={`press shrink-0 rounded-xl px-3.5 py-2 text-sm whitespace-nowrap transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+              i === active
+                ? 'bg-primary font-medium text-primary-foreground shadow-card'
+                : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'
             }`}
           >
             {t(s.label)}

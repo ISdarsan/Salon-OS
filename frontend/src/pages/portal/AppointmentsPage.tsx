@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { DataBoundary } from '@/components/DataBoundary'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useResource } from '@/hooks/useResource'
 import { portalApi } from '@/services/portalService'
@@ -21,12 +22,10 @@ function AppointmentList({ scope }: { scope: 'upcoming' | 'history' }) {
   const upcoming = scope === 'upcoming'
   return (
     <section className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {upcoming ? t('cportal.nav.appointments') : t('cportal.nav.history')}
-        </h1>
-        <p className="text-muted-foreground">{upcoming ? t('cportal.appointmentsText') : t('cportal.historyText')}</p>
-      </div>
+      <PageHeader
+        title={upcoming ? t('cportal.nav.appointments') : t('cportal.nav.history')}
+        description={upcoming ? t('cportal.appointmentsText') : t('cportal.historyText')}
+      />
       <LinkPendingNotice me={me.data} />
       <DataBoundary
         resource={list}

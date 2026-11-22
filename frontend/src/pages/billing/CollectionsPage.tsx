@@ -1,6 +1,9 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { HandCoins, Undo2, Wallet } from 'lucide-react'
 import { DataBoundary } from '@/components/DataBoundary'
+import { MetricTile } from '@/components/ui/surface'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/forms/FormField'
 import { Button } from '@/components/ui/button'
@@ -71,10 +74,7 @@ export function CollectionsPage() {
 
   return (
     <section className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('billing.collections.title')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('billing.collections.description')}</p>
-      </div>
+      <PageHeader title={t('billing.collections.title')} description={t('billing.collections.description')} />
       <div className="max-w-xs">
         <FormField
           label={t('billing.collections.date')}
@@ -99,7 +99,28 @@ export function CollectionsPage() {
               <p className="text-xs text-muted-foreground">
                 {t('billing.collections.timezone', { zone: data.timezone })}
               </p>
-              <div className="overflow-x-auto rounded-xl border">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <MetricTile
+                  order={0}
+                  tone="good"
+                  icon={HandCoins}
+                  label={t('billing.collections.received')}
+                  value={money(data.received_total)}
+                />
+                <MetricTile
+                  order={1}
+                  icon={Undo2}
+                  label={t('billing.collections.refunded')}
+                  value={money(data.refunded_total)}
+                />
+                <MetricTile
+                  order={2}
+                  icon={Wallet}
+                  label={t('billing.collections.net')}
+                  value={money(data.net_total)}
+                />
+              </div>
+              <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b bg-muted/40 text-muted-foreground">
                     <tr>
@@ -139,7 +160,7 @@ export function CollectionsPage() {
                   </tbody>
                 </table>
               </div>
-              <dl className="grid gap-2 text-sm sm:grid-cols-2">
+              <dl className="grid gap-x-8 gap-y-1 rounded-2xl border bg-card p-5 text-sm shadow-card sm:grid-cols-2 [&>div]:border-b [&>div]:py-2.5 [&>div:last-child]:border-b-0 sm:[&>div:nth-last-child(2)]:border-b-0 [&_dd]:font-medium [&_dd]:tabular-nums">
                 <div className="flex justify-between">
                   <dt>{t('billing.collections.invoicesIssued')}</dt>
                   <dd>{data.invoices_issued}</dd>
@@ -177,7 +198,7 @@ export function CollectionsPage() {
               {permissions.can(Perm.CASH_RECONCILE, selectedBranchId) ? (
                 <form
                   onSubmit={(event) => void save(event)}
-                  className="max-w-md space-y-3 rounded-xl border p-4"
+                  className="max-w-md space-y-3 rounded-2xl border bg-card p-5 shadow-card"
                   aria-label={t('billing.collections.reconcile')}
                 >
                   <h2 className="font-medium">{t('billing.collections.reconcile')}</h2>

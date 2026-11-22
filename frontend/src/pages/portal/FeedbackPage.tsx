@@ -9,6 +9,8 @@ import { useFb } from '@/components/complaints/useFb'
 import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionHeading } from '@/components/ui/surface'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useAction } from '@/components/inventory/useAction'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -36,11 +38,12 @@ export function FeedbackPage() {
 
   return (
     <section className="space-y-5">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('feedback.customer.title')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('feedback.customer.description')}</p>
-      </header>
-      <div role="tablist" aria-label={t('feedback.customer.tabs')} className="flex gap-2">
+      <PageHeader title={t('feedback.customer.title')} description={t('feedback.customer.description')} />
+      <div
+        role="tablist"
+        aria-label={t('feedback.customer.tabs')}
+        className="flex w-full gap-1 rounded-2xl bg-sunken p-1 sm:w-fit"
+      >
         {(['reviews', 'complaints'] as const).map((id) => (
           <button
             key={id}
@@ -49,8 +52,10 @@ export function FeedbackPage() {
             aria-selected={tab === id}
             onClick={() => choose(id)}
             className={cn(
-              'min-h-11 rounded-lg border px-4 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-              tab === id ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-muted',
+              'press min-h-11 flex-1 rounded-xl px-5 text-sm font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-none',
+              tab === id
+                ? 'bg-primary text-primary-foreground shadow-card'
+                : 'text-muted-foreground hover:bg-card/70 hover:text-foreground',
             )}
           >
             {id === 'reviews' ? t('feedback.customer.tabReviews') : t('feedback.customer.tabComplaints')}
@@ -100,8 +105,8 @@ function ReviewsPanel({ org }: { org: string }) {
         </div>
       ) : null}
 
-      <div className="space-y-2">
-        <h2 className="text-lg font-semibold">{t('feedback.customer.toReview')}</h2>
+      <div className="space-y-3">
+        <SectionHeading>{t('feedback.customer.toReview')}</SectionHeading>
         <DataBoundary
           resource={eligible}
           isEmpty={(rows) => rows.length === 0}
@@ -114,7 +119,7 @@ function ReviewsPanel({ org }: { org: string }) {
               {rows.map((a) => (
                 <li
                   key={a.appointment_id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
+                  className="reveal lift flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-card"
                 >
                   <div className="text-sm">
                     <p className="font-medium">{format.dateTime(a.starts_at)}</p>
@@ -132,8 +137,8 @@ function ReviewsPanel({ org }: { org: string }) {
         </DataBoundary>
       </div>
 
-      <div className="space-y-2">
-        <h2 className="text-lg font-semibold">{t('feedback.customer.myReviews')}</h2>
+      <div className="space-y-3">
+        <SectionHeading>{t('feedback.customer.myReviews')}</SectionHeading>
         <DataBoundary
           resource={mine}
           isEmpty={(rows) => rows.length === 0}
@@ -144,7 +149,7 @@ function ReviewsPanel({ org }: { org: string }) {
           {(rows) => (
             <ul className="space-y-3">
               {rows.map((r) => (
-                <li key={r.id} className="space-y-2 rounded-2xl border bg-card p-4 text-sm">
+                <li key={r.id} className="reveal space-y-2 rounded-2xl border bg-card p-4 text-sm shadow-card">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Stars value={r.rating} />
                     <span className="text-muted-foreground">{format.dateTime(r.created_at)}</span>
@@ -331,7 +336,10 @@ function ComplaintsPanel({ org }: { org: string }) {
         {(rows) => (
           <ul className="space-y-2">
             {rows.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+              <li
+                key={c.id}
+                className="reveal lift flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-card"
+              >
                 <div className="min-w-0 flex-1 basis-48 text-sm">
                   <p className="font-medium">{c.subject}</p>
                   <p className="text-muted-foreground">

@@ -6,9 +6,19 @@ import { FormError } from '@/components/FormError'
 import { SelectField } from '@/components/forms/SelectField'
 import { PageHeader } from '@/components/inventory/ui'
 import { useAction } from '@/components/inventory/useAction'
-import { BranchFilter, CardList, CardRow, Figure, Money, PaymentSheet, StateBadge } from '@/components/finance/shared'
+import {
+  BranchFilter,
+  CardList,
+  CardRow,
+  Figure,
+  Initial,
+  Money,
+  PaymentSheet,
+  StateBadge,
+} from '@/components/finance/shared'
 import { useFin } from '@/components/finance/useFin'
 import { Button } from '@/components/ui/button'
+import { FilterBar } from '@/components/ui/surface'
 import { useBranch } from '@/features/branch/useBranch'
 import { useOrganization } from '@/features/organization/useOrganization'
 import { usePermissions } from '@/features/permissions/usePermissions'
@@ -62,7 +72,7 @@ export function AdvancesPage() {
           </Figure>
         </div>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
+      <FilterBar className="sm:items-end">
         <BranchFilter value={branch} onChange={setBranch} />
         <SelectField label={t('finance.common.status')} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{t('finance.advances.filterAll')}</option>
@@ -82,7 +92,7 @@ export function AdvancesPage() {
         >
           {t('finance.common.export')}
         </Button>
-      </div>
+      </FilterBar>
       <FormError error={act.failure} />
       <DataBoundary
         resource={list}
@@ -98,7 +108,8 @@ export function AdvancesPage() {
               const canDecide = !mine && permissions.can(Perm.ADVANCE_APPROVE, a.branch_id)
               const canPay = !mine && permissions.can(Perm.ADVANCE_PAY, a.branch_id)
               return (
-                <CardRow key={a.id}>
+                <CardRow key={a.id} accent={a.status === 'REQUESTED' ? 'warn' : undefined}>
+                  <Initial name={a.staff_name} />
                   <div className="min-w-0 flex-1 basis-56">
                     <div className="font-medium">{a.staff_name}</div>
                     <div className="text-xs text-muted-foreground">

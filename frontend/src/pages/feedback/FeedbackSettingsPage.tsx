@@ -65,7 +65,7 @@ function LinkForms({ org, settings, onSaved }: { org: string; settings: Feedback
   }
   return (
     <div className="space-y-6">
-      <form className="max-w-xl space-y-3" onSubmit={submit}>
+      <form className="max-w-xl space-y-3 rounded-2xl border bg-card p-5 shadow-card" onSubmit={submit}>
         <FormField
           label={t('feedback.settings.publicLink')}
           type="url"
@@ -91,7 +91,9 @@ function LinkForms({ org, settings, onSaved }: { org: string; settings: Feedback
         </div>
       </form>
       <div className="max-w-xl space-y-3">
-        <h2 className="text-lg font-semibold">{t('feedback.settings.branchLinks')}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']">
+          {t('feedback.settings.branchLinks')}
+        </h2>
         <p className="text-sm text-muted-foreground">{t('feedback.settings.branchLinksHelp')}</p>
         {settings.branches.map((b) => (
           <BranchLinkForm
@@ -174,9 +176,11 @@ function CategoryManager({
   }
   return (
     <div className="max-w-xl space-y-3">
-      <h2 className="text-lg font-semibold">{t('feedback.settings.categories')}</h2>
+      <h2 className="flex items-center gap-2 text-lg font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']">
+        {t('feedback.settings.categories')}
+      </h2>
       <p className="text-sm text-muted-foreground">{t('feedback.settings.categoriesHelp')}</p>
-      <ul className="divide-y rounded-xl border">
+      <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
         {categories.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-3 p-3 text-sm">
             <span>

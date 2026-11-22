@@ -156,3 +156,21 @@ export async function pickProduct(page: Page, name: RegExp | string, index = 1):
     label: typeof name === 'string' ? name : ((await page.getByRole('option', { name }).first().textContent()) ?? ''),
   })
 }
+
+/**
+ * Opens the navigation for a group the way a person would: the rail flyout on a desktop or tablet, the menu drawer on a
+ * phone. Links inside a closed flyout exist in the page but are hidden until their group is opened.
+ */
+export async function openNavGroup(page: Page, group: string): Promise<void> {
+  const rail = page.getByRole('navigation', { name: /main/i })
+  const menu = page.getByRole('button', { name: 'Open navigation menu' })
+  // Wait for the page to show one of the two navigations before deciding which one this screen has.
+  await rail.or(menu).first().waitFor({ state: 'visible' })
+  const trigger = rail.getByRole('button', { name: group })
+  if (await trigger.isVisible()) {
+    await trigger.click()
+    return
+  }
+  // A group with one entry is a direct link on the rail (nothing to open); a phone has no rail and uses the menu drawer.
+  if (await menu.isVisible()) await menu.click()
+}

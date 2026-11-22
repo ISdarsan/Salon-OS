@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataBoundary } from '@/components/DataBoundary'
@@ -29,10 +30,7 @@ export function BillingSettingsPage() {
 
   return (
     <section className="space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('billing.settings.title')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('billing.settings.description')}</p>
-      </div>
+      <PageHeader title={t('billing.settings.title')} description={t('billing.settings.description')} />
       {selectedBranchId ? (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">

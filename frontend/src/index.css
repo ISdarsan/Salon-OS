@@ -2,11 +2,13 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/fraunces";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    --font-display: 'Fraunces Variable', 'Noto Serif Malayalam', Georgia, 'Times New Roman', serif;
+    --font-heading: var(--font-display);
     --font-sans: 'Geist Variable', 'Noto Sans Malayalam', 'Nirmala UI', 'Kartika', system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -29,6 +31,7 @@
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
     --color-muted: var(--muted);
+    --color-sunken: var(--sunken);
     --color-secondary-foreground: var(--secondary-foreground);
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
@@ -39,6 +42,14 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-copper: var(--copper);
+    --color-bronze: var(--copper);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -46,75 +57,65 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    /* Depth is layered: a hairline edge, a tight contact shadow, and a long soft one. Never a heavy drop shadow. */
+    --shadow-xs: 0 1px 1px oklch(0.2 0.02 70 / 0.05);
+    --shadow-card: 0 0 0 1px oklch(0.2 0.02 70 / 0.035), 0 1px 2px oklch(0.2 0.02 70 / 0.05),
+        0 8px 20px -12px oklch(0.2 0.02 70 / 0.12);
+    --shadow-raised: 0 0 0 1px oklch(0.2 0.02 70 / 0.05), 0 12px 28px -10px oklch(0.2 0.02 70 / 0.24),
+        0 3px 8px oklch(0.2 0.02 70 / 0.06);
+    --shadow-overlay: 0 30px 60px -16px oklch(0.2 0.02 70 / 0.34), 0 6px 16px oklch(0.2 0.02 70 / 0.1);
+    --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/*
+ * SalonOS identity: a charcoal chassis (rail and context bar) holding a warm ivory working sheet.
+ * Forest green means "live and good" (collected, on shift, primary action); copper means "look here / act".
+ */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: oklch(0.972 0.014 88);
+    --foreground: oklch(0.2 0.012 60);
+    --card: oklch(0.99 0.008 88);
+    --card-foreground: oklch(0.2 0.012 60);
+    --popover: oklch(0.992 0.007 88);
+    --popover-foreground: oklch(0.2 0.012 60);
+    --primary: oklch(0.36 0.075 158);
+    --primary-foreground: oklch(0.985 0.008 88);
+    --secondary: oklch(0.94 0.018 86);
+    --secondary-foreground: oklch(0.26 0.02 70);
+    --muted: oklch(0.945 0.016 86);
+    --muted-foreground: oklch(0.46 0.02 70);
+    --sunken: oklch(0.953 0.016 86);
+    --accent: oklch(0.925 0.035 150);
+    --accent-foreground: oklch(0.3 0.07 158);
+    --destructive: oklch(0.52 0.18 27);
+    --border: oklch(0.885 0.02 84);
+    --input: oklch(0.85 0.022 84);
+    --ring: oklch(0.5 0.09 158);
+    --success: oklch(0.42 0.09 158);
+    --success-foreground: oklch(0.985 0.008 88);
+    --warning: oklch(0.55 0.12 70);
+    --warning-foreground: oklch(0.985 0.008 88);
+    --info: oklch(0.46 0.09 245);
+    --info-foreground: oklch(0.985 0.008 88);
+    --copper: oklch(0.6 0.13 50);
+    --chart-1: oklch(0.42 0.08 158);
+    --chart-2: oklch(0.62 0.13 50);
+    --chart-3: oklch(0.7 0.06 150);
+    --chart-4: oklch(0.5 0.03 250);
+    --chart-5: oklch(0.38 0.012 60);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.19 0.012 165);
+    --sidebar-foreground: oklch(0.88 0.016 88);
+    --sidebar-primary: oklch(0.74 0.125 56);
+    --sidebar-primary-foreground: oklch(0.2 0.012 165);
+    --sidebar-accent: oklch(0.27 0.016 165);
+    --sidebar-accent-foreground: oklch(0.975 0.01 88);
+    --sidebar-border: oklch(0.32 0.016 165);
+    --sidebar-ring: oklch(0.74 0.125 56);
+    --duration-fast: 140ms;
+    --duration-base: 240ms;
+    --duration-slow: 420ms;
 }
 
 @layer base {
@@ -122,9 +123,298 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01';
     }
   html {
     @apply font-sans;
     }
+  /* Display face for page titles and the odd editorial moment; Malayalam falls back to Noto Serif Malayalam. */
+  h1 {
+    font-family: var(--font-heading);
+    font-optical-sizing: auto;
+    font-weight: 560;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    }
+  h2, h3 {
+    text-wrap: balance;
+    }
+  /* Money and figures line up in columns. */
+  table, .tabular {
+    font-variant-numeric: tabular-nums;
+    }
+  ::selection {
+    background: oklch(0.36 0.075 158 / 0.18);
+    }
 }
+
+@layer utilities {
+  /* One quiet entrance for each routed page. `backwards` (not `both`) so no transform is left behind: a leftover
+     transform would trap position:fixed children inside the page. */
+  .page-enter {
+    animation: page-enter var(--duration-slow) var(--ease-premium) backwards;
+    }
+  /* Staggered entrance: set --i on each child (0, 1, 2 ...). */
+  .reveal {
+    animation: reveal var(--duration-slow) var(--ease-premium) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+    }
+  .pop-in {
+    animation: pop-in var(--duration-base) var(--ease-premium) backwards;
+    animation-delay: calc(var(--i, 0) * 40ms);
+    }
+  /* A chart that wipes in from the left once. */
+  .reveal-x {
+    animation: reveal-x 900ms var(--ease-premium) backwards;
+    }
+  /* Bars grow from their baseline; --i staggers them. */
+  .grow-y {
+    transform-origin: bottom;
+    animation: grow-y 640ms var(--ease-premium) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+    }
+  /* Progress rings and meters fill once. */
+  .ring-draw {
+    animation: ring-draw 1100ms var(--ease-premium) 160ms backwards;
+    }
+  .meter-fill {
+    transform-origin: left;
+    animation: meter-fill 800ms var(--ease-premium) 140ms backwards;
+    }
+  /* A very slow breath for empty-state icons. */
+  .float {
+    animation: float 5s ease-in-out infinite;
+    }
+  /* Hover lift and press: only where hover exists, so touch screens never get stuck states. */
+  .lift {
+    transition: transform var(--duration-base) var(--ease-premium), box-shadow var(--duration-base) var(--ease-premium),
+      border-color var(--duration-base) var(--ease-soft);
+    }
+  @media (hover: hover) {
+    .lift:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-raised);
+      }
+  }
+  .press {
+    transition: transform var(--duration-fast) var(--ease-soft);
+    }
+  .press:active {
+    transform: scale(0.97);
+    }
+  /* Loading placeholder: a soft light sweep instead of a blink. */
+  .skeleton {
+    background-color: var(--muted);
+    background-image: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in oklch, var(--card) 70%, transparent) 50%,
+      transparent 80%
+    );
+    background-size: 220% 100%;
+    animation: shimmer 1.5s var(--ease-soft) infinite;
+    }
+}
+
+/* A hatched fill for "no figure": absence is drawn, never as a zero-height bar. */
+.hatch {
+    background-image: repeating-linear-gradient(
+        135deg,
+        transparent 0 4px,
+        color-mix(in oklch, var(--muted-foreground) 35%, transparent) 4px 5px
+    );
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes reveal-x {
+  from { clip-path: inset(-8px 100% -8px 0); }
+  to { clip-path: inset(-8px -8px -8px -8px); }
+}
+
+@keyframes grow-y {
+  from { transform: scaleY(0); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes ring-draw {
+  from { stroke-dashoffset: var(--ring-length, 100); }
+}
+
+@keyframes meter-fill {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* Comfortable touch targets on phones and tablets without enlarging the desktop density. */
+@media (pointer: coarse) {
+  button, [role='button'], a[class*='inline-flex'], input:not([type='checkbox']):not([type='radio']), select {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .lift:hover {
+    transform: none !important;
+  }
+}
+
+/*
+ * ---- Screen composition ----------------------------------------------------------------------------------------------
+ * Unlayered on purpose: these rules restyle every routed screen (staff app and customer portal) without editing each one,
+ * and they outrank the utility classes the older screens were written with. New screens use the components in
+ * components/ui (PageHeader, Surface, MetricTile, FilterBar) and need none of this.
+ */
+
+/* Page titles and their one-line descriptions. */
+:is(#main-content, #portal-content) h1:not(.hero-title) {
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.3rem);
+  line-height: 1.1;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+:is(#main-content, #portal-content) h1:not(.hero-title) + p {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+/* Section headings inside a screen read as headings, not as body text. */
+:is(#main-content, #portal-content) section > h2:not([class*='text-sm']) {
+  letter-spacing: -0.01em;
+}
+
+/* Boxed blocks that were written as flat outlines become raised panels. Anything with its own background is left alone. */
+:is(#main-content, #portal-content) :is(.rounded-xl, .rounded-2xl).border:not([class*='bg-']):not(.border-dashed):not(table *) {
+  background: var(--card);
+  border-color: color-mix(in oklch, var(--border) 75%, transparent);
+  box-shadow: var(--shadow-card);
+}
+
+/* Tables: a quiet uppercase header, airy rows, a hover that follows the pointer, and a raised frame. */
+:is(#main-content, #portal-content) div:has(> table:not(.sr-only)) {
+  border: 1px solid color-mix(in oklch, var(--border) 75%, transparent);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  overflow-x: auto;
+}
+:is(#main-content, #portal-content) table:not(.sr-only) {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+:is(#main-content, #portal-content) table:not(.sr-only) thead th {
+  padding: 0.7rem 0.95rem;
+  background: var(--sunken);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+:is(#main-content, #portal-content) table:not(.sr-only) tbody td,
+:is(#main-content, #portal-content) table:not(.sr-only) tbody th {
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+  vertical-align: middle;
+}
+:is(#main-content, #portal-content) table:not(.sr-only) tbody tr:last-child > * {
+  border-bottom: 0;
+}
+:is(#main-content, #portal-content) table:not(.sr-only) tbody tr {
+  transition: background-color var(--duration-fast) var(--ease-soft);
+}
+@media (hover: hover) {
+  :is(#main-content, #portal-content) table:not(.sr-only) tbody tr:hover {
+    background: color-mix(in oklch, var(--accent) 40%, transparent);
+  }
+}
+
+/* Native selects and text areas match the shared Input. */
+:is(#main-content, #portal-content) select {
+  appearance: none;
+  min-height: 2.5rem;
+  padding: 0 2.2rem 0 0.8rem;
+  border: 1px solid var(--input);
+  border-radius: 0.75rem;
+  background-color: var(--card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23857b6e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1rem;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.6);
+  font-size: 0.9rem;
+  transition: border-color var(--duration-fast) var(--ease-soft), box-shadow var(--duration-fast) var(--ease-soft);
+}
+:is(#main-content, #portal-content) textarea {
+  border: 1px solid var(--input);
+  border-radius: 0.75rem;
+  background-color: var(--card);
+  padding: 0.6rem 0.8rem;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.6);
+}
+:is(#main-content, #portal-content) :is(select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 28%, transparent);
+}
+:is(#main-content, #portal-content) select:disabled {
+  opacity: 0.55;
+}
+
+/* Native checkboxes and radios take the brand colour. */
+:is(#main-content, #portal-content) input[type='checkbox'],
+:is(#main-content, #portal-content) input[type='radio'] {
+  accent-color: var(--primary);
+}
+
+/* Fieldsets (customer picker, payment rows and the like) get a gentler frame. */
+:is(#main-content, #portal-content) fieldset {
+  border-color: color-mix(in oklch, var(--border) 80%, transparent);
+}
+
+/* The direct blocks of a screen arrive one after another. Fixed elements are left out (a transform would trap them). */
+.page-enter > section > :not(.reveal):not(.sr-only):not([class~='fixed']) {
+  animation: reveal var(--duration-slow) var(--ease-premium) backwards;
+}
+.page-enter > section > :nth-child(2):not(.reveal) { animation-delay: 50ms; }
+.page-enter > section > :nth-child(3):not(.reveal) { animation-delay: 100ms; }
+.page-enter > section > :nth-child(4):not(.reveal) { animation-delay: 150ms; }
+.page-enter > section > :nth-child(5):not(.reveal) { animation-delay: 200ms; }
+.page-enter > section > :nth-child(6):not(.reveal) { animation-delay: 250ms; }
+.page-enter > section > :nth-child(n + 7):not(.reveal) { animation-delay: 300ms; }

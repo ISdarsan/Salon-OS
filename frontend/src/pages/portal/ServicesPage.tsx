@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui/page-header'
+import { FilterBar } from '@/components/ui/surface'
 import { Scissors } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -56,12 +58,9 @@ export function ServicesPage() {
 
   return (
     <section className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('cportal.servicesTitle')}</h1>
-        <p className="text-muted-foreground">{t('cportal.servicesText')}</p>
-      </div>
+      <PageHeader title={t('cportal.servicesTitle')} description={t('cportal.servicesText')} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <FilterBar label={t('cportal.servicesTitle')}>
         <div className="space-y-1.5">
           <label htmlFor="svc-search" className="text-sm font-medium">
             {t('cportal.searchServices')}
@@ -84,7 +83,7 @@ export function ServicesPage() {
             </option>
           ))}
         </SelectField>
-      </div>
+      </FilterBar>
 
       <DataBoundary
         resource={catalogue}
@@ -96,19 +95,23 @@ export function ServicesPage() {
       >
         {(data) => (
           <ul className="grid gap-3 md:grid-cols-2">
-            {visible(data.services).map((service) => (
-              <li key={service.id} className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs">
+            {visible(data.services).map((service, index) => (
+              <li
+                key={service.id}
+                className="reveal lift space-y-3 rounded-2xl border bg-card p-5 shadow-card"
+                style={{ ['--i' as string]: Math.min(index, 8) }}
+              >
                 <div className="space-y-1">
                   <h2 className="text-base font-semibold">{service.name}</h2>
                   {service.description ? <p className="text-sm text-muted-foreground">{service.description}</p> : null}
                   <p className="text-xs text-muted-foreground">{duration(service)}</p>
                 </div>
                 {service.variants.length > 0 ? (
-                  <ul className="divide-y rounded-lg border text-sm">
+                  <ul className="divide-y divide-border/60 rounded-xl bg-muted/60 text-sm">
                     {service.variants.map((variant) => (
                       <li key={variant.id} className="flex items-center justify-between gap-3 px-3 py-2">
                         <span>{variant.label ?? t('cportal.standardOption')}</span>
-                        <span className="font-medium">{price(variant)}</span>
+                        <span className="font-semibold tabular-nums">{price(variant)}</span>
                       </li>
                     ))}
                   </ul>

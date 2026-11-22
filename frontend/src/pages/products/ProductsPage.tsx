@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { FlaskConical } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -61,10 +62,7 @@ export function ProductsPage() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('products.title')}</h1>
-          <p className="text-muted-foreground">{t('products.description')}</p>
-        </div>
+        <PageHeader title={t('products.title')} description={t('products.description')} />
         {canManage ? (
           <Button onClick={() => setSheet(tab)}>
             {tab === 'products' ? t('products.newProduct') : t('products.newGroup')}
@@ -167,7 +165,7 @@ export function ProductsPage() {
       ) : !groups.data || groups.data.length === 0 ? (
         <EmptyState icon={FlaskConical} title={t('products.emptyTitle')} description={t('products.emptyGroups')} />
       ) : (
-        <ul className="divide-y rounded-xl border">
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
           {groups.data.map((group) => (
             <li key={group.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div>
@@ -387,7 +385,7 @@ function GroupSheet({
               ))}
             </SelectField>
           </div>
-          <fieldset className="space-y-2 rounded-lg border p-3">
+          <fieldset className="space-y-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
             <legend className="px-1 text-sm font-medium">{t('products.form.members')}</legend>
             <p className="text-xs text-muted-foreground">{t('products.form.membersHelp')}</p>
             {candidates.length === 0 ? (

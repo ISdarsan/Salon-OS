@@ -125,6 +125,7 @@ test.describe('receptionist point of sale', () => {
     await page.getByLabel('Product', { exact: true }).fill('Test Serum')
     await page.getByLabel('Price (₹)', { exact: true }).fill('800')
     // typed one key at a time: the field must survive the bill being re-priced and the typing must not be cut short
+    await page.getByText('Notes and client details (optional)').click()
     await page.getByLabel('Client feedback (optional)').pressSequentially('Very happy')
     await page.getByLabel('Client source (optional)').pressSequentially('Instagram')
     await expect(page.getByLabel('Client feedback (optional)')).toHaveValue('Very happy')

@@ -2,6 +2,9 @@ import { Clock } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataBoundary } from '@/components/DataBoundary'
+import { ON_DARK } from '@/components/dashboard/stats'
+import { PageHeader } from '@/components/ui/page-header'
+import { cn } from '@/lib/utils'
 import { SelectField } from '@/components/forms/SelectField'
 import { FormError } from '@/components/FormError'
 import { Button } from '@/components/ui/button'
@@ -63,15 +66,21 @@ export function MyAttendancePage() {
   const zone = (value: string | null) => value ?? deviceTimeZone()
 
   return (
-    <section className="mx-auto max-w-lg space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('myAttendance.title')}</h1>
-        <p className="text-muted-foreground">{t('myAttendance.description')}</p>
-      </div>
+    <section className="mx-auto max-w-xl space-y-6">
+      <PageHeader title={t('myAttendance.title')} description={t('myAttendance.description')} />
 
       <DataBoundary resource={me} isEmpty={() => false} emptyTitle="" loadFailed={t('myDay.noStaffRecord')}>
         {() => (
-          <div className="space-y-4 rounded-2xl border p-5">
+          <div
+            className={cn(
+              'reveal relative space-y-5 overflow-hidden rounded-3xl bg-sidebar p-6 text-sidebar-foreground shadow-raised',
+              ON_DARK,
+            )}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full border border-sidebar-primary/20"
+            />
             {myBranches.length > 1 && !open.data ? (
               <SelectField
                 label={t('myAttendance.branch')}
@@ -89,7 +98,11 @@ export function MyAttendancePage() {
             )}
             {open.data ? (
               <>
-                <p role="status" className="text-lg font-medium">
+                <p role="status" className="flex items-center gap-2.5 text-lg font-medium">
+                  <span aria-hidden="true" className="relative flex size-2.5">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-sidebar-primary/60" />
+                    <span className="relative inline-flex size-2.5 rounded-full bg-sidebar-primary" />
+                  </span>
                   {t('myAttendance.punchedInAt', {
                     time: formatTimeIn(open.data.punched_in_at ?? '', zone(open.data.timezone), i18n.language),
                   })}
@@ -100,7 +113,8 @@ export function MyAttendancePage() {
               </>
             ) : (
               <>
-                <p role="status" className="text-lg font-medium">
+                <p role="status" className="flex items-center gap-2.5 text-lg font-medium">
+                  <span aria-hidden="true" className="size-2.5 rounded-full bg-muted-foreground/50" />
                   {t('myAttendance.notPunchedIn')}
                 </p>
                 <Button
@@ -119,8 +133,8 @@ export function MyAttendancePage() {
         )}
       </DataBoundary>
 
-      <section aria-labelledby="attendance-history" className="space-y-2">
-        <h2 id="attendance-history" className="text-base font-medium">
+      <section aria-labelledby="attendance-history" className="space-y-3">
+        <h2 id="attendance-history" className="text-base font-semibold tracking-tight">
           {t('myAttendance.history')}
         </h2>
         <DataBoundary
@@ -131,7 +145,7 @@ export function MyAttendancePage() {
           loadFailed={t('attendance.loadFailed')}
         >
           {(page) => (
-            <ul className="divide-y rounded-xl border text-sm">
+            <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card text-sm">
               {page.items.map((row) => (
                 <li key={row.id} className="flex flex-wrap justify-between gap-2 px-4 py-3">
                   <span>{formatDateKey(row.attendance_date, i18n.language, { year: undefined })}</span>

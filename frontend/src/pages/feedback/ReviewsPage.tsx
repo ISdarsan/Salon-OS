@@ -100,7 +100,11 @@ export function ReviewsPage() {
         title={t('feedback.reviews.title')}
         description={isManagement ? t('feedback.reviews.description') : t('feedback.reviews.staffDescription')}
       />
-      <form role="search" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()}>
+      <form
+        role="search"
+        className="grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4"
+        onSubmit={(e) => e.preventDefault()}
+      >
         {isManagement ? (
           <BranchFilter
             value={branch}
@@ -264,7 +268,16 @@ function ReviewRows({
   return (
     <CardList>
       {rows.map((r) => (
-        <CardRow key={r.id}>
+        <CardRow
+          key={r.id}
+          accent={
+            r.status === 'FLAGGED' || (r.low_rating && isManagement)
+              ? 'warn'
+              : r.status === 'PUBLISHED'
+                ? 'good'
+                : undefined
+          }
+        >
           <div className="min-w-0 flex-1 basis-56 space-y-1">
             <Stars value={r.rating} />
             {r.feedback ? (

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { Building2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -15,10 +16,7 @@ export function BranchesPage() {
 
   return (
     <section className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('branches.title')}</h1>
-        <p className="text-muted-foreground">{t('branches.description')}</p>
-      </div>
+      <PageHeader title={t('branches.title')} description={t('branches.description')} />
 
       {loadState === 'loading' || loadState === 'idle' ? (
         <div className="space-y-2" role="status" aria-label={t('common.loading')}>

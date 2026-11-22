@@ -23,7 +23,7 @@ function InsightCard({ insight }: { insight: Insight }) {
   const { t } = useRpt()
   const e = insight.evidence
   return (
-    <li className="space-y-2 rounded-xl border p-3">
+    <li className="reveal lift space-y-2 rounded-2xl border bg-card p-4 shadow-card">
       <h3 className="font-semibold">{insight.title}</h3>
       <p className="text-sm">{insight.message}</p>
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2" aria-label={t('reports.pages.insights.evidence')}>
@@ -80,7 +80,7 @@ function RuleRow({ rule, onSaved }: { rule: InsightRule; onSaved: () => void }) 
     if (ok) onSaved()
   }
   return (
-    <li className="space-y-2 rounded-xl border p-3">
+    <li className="reveal lift space-y-2 rounded-2xl border bg-card p-4 shadow-card">
       <div className="font-medium">{rule.label}</div>
       <div className="grid gap-3 sm:grid-cols-3">
         <CheckField
@@ -159,11 +159,11 @@ export function InsightsPage() {
         {(result) => (
           <div className="space-y-4">
             {result.rules.every((r) => !r.enabled) ? (
-              <p role="status" className="rounded-xl border p-3 text-sm">
+              <p role="status" className="rounded-2xl border bg-card p-4 text-sm shadow-card">
                 {t('reports.pages.insights.allOff')}
               </p>
             ) : result.insights.length === 0 ? (
-              <p role="status" className="rounded-xl border p-3 text-sm">
+              <p role="status" className="rounded-2xl border bg-card p-4 text-sm shadow-card">
                 {t('reports.pages.insights.none')}
               </p>
             ) : (

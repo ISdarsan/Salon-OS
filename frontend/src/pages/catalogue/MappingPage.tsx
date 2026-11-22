@@ -211,7 +211,7 @@ export function MappingPage() {
         <p className="text-sm text-muted-foreground">{t('mapping.draftNotice')}</p>
       ) : null}
 
-      <section className="space-y-3 rounded-xl border p-4" aria-labelledby="effective-heading">
+      <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-card" aria-labelledby="effective-heading">
         <div>
           <h2 id="effective-heading" className="text-base font-medium">
             {t('mapping.effective.title')}

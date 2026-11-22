@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { Api, signedIn, state } from './support'
+import { Api, openNavGroup, signedIn, state } from './support'
 
 /**
  * Phase 10 against the REAL stack (browser + FastAPI + PostgreSQL with forced RLS, the 0013 helper and the report
@@ -148,6 +148,7 @@ test('the front desk and a customer have no reports at all', async ({ browser })
 test('a staff member sees only their own page: counts, no revenue, no other people', async ({ browser }) => {
   const stylist = await signedIn(browser, 'stylist_login')
   await stylist.page.goto('/')
+  await openNavGroup(stylist.page, 'My work')
   const nav = stylist.page.getByRole('navigation', { name: /main/i })
   await expect(nav.getByRole('link', { name: 'My performance' })).toBeVisible()
   await expect(nav.getByRole('link', { name: /^Reports$/ })).toHaveCount(0)

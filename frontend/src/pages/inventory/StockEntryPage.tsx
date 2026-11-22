@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { FormShell } from '@/components/inventory/FormShell'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
@@ -69,39 +70,48 @@ function EntryForm({ branchId, choices }: { branchId: string; choices: Choice[] 
 
   return (
     <div className="space-y-6">
-      <form onSubmit={submit} className="max-w-4xl space-y-4">
-        <div className="grid gap-3 md:grid-cols-2">
-          <SelectField
-            label={t('inventory.entry.type')}
-            value={choice}
-            onChange={(event) => setChoice(event.target.value as Choice)}
-          >
-            {choices.map((c) => (
-              <option key={c} value={c}>
-                {t(`inventory.entryType.${c}`)}
-              </option>
-            ))}
-          </SelectField>
-          <FormField
-            label={t(isOpening ? 'inventory.entry.note' : 'inventory.entry.reason')}
-            value={reason}
-            maxLength={1000}
-            onChange={(event) => setReason(event.target.value)}
+      <FormShell
+        onSubmit={submit}
+        details={
+          <div className="grid gap-3 md:grid-cols-2">
+            <SelectField
+              label={t('inventory.entry.type')}
+              value={choice}
+              onChange={(event) => setChoice(event.target.value as Choice)}
+            >
+              {choices.map((c) => (
+                <option key={c} value={c}>
+                  {t(`inventory.entryType.${c}`)}
+                </option>
+              ))}
+            </SelectField>
+            <FormField
+              label={t(isOpening ? 'inventory.entry.note' : 'inventory.entry.reason')}
+              value={reason}
+              maxLength={1000}
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </div>
+        }
+        lines={
+          <LinesEditor
+            rows={rows}
+            onChange={setRows}
+            products={products.data?.items ?? []}
+            batch={choice === 'opening' || choice === 'increase'}
           />
-        </div>
-        <LinesEditor
-          rows={rows}
-          onChange={setRows}
-          products={products.data?.items ?? []}
-          batch={choice === 'opening' || choice === 'increase'}
-        />
-        <p className="text-xs text-muted-foreground">{t('inventory.entry.negativeNote')}</p>
-        <FormError error={action.failure} />
-        {action.done ? <p role="status">{t('inventory.entry.done')}</p> : null}
-        <Button type="submit" disabled={action.busy || !lines || !reasonOk}>
-          {t('inventory.entry.record')}
-        </Button>
-      </form>
+        }
+        aside={
+          <>
+            <p className="text-xs text-muted-foreground">{t('inventory.entry.negativeNote')}</p>
+            <FormError error={action.failure} />
+            {action.done ? <p role="status">{t('inventory.entry.done')}</p> : null}
+            <Button type="submit" disabled={action.busy || !lines || !reasonOk}>
+              {t('inventory.entry.record')}
+            </Button>
+          </>
+        }
+      />
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">{t('inventory.entry.recent')}</h2>
         <FormError error={reverse.failure} />

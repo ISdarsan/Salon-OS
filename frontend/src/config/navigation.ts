@@ -359,3 +359,57 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permission: Perm.NOTIFICATION_READ,
   },
 ]
+
+export type NavGroupKey = 'home' | 'salon' | 'mine' | 'sales' | 'inventory' | 'finance' | 'care' | 'insights' | 'admin'
+
+/** Display order of the sidebar groups. */
+export const NAV_GROUP_ORDER: readonly NavGroupKey[] = [
+  'home',
+  'mine',
+  'salon',
+  'sales',
+  'inventory',
+  'finance',
+  'care',
+  'insights',
+  'admin',
+]
+
+const GROUP_BY_ID: Record<string, NavGroupKey> = {
+  owner: 'home',
+  branch: 'home',
+  staff: 'home',
+  customer: 'home',
+  'my-day': 'mine',
+  'my-attendance': 'mine',
+  'my-leave': 'mine',
+  'my-advances': 'mine',
+  'my-payslips': 'mine',
+  'reports-mine': 'mine',
+  pos: 'sales',
+  invoices: 'sales',
+  memberships: 'sales',
+  collections: 'sales',
+  'billing-settings': 'sales',
+  finance: 'finance',
+  expenses: 'finance',
+  payroll: 'finance',
+  salaries: 'finance',
+  advances: 'finance',
+  'expense-categories': 'finance',
+  'finance-settings': 'finance',
+  complaints: 'care',
+  reviews: 'care',
+  'feedback-settings': 'care',
+  reports: 'insights',
+  access: 'admin',
+  'access-addons': 'admin',
+  'access-legacy': 'admin',
+  notifications: 'admin',
+}
+
+/** The sidebar group an entry belongs to; inventory entries share the `inv-` prefix, everything else defaults to Salon. */
+export function navGroupOf(id: string): NavGroupKey {
+  if (id.startsWith('inv-')) return 'inventory'
+  return GROUP_BY_ID[id] ?? 'salon'
+}

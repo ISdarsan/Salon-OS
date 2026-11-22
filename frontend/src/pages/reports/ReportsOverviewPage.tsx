@@ -1,95 +1,33 @@
-import { BarChart3 } from 'lucide-react'
+import {
+  ArrowUpRight,
+  BarChart3,
+  CalendarCheck,
+  Boxes,
+  HeartHandshake,
+  IndianRupee,
+  UsersRound,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { DataBoundary } from '@/components/DataBoundary'
 import { PageHeader } from '@/components/inventory/ui'
-import { MetricCard } from '@/components/reports/MetricCard'
 import { PeriodPicker } from '@/components/reports/PeriodPicker'
 import { defaultPeriod } from '@/components/reports/periods'
-import { useRpt, type RptKey } from '@/components/reports/useRpt'
+import { FAMILIES } from '@/components/reports/families'
+import { Headline } from '@/components/reports/Headline'
+import { useRpt } from '@/components/reports/useRpt'
 import { usePermissions } from '@/features/permissions/usePermissions'
-import { useOrganization } from '@/features/organization/useOrganization'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { useResource } from '@/hooks/useResource'
-import { Perm } from '@/lib/permissions'
-import { paths } from '@/routes/paths'
-import { reportsApi } from '@/services/reportsService'
-import type { ReportKey, ReportPeriod } from '@/types/reports'
+import type { ReportPeriod } from '@/types/reports'
 
-interface Family {
-  id: string
-  label: RptKey
-  to: string
-  allowed: (can: (permission: string) => boolean) => boolean
-  headline?: ReportKey
-}
-
-const FAMILIES: readonly Family[] = [
-  {
-    id: 'financial',
-    label: 'reports.nav.financial',
-    to: paths.reportsFinancial,
-    allowed: (c) => c(Perm.REPORT_FINANCIAL),
-    headline: 'financial-summary',
-  },
-  {
-    id: 'appointments',
-    label: 'reports.nav.appointments',
-    to: paths.reportsAppointments,
-    allowed: (c) => c(Perm.REPORT_OPERATIONS),
-    headline: 'appointments-summary',
-  },
-  {
-    id: 'customers',
-    label: 'reports.nav.customers',
-    to: paths.reportsCustomers,
-    allowed: (c) => c(Perm.REPORT_OPERATIONS),
-  },
-  {
-    id: 'inventory',
-    label: 'reports.nav.inventory',
-    to: paths.reportsInventory,
-    allowed: (c) => c(Perm.INVENTORY_REPORT),
-    headline: 'inventory-summary',
-  },
-  { id: 'staff', label: 'reports.nav.staff', to: paths.reportsStaff, allowed: (c) => c(Perm.REPORT_STAFF) },
-  {
-    id: 'experience',
-    label: 'reports.nav.experience',
-    to: paths.reportsExperience,
-    allowed: (c) => c(Perm.REVIEW_READ) && c(Perm.COMPLAINT_READ),
-    headline: 'experience-summary',
-  },
-  { id: 'mine', label: 'reports.nav.mine', to: paths.reportsMine, allowed: (c) => c(Perm.REPORT_READ_OWN) },
-  { id: 'insights', label: 'reports.nav.insights', to: paths.reportsInsights, allowed: (c) => c(Perm.REPORT_INSIGHTS) },
-]
-
-function Headline({ reportKey, period }: { reportKey: ReportKey; period: ReportPeriod }) {
-  const { t } = useRpt()
-  const { current } = useOrganization()
-  const org = current?.id ?? ''
-  const resource = useResource(
-    (signal) => reportsApi.report(org, reportKey, period, undefined, signal),
-    [org, reportKey, period.from, period.to],
-    !!org,
-  )
-  return (
-    <DataBoundary
-      resource={resource}
-      isEmpty={(r) => r.metrics.length === 0}
-      emptyIcon={BarChart3}
-      emptyTitle={t('reports.common.noData')}
-      loadFailed={t('reports.common.loadFailed')}
-    >
-      {(result) => (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {result.metrics.slice(0, 4).map((m) => (
-            <MetricCard key={m.key} metric={m} />
-          ))}
-        </div>
-      )}
-    </DataBoundary>
-  )
+const ICONS: Record<string, LucideIcon> = {
+  financial: IndianRupee,
+  appointments: CalendarCheck,
+  customers: Users,
+  inventory: Boxes,
+  staff: UsersRound,
+  experience: HeartHandshake,
 }
 
 /** The reports this person may open, with the headline figures of the main ones. Nothing here is hard-coded data. */
@@ -109,20 +47,35 @@ export function ReportsOverviewPage() {
       ) : (
         <>
           <PeriodPicker value={period} onChange={setPeriod} />
-          <div className="space-y-6">
-            {families.map((f) => (
-              <section key={f.id} aria-labelledby={`fam-${f.id}`} className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id={`fam-${f.id}`} className="text-lg font-semibold">
-                    {t(f.label)}
-                  </h2>
-                  <Link className="text-sm underline-offset-2 hover:underline" to={f.to}>
-                    {t('reports.overview.open')}: {t(f.label)}
-                  </Link>
-                </div>
-                {f.headline ? <Headline reportKey={f.headline} period={period} /> : null}
-              </section>
-            ))}
+          <div className="grid items-start gap-4 xl:grid-cols-2">
+            {families.map((f, index) => {
+              const Icon = ICONS[f.id] ?? BarChart3
+              return (
+                <section
+                  key={f.id}
+                  aria-labelledby={`fam-${f.id}`}
+                  className="reveal space-y-3 rounded-2xl border bg-card p-5 shadow-card"
+                  style={{ ['--i' as string]: Math.min(index, 8) }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id={`fam-${f.id}`} className="flex items-center gap-2.5 text-lg font-semibold">
+                      <span className="grid size-9 place-items-center rounded-xl bg-primary/12 text-primary">
+                        <Icon className="size-4.5" aria-hidden="true" />
+                      </span>
+                      {t(f.label)}
+                    </h2>
+                    <Link
+                      className="press inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-primary underline-offset-2 hover:bg-primary/8 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      to={f.to}
+                    >
+                      {t('reports.overview.open')}: {t(f.label)}
+                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                  {f.headline ? <Headline reportKey={f.headline} period={period} /> : null}
+                </section>
+              )
+            })}
           </div>
         </>
       )}

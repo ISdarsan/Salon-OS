@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { DataBoundary } from '@/components/DataBoundary'
+import { FormShell } from '@/components/inventory/FormShell'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
@@ -34,57 +35,68 @@ function SettingsForm({ org, data }: { org: string; data: InventorySettings }) {
     })
   }
   return (
-    <form onSubmit={submit} className="max-w-xl space-y-4">
-      <SelectField
-        label={t('inventory.settings.trigger')}
-        value={trigger}
-        onChange={(event) => setTrigger(event.target.value)}
-        help={t('inventory.settings.triggerHelp')}
-      >
-        <option value="">{t('inventory.settings.recommended', { value: data.effective_consumption_trigger })}</option>
-        <option value="appointment_completed">{t('inventory.settings.appointmentCompleted')}</option>
-        <option value="invoice_issued">{t('inventory.settings.invoiceIssued')}</option>
-        <option value="manual_only">{t('inventory.settings.manualOnly')}</option>
-      </SelectField>
-      <SelectField
-        label={t('inventory.settings.posting')}
-        value={posting}
-        onChange={(event) => setPosting(event.target.value)}
-        help={t('inventory.settings.postingHelp')}
-      >
-        <option value="">{t('inventory.settings.notDecided')}</option>
-        <option value="manual">{t('inventory.settings.postManual')}</option>
-        <option value="on_invoice">{t('inventory.settings.postOnInvoice')}</option>
-        <option value="on_full_payment">{t('inventory.settings.postOnPayment')}</option>
-      </SelectField>
-      <FormField
-        label={t('inventory.settings.tolerance')}
-        inputMode="decimal"
-        value={tolerance}
-        onChange={(event) => setTolerance(event.target.value)}
-      />
-      <FormField
-        label={t('inventory.settings.alertDays')}
-        inputMode="numeric"
-        value={alertDays}
-        onChange={(event) => setAlertDays(event.target.value)}
-      />
-      <SelectField
-        label={t('inventory.settings.partialKits')}
-        value={partial}
-        onChange={(event) => setPartial(event.target.value)}
-      >
-        <option value="">{t('inventory.settings.notDecided')}</option>
-        <option value="true">{t('inventory.settings.yes')}</option>
-        <option value="false">{t('inventory.settings.no')}</option>
-      </SelectField>
-      <p className="text-xs text-muted-foreground">{t('inventory.settings.neverInvented')}</p>
-      <FormError error={action.failure} />
-      {action.done ? <p role="status">{t('inventory.common.saved')}</p> : null}
-      <Button type="submit" disabled={action.busy}>
-        {t('inventory.common.save')}
-      </Button>
-    </form>
+    <FormShell
+      onSubmit={submit}
+      details={
+        <div className="grid gap-4 md:grid-cols-2">
+          <SelectField
+            label={t('inventory.settings.trigger')}
+            value={trigger}
+            onChange={(event) => setTrigger(event.target.value)}
+            help={t('inventory.settings.triggerHelp')}
+          >
+            <option value="">
+              {t('inventory.settings.recommended', { value: data.effective_consumption_trigger })}
+            </option>
+            <option value="appointment_completed">{t('inventory.settings.appointmentCompleted')}</option>
+            <option value="invoice_issued">{t('inventory.settings.invoiceIssued')}</option>
+            <option value="manual_only">{t('inventory.settings.manualOnly')}</option>
+          </SelectField>
+          <SelectField
+            label={t('inventory.settings.posting')}
+            value={posting}
+            onChange={(event) => setPosting(event.target.value)}
+            help={t('inventory.settings.postingHelp')}
+          >
+            <option value="">{t('inventory.settings.notDecided')}</option>
+            <option value="manual">{t('inventory.settings.postManual')}</option>
+            <option value="on_invoice">{t('inventory.settings.postOnInvoice')}</option>
+            <option value="on_full_payment">{t('inventory.settings.postOnPayment')}</option>
+          </SelectField>
+          <FormField
+            label={t('inventory.settings.tolerance')}
+            inputMode="decimal"
+            value={tolerance}
+            onChange={(event) => setTolerance(event.target.value)}
+          />
+          <FormField
+            label={t('inventory.settings.alertDays')}
+            inputMode="numeric"
+            value={alertDays}
+            onChange={(event) => setAlertDays(event.target.value)}
+          />
+          <SelectField
+            label={t('inventory.settings.partialKits')}
+            value={partial}
+            onChange={(event) => setPartial(event.target.value)}
+          >
+            <option value="">{t('inventory.settings.notDecided')}</option>
+            <option value="true">{t('inventory.settings.yes')}</option>
+            <option value="false">{t('inventory.settings.no')}</option>
+          </SelectField>
+        </div>
+      }
+      aside={
+        <>
+          <p className="text-xs text-muted-foreground">{t('inventory.settings.neverInvented')}</p>
+          <FormError error={action.failure} />
+          {action.done ? <p role="status">{t('inventory.common.saved')}</p> : null}
+          <Button type="submit" disabled={action.busy}>
+            {t('inventory.common.save')}
+          </Button>
+        </>
+      }
+    />
   )
 }
 

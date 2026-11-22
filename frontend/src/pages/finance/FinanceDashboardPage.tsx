@@ -1,3 +1,4 @@
+import { FilterBar } from '@/components/ui/surface'
 import { BarChart3 } from 'lucide-react'
 import { useState } from 'react'
 import { DataBoundary } from '@/components/DataBoundary'
@@ -29,7 +30,7 @@ export function FinanceDashboardPage() {
   return (
     <section className="space-y-5">
       <PageHeader title={t('finance.dashboard.title')} description={t('finance.dashboard.description')} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <FilterBar className="md:grid-cols-2" label={t('finance.dashboard.title')}>
         <FormField
           label={t('finance.common.month')}
           type="month"
@@ -37,7 +38,7 @@ export function FinanceDashboardPage() {
           onChange={(e) => setMonth(e.target.value)}
         />
         <BranchFilter value={branch} onChange={setBranch} />
-      </div>
+      </FilterBar>
       <DataBoundary
         resource={summary}
         isEmpty={() => false}
@@ -47,9 +48,9 @@ export function FinanceDashboardPage() {
       >
         {(s) => (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
               {s.expenses ? (
-                <>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <Figure label={t('finance.dashboard.monthlyExpenses')}>
                     <Money value={s.expenses.total} />
                   </Figure>
@@ -65,10 +66,10 @@ export function FinanceDashboardPage() {
                   <Figure label={t('finance.dashboard.paidExpenses')}>
                     <Money value={s.expenses.paid} />
                   </Figure>
-                </>
+                </div>
               ) : null}
               {s.payroll ? (
-                <>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <Figure label={t('finance.dashboard.payrollCost')}>
                     <Money value={s.payroll.net_total} />
                   </Figure>
@@ -78,15 +79,15 @@ export function FinanceDashboardPage() {
                   <Figure label={t('finance.dashboard.payrollOutstanding')}>
                     <Money value={s.payroll.outstanding_total} />
                   </Figure>
-                </>
+                </div>
               ) : null}
               {s.advances ? (
-                <>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <Figure label={t('finance.dashboard.advancesOutstanding')}>
                     <Money value={s.advances.outstanding} />
                   </Figure>
                   <Figure label={t('finance.dashboard.pendingAdvances')}>{s.advances.pending_requests}</Figure>
-                </>
+                </div>
               ) : null}
             </div>
             {s.payroll ? (

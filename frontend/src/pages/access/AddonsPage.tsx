@@ -55,7 +55,7 @@ export function AddonsPage() {
           <div className="space-y-6">
             <ul className="grid gap-3 md:grid-cols-3" aria-label={t('access.addons.catalogue')}>
               {catalogue.map((a) => (
-                <li key={a.key} className="space-y-2 rounded-xl border p-3 text-sm">
+                <li key={a.key} className="reveal lift space-y-2 rounded-2xl border bg-card p-4 text-sm shadow-card">
                   <div className="font-medium">{a.label}</div>
                   <p className="text-muted-foreground">{a.description}</p>
                   <p className="text-xs">
@@ -104,7 +104,7 @@ export function AddonsPage() {
                   <div className="space-y-5">
                     <form
                       onSubmit={submit}
-                      className="space-y-3 rounded-xl border p-4"
+                      className="space-y-3 rounded-2xl border bg-card p-5 shadow-card"
                       aria-label={t('access.addons.grant')}
                     >
                       <h2 className="text-sm font-semibold">{t('access.addons.grant')}</h2>
@@ -173,7 +173,7 @@ export function AddonsPage() {
                       {held.length === 0 ? (
                         <p className="text-sm text-muted-foreground">{t('access.addons.noneHeld')}</p>
                       ) : (
-                        <ul className="divide-y rounded-xl border">
+                        <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
                           {held.map(({ person: p, membership: m }) => (
                             <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                               <span>
@@ -224,7 +224,7 @@ export function AddonsPage() {
               {t('access.addons.rolloutTitle')}
             </h2>
             <p className="text-sm text-muted-foreground">{t('access.addons.rolloutHelp')}</p>
-            <p role="status" className="rounded-lg border p-3 text-sm">
+            <p role="status" className="rounded-xl bg-muted/40 p-3 ring-1 ring-border text-sm">
               {state.bundle_still_has_reports
                 ? t('access.addons.rolloutStillHas', { permissions: state.permissions.join(', ') })
                 : t('access.addons.rolloutDone')}{' '}
@@ -235,7 +235,7 @@ export function AddonsPage() {
             {state.rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('access.addons.rolloutNoManagers')}</p>
             ) : (
-              <ul className="divide-y rounded-xl border">
+              <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
                 {state.rows.map((r) => (
                   <li
                     key={`${r.user_id}-${r.branch_id}`}

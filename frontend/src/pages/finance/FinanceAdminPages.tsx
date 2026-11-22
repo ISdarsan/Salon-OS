@@ -46,7 +46,10 @@ export function ExpenseCategoriesPage() {
   return (
     <section className="space-y-5">
       <PageHeader title={t('finance.categories.title')} description={t('finance.categories.description')} />
-      <form onSubmit={submit} className="grid max-w-3xl gap-3 rounded-xl border p-4 md:grid-cols-3 md:items-end">
+      <form
+        onSubmit={submit}
+        className="grid max-w-3xl gap-3 rounded-2xl border bg-card p-5 shadow-card md:grid-cols-3 md:items-end"
+      >
         <FormField
           label={t('finance.categories.name')}
           value={name}
@@ -177,7 +180,7 @@ function OrganizationForm({ org, settings, onSaved }: { org: string; settings: F
     })
   }
   return (
-    <form onSubmit={submit} className="grid max-w-3xl gap-4 rounded-xl border p-4 md:grid-cols-2">
+    <form onSubmit={submit} className="grid max-w-3xl gap-4 rounded-2xl border bg-card p-5 shadow-card md:grid-cols-2">
       <FormField
         label={t('finance.settings.payrollDay')}
         type="number"

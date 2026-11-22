@@ -2,6 +2,7 @@ import { ClipboardList } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { DataBoundary } from '@/components/DataBoundary'
+import { FormShell } from '@/components/inventory/FormShell'
 import { FormError } from '@/components/FormError'
 import { CheckField } from '@/components/forms/CheckField'
 import { FormField } from '@/components/forms/FormField'
@@ -50,42 +51,49 @@ function NewOrder({ branchId, onCreated }: { branchId: string; onCreated: () => 
     })
   }
   return (
-    <form onSubmit={submit} className="max-w-4xl space-y-4 rounded-xl border p-4">
-      <h2 className="text-lg font-semibold">{t('inventory.purchasing.newOrder')}</h2>
-      <div className="grid gap-3 md:grid-cols-2">
-        <SelectField
-          label={t('inventory.purchasing.supplier')}
-          value={supplier}
-          onChange={(event) => setSupplier(event.target.value)}
-        >
-          <option value="">{t('inventory.purchasing.chooseSupplier')}</option>
-          {(suppliers.data?.items ?? [])
-            .filter((s) => s.status === 'active')
-            .map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-        </SelectField>
-        <FormField
-          label={t('inventory.purchasing.reference')}
-          value={reference}
-          maxLength={80}
-          onChange={(event) => setReference(event.target.value)}
-        />
-      </div>
-      <LinesEditor rows={rows} onChange={setRows} products={products.data?.items ?? []} cost />
-      <CheckField
-        label={t('inventory.purchasing.placeNow')}
-        checked={place}
-        onChange={(event) => setPlace(event.target.checked)}
-      />
-      <p className="text-xs text-muted-foreground">{t('inventory.purchasing.help')}</p>
-      <FormError error={action.failure} />
-      <Button type="submit" disabled={action.busy || !lines || !supplier}>
-        {t('inventory.purchasing.create')}
-      </Button>
-    </form>
+    <FormShell
+      onSubmit={submit}
+      title={t('inventory.purchasing.newOrder')}
+      details={
+        <div className="grid gap-3 md:grid-cols-2">
+          <SelectField
+            label={t('inventory.purchasing.supplier')}
+            value={supplier}
+            onChange={(event) => setSupplier(event.target.value)}
+          >
+            <option value="">{t('inventory.purchasing.chooseSupplier')}</option>
+            {(suppliers.data?.items ?? [])
+              .filter((s) => s.status === 'active')
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+          </SelectField>
+          <FormField
+            label={t('inventory.purchasing.reference')}
+            value={reference}
+            maxLength={80}
+            onChange={(event) => setReference(event.target.value)}
+          />
+        </div>
+      }
+      lines={<LinesEditor rows={rows} onChange={setRows} products={products.data?.items ?? []} cost />}
+      aside={
+        <>
+          <CheckField
+            label={t('inventory.purchasing.placeNow')}
+            checked={place}
+            onChange={(event) => setPlace(event.target.checked)}
+          />
+          <p className="text-xs text-muted-foreground">{t('inventory.purchasing.help')}</p>
+          <FormError error={action.failure} />
+          <Button type="submit" disabled={action.busy || !lines || !supplier}>
+            {t('inventory.purchasing.create')}
+          </Button>
+        </>
+      }
+    />
   )
 }
 

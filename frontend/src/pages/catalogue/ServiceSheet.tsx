@@ -242,7 +242,7 @@ export function ServiceSheet({ organizationId, service, categories, onClose, onS
             {creating ? (
               <>
                 {options.map((option, index) => (
-                  <fieldset key={index} className="space-y-3 rounded-lg border p-3">
+                  <fieldset key={index} className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <FormField
                         label={t('catalogue.form.optionLabel')}
@@ -384,7 +384,7 @@ function VariantEditor({
   }
 
   return (
-    <fieldset className="space-y-3 rounded-lg border p-3">
+    <fieldset className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
       <legend className="flex items-center gap-2 px-1 text-sm font-medium">
         {variant.label ?? t('variantTypes.standard')}
         <StatusBadge status={variant.status} />

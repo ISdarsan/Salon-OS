@@ -1,3 +1,4 @@
+import { FilterBar } from '@/components/ui/surface'
 import { Wallet } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -58,7 +59,7 @@ export function PayrollPage() {
       {permissions.canAnywhere(Perm.PAYROLL_GENERATE) ? (
         <form
           onSubmit={submit}
-          className="grid max-w-xl gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_auto] sm:items-end"
+          className="grid max-w-xl gap-3 rounded-2xl border bg-card p-5 shadow-card sm:grid-cols-[1fr_auto] sm:items-end"
         >
           {selectedBranchId ? (
             <FormField
@@ -79,7 +80,7 @@ export function PayrollPage() {
           </div>
         </form>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <FilterBar className="">
         <BranchFilter value={branch} onChange={setBranch} />
         <FormField
           label={t('finance.common.month')}
@@ -95,7 +96,7 @@ export function PayrollPage() {
             </option>
           ))}
         </SelectField>
-      </div>
+      </FilterBar>
       <DataBoundary
         resource={runs}
         isEmpty={(list) => list.length === 0}

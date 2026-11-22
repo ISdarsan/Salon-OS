@@ -7,6 +7,7 @@ import { FormField } from '@/components/forms/FormField'
 import { PageHeader } from '@/components/inventory/ui'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Initial } from '@/components/ui/initial'
 import { useBranch } from '@/features/branch/useBranch'
 import { useOrganization } from '@/features/organization/useOrganization'
 import { usePermissions } from '@/features/permissions/usePermissions'
@@ -66,7 +67,10 @@ export function UsersAccessPage() {
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
+      <div
+        className="grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4"
+        role="search"
+      >
         <FormField label={t('access.list.search')} value={q} onChange={(event) => setQ(event.target.value)} />
         <SelectField label={t('access.list.role')} value={role} onChange={(event) => setRole(event.target.value)}>
           <option value="">{t('access.list.anyRole')}</option>
@@ -112,9 +116,13 @@ export function UsersAccessPage() {
             <p className="text-sm text-muted-foreground">
               {data.total} {t('access.list.total')}
             </p>
-            <ul className="divide-y rounded-xl border">
+            <ul className="space-y-2">
               {data.items.map((u) => (
-                <li key={u.profile_id} className="flex flex-wrap items-start justify-between gap-3 p-3">
+                <li
+                  key={u.profile_id}
+                  className="reveal lift flex flex-wrap items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-card"
+                >
+                  <Initial name={u.full_name ?? u.email} />
                   <div className="min-w-0 flex-1 basis-56">
                     <div className="break-words font-medium">
                       {u.full_name ?? u.email}

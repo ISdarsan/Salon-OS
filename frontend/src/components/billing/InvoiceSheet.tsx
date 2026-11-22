@@ -292,7 +292,7 @@ function CollectForm({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      className="space-y-3 rounded-lg border p-3"
+      className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border"
       aria-label={t('billing.invoices.collectTitle')}
     >
       <h3 className="font-medium">{t('billing.invoices.collectTitle')}</h3>
@@ -349,7 +349,7 @@ function RefundForm({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      className="space-y-3 rounded-lg border p-3"
+      className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border"
       aria-label={t('billing.invoices.refund')}
     >
       <h3 className="font-medium">{t('billing.invoices.refund')}</h3>

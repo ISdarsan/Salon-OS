@@ -9,7 +9,6 @@ import {
   CardList,
   CardRow,
   ComplaintStatusBadge,
-  Figure,
   PriorityBadge,
   TextArea,
 } from '@/components/complaints/shared'
@@ -20,6 +19,7 @@ import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
 import { useAction } from '@/components/inventory/useAction'
 import { PageHeader } from '@/components/inventory/ui'
+import { MetricTile } from '@/components/ui/surface'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useBranch } from '@/features/branch/useBranch'
@@ -103,9 +103,19 @@ export function ComplaintsPage() {
       />
       {isManagement && summary.data ? (
         <div className="grid gap-3 sm:grid-cols-3">
-          <Figure label={t('feedback.manage.summaryOpen')}>{summary.data.open_total}</Figure>
-          <Figure label={t('feedback.manage.summaryUnassigned')}>{summary.data.unassigned}</Figure>
-          <Figure label={t('feedback.manage.summaryOverdue')}>{summary.data.overdue}</Figure>
+          <MetricTile order={0} label={t('feedback.manage.summaryOpen')} value={summary.data.open_total} />
+          <MetricTile
+            order={1}
+            label={t('feedback.manage.summaryUnassigned')}
+            value={summary.data.unassigned}
+            tone={summary.data.unassigned > 0 ? 'warn' : 'neutral'}
+          />
+          <MetricTile
+            order={2}
+            label={t('feedback.manage.summaryOverdue')}
+            value={summary.data.overdue}
+            tone={summary.data.overdue > 0 ? 'warn' : 'neutral'}
+          />
         </div>
       ) : null}
       {canLog ? (
@@ -113,7 +123,11 @@ export function ComplaintsPage() {
           <Button onClick={() => setLogging(true)}>{t('feedback.manage.log')}</Button>
         </div>
       ) : null}
-      <form role="search" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()}>
+      <form
+        role="search"
+        className="grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4"
+        onSubmit={(e) => e.preventDefault()}
+      >
         {isManagement ? (
           <BranchFilter
             value={branch}
@@ -266,7 +280,16 @@ function ComplaintRows({ rows, onOpen }: { rows: Complaint[]; onOpen: (id: strin
   return (
     <CardList>
       {rows.map((c) => (
-        <CardRow key={c.id}>
+        <CardRow
+          key={c.id}
+          accent={
+            c.priority === 'urgent' || c.priority === 'high'
+              ? 'warn'
+              : c.status === 'RESOLVED' || c.status === 'CLOSED'
+                ? 'good'
+                : undefined
+          }
+        >
           <div className="min-w-0 flex-1 basis-56">
             <div className="font-medium">{c.subject}</div>
             <div className="text-xs text-muted-foreground">
@@ -364,7 +387,7 @@ function DetailBody({
   )
   return (
     <div className="space-y-5 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-muted/60 p-4 ring-1 ring-border">
         <ComplaintStatusBadge status={d.status} />
         <PriorityBadge priority={d.priority} />
         <span className="text-muted-foreground">
@@ -372,13 +395,13 @@ function DetailBody({
         </span>
       </div>
       {d.review_id ? <p className="text-muted-foreground">{t('feedback.manage.relatedReview')}</p> : null}
-      <div>
-        <h3 className="font-semibold">{t('feedback.manage.description2')}</h3>
+      <div className="rounded-2xl border bg-card p-4 shadow-card">
+        <h3 className="mb-1 font-semibold">{t('feedback.manage.description2')}</h3>
         <p className="whitespace-pre-wrap">{d.description}</p>
       </div>
       {d.resolution_notes ? (
-        <div className="rounded-lg border bg-muted p-3">
-          <h3 className="font-semibold">{t('feedback.manage.resolution')}</h3>
+        <div className="rounded-2xl border border-primary/30 bg-primary/8 p-4">
+          <h3 className="font-semibold text-primary">{t('feedback.manage.resolution')}</h3>
           <p className="whitespace-pre-wrap">{d.resolution_notes}</p>
         </div>
       ) : null}
@@ -386,14 +409,14 @@ function DetailBody({
       <Conversation org={org} d={d} onChanged={onChanged} closed={closed} />
 
       {d.can_manage && !closed ? (
-        <div className="space-y-4">
+        <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-card">
           <h3 className="font-semibold">{t('feedback.manage.actions')}</h3>
           <AssignForm org={org} d={d} onChanged={onChanged} />
           <DetailsForm org={org} d={d} categories={categories} onChanged={onChanged} />
         </div>
       ) : null}
 
-      <div className="space-y-2">
+      <div className="space-y-2 rounded-2xl border bg-card p-4 shadow-card">
         <h3 className="font-semibold">{t('feedback.manage.moveTo')}</h3>
         {next.length === 0 ? (
           <p className="text-muted-foreground">{t('feedback.manage.moveToNone')}</p>
@@ -411,9 +434,12 @@ function DetailBody({
       {d.history.length > 0 ? (
         <div className="space-y-2">
           <h3 className="font-semibold">{t('feedback.manage.history')}</h3>
-          <ol className="space-y-1">
+          <ol className="ml-1.5 space-y-3 border-l-2 border-border pl-4">
             {d.history.map((h, i) => (
-              <li key={`${h.created_at}-${i}`} className="text-xs text-muted-foreground">
+              <li
+                key={`${h.created_at}-${i}`}
+                className="relative text-xs text-muted-foreground before:absolute before:top-1 before:-left-[1.3rem] before:size-2 before:rounded-full before:bg-[var(--copper)] before:content-['']"
+              >
                 <span className="font-medium text-foreground">{t(`feedback.status.${h.to_status}` as FbKey)}</span> ·{' '}
                 {format.dateTime(h.created_at)}
                 {h.actor_name ? ` · ${t('feedback.manage.by', { name: h.actor_name })}` : ''}
@@ -501,7 +527,7 @@ function Conversation({
             <li
               key={m.id}
               className={cn(
-                'rounded-lg border p-3',
+                'rounded-2xl border p-3',
                 m.visibility === 'internal' ? 'border-amber-500/50 bg-amber-500/10' : 'bg-muted',
               )}
             >
@@ -563,7 +589,7 @@ function AssignForm({ org, d, onChanged }: { org: string; d: ComplaintDetail; on
   }
   if (resolved) return null
   return (
-    <form className="space-y-2 rounded-lg border p-3" onSubmit={submit}>
+    <form className="space-y-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border" onSubmit={submit}>
       <SelectField
         label={t('feedback.manage.assignTo')}
         value={staffId}
@@ -614,7 +640,7 @@ function DetailsForm({
     })
   }
   return (
-    <form className="space-y-2 rounded-lg border p-3" onSubmit={submit}>
+    <form className="space-y-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border" onSubmit={submit}>
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
           label={t('feedback.manage.setPriority')}
@@ -727,7 +753,7 @@ function LogSheet({
             ))}
           </SelectField>
           {customer ? (
-            <div className="flex items-center justify-between gap-2 rounded-lg border p-2 text-sm">
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 p-2 ring-1 ring-border text-sm">
               <span>{t('feedback.manage.chosenCustomer', { name: customer.full_name })}</span>
               <Button type="button" size="sm" variant="ghost" onClick={() => setCustomer(null)}>
                 {t('feedback.common.cancel')}

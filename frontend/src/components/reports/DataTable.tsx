@@ -30,7 +30,7 @@ export function DataTable({ table }: { table: ReportTable }) {
       <div className="overflow-x-auto rounded-xl border" tabIndex={0} role="region" aria-label={table.title}>
         <table className="w-full text-left text-sm">
           <caption className="sr-only">{table.title}</caption>
-          <thead className="bg-muted/50">
+          <thead className="sticky top-0 bg-muted/70 text-xs tracking-wide text-muted-foreground uppercase backdrop-blur">
             <tr>
               {table.columns.map((c) => {
                 const numeric = NUMERIC_KINDS.includes(c.kind)
@@ -65,7 +65,7 @@ export function DataTable({ table }: { table: ReportTable }) {
               </tr>
             ) : (
               rows.map((row, i) => (
-                <tr key={i} className="border-t">
+                <tr key={i} className="border-t transition-colors duration-150 hover:bg-muted/40">
                   {table.columns.map((c) => (
                     <td
                       key={c.key}

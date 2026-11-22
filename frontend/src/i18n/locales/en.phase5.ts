@@ -83,6 +83,7 @@ export const phase5 = {
     book: {
       intro: 'Choose a branch, services and a time. The salon confirms every request.',
       progress: 'Booking progress',
+      stepOf: 'Step {{current}} of {{total}}',
       steps: {
         branch: 'Where',
         services: 'What',

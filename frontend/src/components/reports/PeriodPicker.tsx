@@ -27,7 +27,11 @@ export function PeriodPicker({ value, onChange }: { value: ReportPeriod; onChang
     if (!periodProblem(from, to) && from && to) onChange({ ...value, from, to })
   }
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label={t('reports.common.period')}>
+    <div
+      className="grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4"
+      role="group"
+      aria-label={t('reports.common.period')}
+    >
       <SelectField
         label={t('reports.periods.label')}
         value={preset}

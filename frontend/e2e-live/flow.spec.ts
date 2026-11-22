@@ -108,7 +108,7 @@ test('2. manager adds stock through a goods receipt (UI); ledger and branch bala
   expect(ledger[0]).toMatchObject({ movement_type: 'inward', quantity: '500.000', reference_type: 'goods_receipt' })
   // the screen shows the same history and balance
   await page.goto(`/inventory/products/${tube}`)
-  await expect(page.getByText('inward')).toBeVisible()
+  await expect(page.getByText('inward', { exact: true })).toBeVisible()
   await expect(page.getByText('500 g').first()).toBeVisible()
   await context.close()
 })

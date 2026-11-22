@@ -1,8 +1,10 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { CalendarOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataBoundary } from '@/components/DataBoundary'
+import { LeaveStatusBadge } from '@/components/LeaveStatusBadge'
 import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
 import { FormError } from '@/components/FormError'
@@ -67,10 +69,7 @@ export function MyLeavePage() {
 
   return (
     <section className="mx-auto max-w-xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('myLeave.title')}</h1>
-        <p className="text-muted-foreground">{t('myLeave.description')}</p>
-      </div>
+      <PageHeader title={t('myLeave.title')} description={t('myLeave.description')} />
 
       <form
         className="space-y-4 rounded-2xl border p-5"
@@ -120,10 +119,10 @@ export function MyLeavePage() {
           {(page) => (
             <ul className="space-y-2">
               {page.items.map((r) => (
-                <li key={r.id} className="space-y-1 rounded-xl border p-4 text-sm">
+                <li key={r.id} className="space-y-1 rounded-2xl border bg-card p-5 shadow-card text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{r.leave_type_name}</span>
-                    <span className="rounded-full border px-2 py-0.5 text-xs">{t(`leaveStatus.${r.status}`)}</span>
+                    <LeaveStatusBadge status={r.status} />
                   </div>
                   <p>
                     {formatDateKey(r.start_date, i18n.language)}

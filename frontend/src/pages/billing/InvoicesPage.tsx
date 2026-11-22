@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InvoiceSheet } from '@/components/billing/InvoiceSheet'
 import { DataBoundary } from '@/components/DataBoundary'
+import { PageHeader } from '@/components/ui/page-header'
 import { FormField } from '@/components/forms/FormField'
+import { FilterBar } from '@/components/ui/surface'
 import { SelectField } from '@/components/forms/SelectField'
 import { CustomerPicker, type CustomerChoice } from '@/components/scheduling/pickers'
 import { Badge } from '@/components/ui/badge'
@@ -54,11 +56,8 @@ export function InvoicesPage() {
 
   return (
     <section className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('billing.invoices.title')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('billing.invoices.description')}</p>
-      </div>
-      <div className="grid gap-3 md:grid-cols-3">
+      <PageHeader title={t('billing.invoices.title')} description={t('billing.invoices.description')} />
+      <FilterBar label={t('billing.invoices.title')}>
         <FormField
           label={t('billing.invoices.search')}
           value={q}
@@ -89,7 +88,7 @@ export function InvoicesPage() {
             }}
           />
         </div>
-      </div>
+      </FilterBar>
       <DataBoundary
         resource={list}
         isEmpty={(page) => page.items.length === 0}

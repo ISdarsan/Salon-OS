@@ -85,7 +85,7 @@ export function LegacyAccountsPage() {
             ready.some((r) => r.permissions_added.length > 0 && !choice(r.membership_id).accept)
           return (
             <div className="space-y-4">
-              <ul className="divide-y rounded-xl border">
+              <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
                 {data.rows.map((r) => {
                   const c = choice(r.membership_id)
                   const revoked = r.status === 'revoked'
@@ -184,7 +184,10 @@ export function LegacyAccountsPage() {
         }}
       </DataBoundary>
       {result ? (
-        <section aria-labelledby="legacy-result" className="space-y-1 rounded-lg border p-4 text-sm">
+        <section
+          aria-labelledby="legacy-result"
+          className="space-y-1 rounded-xl bg-muted/40 p-4 ring-1 ring-border text-sm"
+        >
           <h2 id="legacy-result" className="font-semibold">
             {t('access.legacy.resultTitle')}
           </h2>

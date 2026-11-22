@@ -8,6 +8,7 @@ import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FilterBar } from '@/components/ui/surface'
 import { useBranch } from '@/features/branch/useBranch'
 import { useOrganization } from '@/features/organization/useOrganization'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -51,7 +52,7 @@ export function InventoryProductsPage({ mode }: { mode: 'catalogue' | 'stock' })
         title={t(mode === 'stock' ? 'inventory.stock.title' : 'inventory.products.title')}
         description={t(mode === 'stock' ? 'inventory.stock.description' : 'inventory.products.description')}
       />
-      <div className="grid gap-3 md:grid-cols-3">
+      <FilterBar>
         <FormField
           label={t('inventory.common.search')}
           value={q}
@@ -84,7 +85,7 @@ export function InventoryProductsPage({ mode }: { mode: 'catalogue' | 'stock' })
           <option value="low">{t('inventory.flags.low')}</option>
           <option value="negative">{t('inventory.flags.negative')}</option>
         </SelectField>
-      </div>
+      </FilterBar>
       {!selectedBranchId ? (
         <p className="text-sm text-muted-foreground">{t('inventory.common.allBranchesNote')}</p>
       ) : null}
@@ -99,6 +100,7 @@ export function InventoryProductsPage({ mode }: { mode: 'catalogue' | 'stock' })
         {(page) => (
           <>
             <SimpleTable
+              className="max-sm:[&_td:nth-child(2)]:hidden max-sm:[&_td:nth-child(4)]:hidden max-sm:[&_th:nth-child(2)]:hidden max-sm:[&_th:nth-child(4)]:hidden"
               columns={[
                 t('inventory.cols.product'),
                 t('inventory.cols.kind'),
@@ -121,6 +123,17 @@ export function InventoryProductsPage({ mode }: { mode: 'catalogue' | 'stock' })
                   <Td>{t(row.kind === 'retail' ? 'inventory.kind.retail' : 'inventory.kind.consumable')}</Td>
                   <Td right>
                     {qty(row.quantity)} {row.base_unit}
+                    {Number(row.min_stock ?? 0) > 0 && Number(row.quantity) >= 0 ? (
+                      <span
+                        className="mt-1.5 ml-auto block h-1 w-20 overflow-hidden rounded-full bg-muted"
+                        aria-hidden="true"
+                      >
+                        <span
+                          className={`meter-fill block h-full rounded-full ${row.is_low ? 'bg-[var(--copper)]' : 'bg-primary'}`}
+                          style={{ width: `${Math.min(1, Number(row.quantity) / Number(row.min_stock)) * 100}%` }}
+                        />
+                      </span>
+                    ) : null}
                   </Td>
                   <Td right>{row.min_stock ? qty(row.min_stock) : '—'}</Td>
                   <Td>

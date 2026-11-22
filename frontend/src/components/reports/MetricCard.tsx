@@ -11,12 +11,18 @@ export function MetricCard({ metric, definition }: { metric: ReportMetric; defin
   const id = useId()
   const change = formatChange(metric.change)
   return (
-    <div role="group" aria-labelledby={id} className="space-y-1 rounded-xl border p-3">
+    <div
+      role="group"
+      aria-labelledby={id}
+      className="space-y-1.5 rounded-xl border bg-card p-4 shadow-card transition-shadow duration-200 hover:shadow-raised"
+    >
       <div id={id} className="text-sm text-muted-foreground">
         {metric.label}
       </div>
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-xl font-semibold tabular-nums">{formatValue(metric.value, metric.kind, language)}</span>
+        <span className="text-2xl font-semibold tracking-tight tabular-nums">
+          {formatValue(metric.value, metric.kind, language)}
+        </span>
         {metric.estimate ? <Badge variant="outline">{t('reports.common.estimate')}</Badge> : null}
       </div>
       {metric.basis ? (

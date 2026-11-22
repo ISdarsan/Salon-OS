@@ -7,11 +7,12 @@ import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
 import { PageHeader } from '@/components/inventory/ui'
 import { useAction } from '@/components/inventory/useAction'
-import { BranchFilter, CardList, CardRow, Money } from '@/components/finance/shared'
+import { BranchFilter, CardList, CardRow, Initial, Money } from '@/components/finance/shared'
 import { today } from '@/components/finance/values'
 import { useFin } from '@/components/finance/useFin'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FilterBar } from '@/components/ui/surface'
 import { useBranch } from '@/features/branch/useBranch'
 import { useOrganization } from '@/features/organization/useOrganization'
 import { usePermissions } from '@/features/permissions/usePermissions'
@@ -71,7 +72,10 @@ export function SalariesPage() {
     <section className="space-y-5">
       <PageHeader title={t('finance.salaries.title')} description={t('finance.salaries.description')} />
       {canManage ? (
-        <form onSubmit={submit} className="grid max-w-3xl gap-3 rounded-xl border p-4 md:grid-cols-4 md:items-end">
+        <form
+          onSubmit={submit}
+          className="grid max-w-3xl gap-3 rounded-2xl border bg-card p-5 shadow-card md:grid-cols-4 md:items-end"
+        >
           <SelectField
             label={t('finance.salaries.staff')}
             value={staffId}
@@ -107,14 +111,14 @@ export function SalariesPage() {
           </div>
         </form>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+      <FilterBar className="sm:grid-cols-2 sm:items-end">
         <BranchFilter value={branch} onChange={setBranch} />
         <CheckField
           label={t('finance.salaries.ended')}
           checked={history}
           onChange={(e) => setHistory(e.target.checked)}
         />
-      </div>
+      </FilterBar>
       <DataBoundary
         resource={list}
         isEmpty={(rows) => rows.length === 0}
@@ -125,7 +129,8 @@ export function SalariesPage() {
         {(rows) => (
           <CardList>
             {rows.map((s) => (
-              <CardRow key={s.id}>
+              <CardRow key={s.id} accent={!s.effective_to && s.status === 'active' ? 'good' : undefined}>
+                <Initial name={s.staff_name} />
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="font-medium">{s.staff_name}</div>
                   <div className="text-xs text-muted-foreground">
@@ -134,7 +139,9 @@ export function SalariesPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Money value={s.monthly_salary} />
+                  <span className="text-base font-semibold">
+                    <Money value={s.monthly_salary} />
+                  </span>
                   <Badge variant={s.effective_to || s.status !== 'active' ? 'outline' : 'default'}>
                     {s.effective_to || s.status !== 'active'
                       ? t('finance.salaries.ended')

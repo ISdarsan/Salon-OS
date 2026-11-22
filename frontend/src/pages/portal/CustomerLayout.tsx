@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarPlus, History, Home, MessageSquareWarning, UserRound } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, History, Home, MessageSquareWarning, Scissors, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router-dom'
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher'
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { APP_NAME } from '@/config/app'
 import { useAuth } from '@/features/auth/useAuth'
 import { useOrganization } from '@/features/organization/useOrganization'
+import { ON_DARK } from '@/components/dashboard/stats'
 import { cn } from '@/lib/utils'
 
 const TABS = [
@@ -29,8 +30,10 @@ export function CustomerLayout() {
 
   const tabClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:flex-none md:flex-row md:gap-2 md:px-3 md:text-sm',
-      isActive ? 'bg-primary/10 text-primary' : 'hover:bg-muted hover:text-foreground',
+      'press flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[0.7rem] font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none md:flex-none md:flex-row md:gap-1.5 md:px-2 md:text-[0.8rem] lg:gap-2 lg:px-3.5 lg:text-sm',
+      isActive
+        ? 'bg-sidebar-accent text-sidebar-primary'
+        : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
     )
 
   return (
@@ -41,10 +44,13 @@ export function CustomerLayout() {
       >
         {t('common.skipToContent')}
       </a>
-      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+      <header className={cn('sticky top-0 z-30 bg-sidebar text-sidebar-foreground shadow-raised', ON_DARK)}>
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold tracking-tight">{current?.name ?? APP_NAME}</p>
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
+              <Scissors className="size-4" aria-hidden="true" />
+            </span>
+            <p className="hero-title truncate text-xl text-sidebar-accent-foreground">{current?.name ?? APP_NAME}</p>
           </div>
           <LanguageSwitcher />
           <NotificationsMenu />
@@ -68,7 +74,10 @@ export function CustomerLayout() {
 
       <nav
         aria-label={t('cportal.nav.label')}
-        className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t bg-background/95 px-2 py-1.5 backdrop-blur md:hidden"
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-30 flex gap-1 bg-sidebar px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] text-sidebar-foreground shadow-raised md:hidden',
+          ON_DARK,
+        )}
       >
         {TABS.map((tab) => (
           <NavLink key={tab.to} to={tab.to} end={tab.end} className={tabClass}>

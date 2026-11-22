@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { Scissors } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -75,10 +76,7 @@ export function CataloguePage() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('catalogue.title')}</h1>
-          <p className="text-muted-foreground">{t('catalogue.description')}</p>
-        </div>
+        <PageHeader title={t('catalogue.title')} description={t('catalogue.description')} />
         {canManage ? <Button onClick={() => setSelected('new')}>{t('catalogue.newService')}</Button> : null}
       </div>
 

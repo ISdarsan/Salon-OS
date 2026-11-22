@@ -31,7 +31,7 @@ export function MyPerformancePage() {
       <PageHeader title={t('reports.pages.mine.title')} description={t('reports.pages.mine.description')} />
       <PeriodPicker value={period} onChange={setPeriod} />
       {noRecord ? (
-        <p role="status" className="rounded-xl border p-4 text-muted-foreground">
+        <p role="status" className="rounded-2xl border bg-card p-5 text-muted-foreground shadow-card">
           {t('reports.pages.mine.noStaffRecord')}
         </p>
       ) : (

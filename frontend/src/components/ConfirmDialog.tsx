@@ -57,7 +57,8 @@ export function ConfirmDialog({
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="bottom" className="mx-auto w-full max-w-lg rounded-t-xl pb-4 sm:max-w-lg">
+      <SheetContent side="bottom" className="mx-auto w-full max-w-lg rounded-t-3xl pb-5 sm:max-w-lg">
+        <span aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-border" />
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
@@ -75,7 +76,7 @@ export function ConfirmDialog({
                 }}
                 aria-invalid={missing ? true : undefined}
                 rows={3}
-                className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
               {missing ? <p className="text-sm text-destructive">{t('confirm.reasonRequired')}</p> : null}
             </div>
