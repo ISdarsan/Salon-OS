@@ -42,6 +42,12 @@ def denied(database: Database, who: Person | None, sql: str, **params: Any) -> b
 def issued(api: Api, world: World, p4: P4, p6: P6) -> dict[str, Any]:
     configure_tax(api, world)
     configure_tax(api, world, world.branch_a2)
+    # Role consolidation (T-96): limits bind everyone but the Owner; generous ones keep these scenarios about mechanics.
+    api.put(
+        world.owner_a,
+        "/billing/settings",
+        {"discount_limit_percent": "100.00", "refund_limit_amount": "100000.00"},
+    )
     return dict(
         issue(
             api,

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.schemas.catalogue import WriteModel
 
-MembershipKind = Literal["business", "delegation", "legacy"]
+MembershipKind = Literal["business", "delegation", "legacy", "addon"]
 MembershipStatus = Literal["active", "suspended", "revoked"]
 
 
@@ -96,6 +96,8 @@ class LegacyMapping(WriteModel):
     confirm: bool = (
         False  # the owner's explicit confirmation for THIS person; nothing is applied without it
     )
+    # The owner has read the permissions this person would GAIN (shown in the dry run) and accepts exactly those.
+    accept_added_permissions: bool = False
 
 
 class LegacyApplyRequest(WriteModel):
@@ -116,6 +118,13 @@ class LegacyRow(BaseModel):
     suggested_role_key: str | None
     suggestion_note: str
     needs_branch_choice: bool
+    # Receptionist / front desk: Staff plus technical add-ons. Accountant: never converted (convertible = False).
+    convertible: bool = True
+    target_roles: list[str] = Field(default_factory=list)
+    permissions_before: list[str] = Field(default_factory=list)
+    permissions_after: list[str] = Field(default_factory=list)
+    permissions_added: list[str] = Field(default_factory=list)
+    permissions_lost: list[str] = Field(default_factory=list)
 
 
 class LegacyReport(BaseModel):
@@ -149,3 +158,40 @@ class CustomerAssociateRequest(WriteModel):
     branch_id: uuid.UUID
     phone: str | None = Field(default=None, max_length=32)
     email: str | None = Field(default=None, max_length=320)
+
+
+# ------------------------------------------------------------------ technical permission add-ons (migration 0014)
+class AddonOption(BaseModel):
+    key: str
+    label: str
+    description: str | None
+    base_role_key: str  # the business role the same person must hold, active, at the same branch
+    permissions: list[str]
+
+
+class AddonRequest(WriteModel):
+    user_id: uuid.UUID
+    branch_id: uuid.UUID
+    addon_key: str = Field(min_length=2, max_length=60)
+
+
+class ManagerReportRow(BaseModel):
+    user_id: uuid.UUID
+    full_name: str | None
+    email: str | None
+    branch_id: uuid.UUID
+    branch_name: str | None
+    has_addon: bool
+    would_lose: list[
+        str
+    ]  # the reporting permissions this Manager loses at this branch when the removal is applied
+
+
+class ManagerReportRollout(BaseModel):
+    """Dry run of the staged rollout: nothing is changed by reading it."""
+
+    bundle_still_has_reports: bool  # false once the explicit apply step has been run
+    permissions: list[str]
+    rows: list[ManagerReportRow]
+    ready: bool  # every active Manager branch membership holds the add-on
+    missing: int

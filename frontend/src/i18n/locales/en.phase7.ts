@@ -59,7 +59,9 @@ export const phase7 = {
       remove: 'Remove',
       batchCode: 'Batch / lot code',
       expiry: 'Expiry date',
-      cost: 'Unit cost (optional)',
+      cost: 'Unit cost per unit chosen (optional)',
+      costPerUnit: 'Unit cost per {{unit}} (optional)',
+      costHelp: 'The price of ONE {{unit}}, not the total of the line. Example: 2 kg at 400 per kg is 800 in total.',
       add: 'Add a product',
     },
     overview: {

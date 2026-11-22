@@ -30,7 +30,12 @@ from sqlalchemy.orm import Session
 from app.db.session import get_database
 from app.models import Branch, Membership, Organization, Role, UserProfile
 from app.schemas.access import LegacyMapping
-from app.services import import_service, legacy_access_service, notification_service
+from app.services import (
+    import_service,
+    legacy_access_service,
+    manager_report_rollout,
+    notification_service,
+)
 from app.services.audit_service import record_audit_event
 
 
@@ -122,6 +127,14 @@ def _legacy_report(org_slug: str) -> int:
             f"- {row.membership_id} {row.full_name or row.email} | {row.role_key} | {scope} | {row.status}"
         )
         print(f"    suggestion: {row.suggestion_note}")
+        if row.convertible:
+            print(f"    would become: {' + '.join(row.target_roles)}")
+            print(
+                f"    permissions GAINED ({len(row.permissions_added)}): {', '.join(row.permissions_added) or '-'}"
+            )
+            print(
+                f"    permissions LOST ({len(row.permissions_lost)}): {', '.join(row.permissions_lost) or '-'}"
+            )
     return 0
 
 
@@ -171,6 +184,35 @@ def _legacy_apply(org_slug: str, plan_path: Path) -> int:
     for note in result.skipped:
         print(f"  skipped: {note}")
     return 0
+
+
+def _manager_reports(action: str, org_slug: str | None) -> int:
+    """Staged rollout of the financial reports add-on for Managers (see manager_report_rollout)."""
+    database = get_database()
+    with database.admin_connection() as connection, Session(connection) as session, session.begin():
+        if action == "report":
+            org_id = None
+            if org_slug:
+                org_id = session.scalars(
+                    select(Organization.id).where(Organization.slug == org_slug)
+                ).one()
+            state = manager_report_rollout.dry_run(session, org_id)
+            print(
+                "DRY RUN: nothing was changed. Manager bundle still has the reporting permissions: "
+                f"{state.bundle_still_has_reports}; ready to remove them: {state.ready} "
+                f"({state.missing} Manager branch membership(s) lack the add-on)."
+            )
+            for row in state.rows:
+                flag = "has add-on" if row.has_addon else "LACKS add-on"
+                print(f"- {row.full_name or row.email} | {row.branch_name} | {flag}")
+            return 0
+        if action == "apply":
+            removed = manager_report_rollout.apply_removal(session)
+            print(f"Removed {removed} reporting permission(s) from the Manager bundle.")
+            return 0
+        restored = manager_report_rollout.restore(session)
+        print(f"Restored {restored} reporting permission(s) to the Manager bundle.")
+        return 0
 
 
 def _run_import(kind: str, org_slug: str, path: Path, commit: bool) -> int:
@@ -267,6 +309,23 @@ def main(argv: list[str] | None = None) -> int:
         "--plan", required=True, type=Path, help="JSON plan: confirmed_by_owner + mappings"
     )
 
+    mr_report = commands.add_parser(
+        "manager-reports-report", help="dry run: which Managers hold the financial reports add-on"
+    )
+    mr_report.add_argument("--org", help="organization slug (default: every organization)")
+    mr_apply = commands.add_parser(
+        "manager-reports-apply",
+        help="remove the four reporting permissions from the Manager bundle (refuses unless every Manager has the add-on)",
+    )
+    mr_apply.add_argument(
+        "--confirm", action="store_true", help="required: this changes the Manager role"
+    )
+    mr_restore = commands.add_parser(
+        "manager-reports-restore",
+        help="put the four reporting permissions back into the Manager bundle",
+    )
+    mr_restore.add_argument("--confirm", action="store_true", help="required")
+
     for name in ("import-catalogue", "import-products", "import-mappings"):
         imp = commands.add_parser(name)
         imp.add_argument("--org", required=True, help="organization slug")
@@ -287,6 +346,14 @@ def main(argv: list[str] | None = None) -> int:
         return _legacy_report(args.org)
     if args.command == "legacy-apply":
         return _legacy_apply(args.org, args.plan)
+    if args.command == "manager-reports-report":
+        return _manager_reports("report", args.org)
+    if args.command in ("manager-reports-apply", "manager-reports-restore"):
+        if not args.confirm:
+            raise SystemExit(
+                "Add --confirm: this changes the Manager role bundle for every organization."
+            )
+        return _manager_reports(args.command.removeprefix("manager-reports-"), None)
     if args.command == "notify-upcoming":
         return _notify_upcoming(args.org, args.within_hours)
     if args.command.startswith("import-"):

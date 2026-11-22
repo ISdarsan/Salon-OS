@@ -426,7 +426,7 @@ def test_access_history_is_owner_only_and_records_who_did_what(
 
 
 # =========================================================================== legacy migration (D-02)
-def test_the_legacy_dry_run_changes_nothing_and_suggests_without_inventing_branches(
+def test_the_legacy_dry_run_changes_nothing_and_shows_the_full_permission_diff(
     api: Api, cast: Cast, admin: Connection
 ) -> None:
     before = admin.execute(
@@ -437,15 +437,39 @@ def test_the_legacy_dry_run_changes_nothing_and_suggests_without_inventing_branc
     rows = {r["user_id"]: r for r in report["rows"]}
     receptionist = rows[str(cast.reception.profile_id)]
     assert (
-        receptionist["suggested_role_key"] == "branch_manager"
+        receptionist["suggested_role_key"] == "staff"
         and receptionist["needs_branch_choice"] is False
     )
+    assert receptionist["convertible"] is True
+    assert receptionist["target_roles"] == ["staff", "addon_billing_desk", "addon_booking_desk"]
+    # the complete before/after diff: what the person would GAIN and LOSE
+    added, lost = set(receptionist["permissions_added"]), set(receptionist["permissions_lost"])
+    assert lost == set()  # nothing the old role did is lost
+    assert {"attendance.punch", "leave.request", "payroll.read_own", "advance.request"} <= added
+    assert set(receptionist["permissions_after"]) == set(receptionist["permissions_before"]) | added
+    # no payroll (beyond the person's OWN payslips), salary, expense, report, override or user-administration
+    # permission is ever gained
+    never = {
+        "payroll.read",
+        "payroll.generate",
+        "payroll.review",
+        "report.financial",
+        "report.export",
+        "cash.reconcile",
+    }
+    assert not added & never
+    assert not [
+        p
+        for p in added
+        if p.startswith(("expense.", "user.", "salary", "advance.approve", "advance.pay"))
+    ]
+    assert not [p for p in added if p.endswith(".override") or p == "invoice.price_override"]
+    # Accountant is never convertible: no target, no gain, no loss, no branch choice
     accountant = rows[str(cast.accountant.profile_id)]
-    assert (
-        accountant["organization_wide"] is True
-        and accountant["suggested_role_key"] is None
-        and accountant["needs_branch_choice"]
-    )
+    assert accountant["organization_wide"] is True and accountant["convertible"] is False
+    assert accountant["suggested_role_key"] is None and accountant["target_roles"] == []
+    assert accountant["permissions_added"] == [] and accountant["permissions_lost"] == []
+    assert accountant["needs_branch_choice"] is False
     after = admin.execute(
         text("SELECT count(*), count(*) FILTER (WHERE status = 'active') FROM salonos.memberships")
     ).one()
@@ -461,63 +485,153 @@ def test_the_legacy_dry_run_changes_nothing_and_suggests_without_inventing_branc
         assert api.get(blocked, "/access/legacy").status_code == 403
 
 
-def test_legacy_apply_needs_confirmation_and_chosen_branches_and_is_idempotent(
+def _roles_of(admin: Connection, person: Any) -> set[tuple[str, str, str | None]]:
+    return {
+        (str(k), str(st), str(br) if br else None)
+        for k, st, br in admin.execute(
+            text(
+                "SELECT r.key, m.status, m.branch_id FROM salonos.memberships m JOIN salonos.roles r ON r.id = m.role_id "
+                "WHERE m.user_id = :u"
+            ),
+            {"u": person.profile_id},
+        )
+    }
+
+
+def test_legacy_apply_needs_confirmation_acceptance_and_chosen_branches_and_never_converts_accountant(
     api: Api, cast: Cast, world: World, admin: Connection
 ) -> None:
     report = api.get(cast.owner, "/access/legacy").json()
     rows = {r["user_id"]: r for r in report["rows"]}
     rec, acc = rows[str(cast.reception.profile_id)], rows[str(cast.accountant.profile_id)]
-    unconfirmed = api.post(
-        cast.owner,
-        "/access/legacy/apply",
-        {"mappings": [{"membership_id": rec["membership_id"], "confirm": False}]},
-    ).json()
-    assert unconfirmed["applied"] == [] and "not confirmed" in unconfirmed["skipped"][0]
-    no_branch = api.post(
-        cast.owner,
-        "/access/legacy/apply",
-        {"mappings": [{"membership_id": acc["membership_id"], "confirm": True}]},
-    ).json()
-    assert (
-        no_branch["applied"] == [] and "not chosen any branch" in no_branch["skipped"][0]
-    )  # never invented
-    mappings = [
-        {"membership_id": rec["membership_id"], "confirm": True},
-        {
-            "membership_id": acc["membership_id"],
-            "confirm": True,
-            "branch_ids": [str(world.branch_a1), str(world.branch_a2)],
-        },
-    ]
-    done = api.post(cast.owner, "/access/legacy/apply", {"mappings": mappings}).json()
-    assert (
-        len(done["applied"]) == 2
-        and done["created_memberships"] == 3
-        and done["revoked_memberships"] == 2
+    apply = "/access/legacy/apply"
+
+    def skipped(mapping: dict[str, Any]) -> str:
+        done = api.post(cast.owner, apply, {"mappings": [mapping]}).json()
+        assert done["applied"] == [] and done["created_memberships"] == 0
+        return str(done["skipped"][0])
+
+    assert "not confirmed" in skipped({"membership_id": rec["membership_id"], "confirm": False})
+    # confirmed, but the owner has not accepted the permissions that would be gained: nothing happens
+    assert "not accepted the permissions" in skipped(
+        {"membership_id": rec["membership_id"], "confirm": True}
     )
-    statuses = admin.execute(
-        text(
-            "SELECT r.key, m.status FROM salonos.memberships m JOIN salonos.roles r ON r.id = m.role_id WHERE m.user_id IN (:a, :b)"
-        ),
-        {"a": cast.reception.profile_id, "b": cast.accountant.profile_id},
-    ).fetchall()
-    assert {(k, s) for k, s in statuses if k in ("receptionist", "accountant")} == {
-        ("receptionist", "revoked"),
-        ("accountant", "revoked"),
-    }  # kept, not deleted
-    assert sum(1 for k, s in statuses if k == "branch_manager" and s == "active") == 3
-    again = api.post(cast.owner, "/access/legacy/apply", {"mappings": mappings}).json()
+    # Accountant is never converted, however it is confirmed
+    for extra in ({}, {"accept_added_permissions": True, "branch_ids": [str(world.branch_a1)]}):
+        assert "never converted" in skipped(
+            {"membership_id": acc["membership_id"], "confirm": True, **extra}
+        )
+    assert _roles_of(admin, cast.accountant) == {("accountant", "active", None)}
+    assert _roles_of(admin, cast.reception) == {("receptionist", "active", str(world.branch_a1))}
+
+    done = api.post(
+        cast.owner,
+        apply,
+        {
+            "mappings": [
+                {
+                    "membership_id": rec["membership_id"],
+                    "confirm": True,
+                    "accept_added_permissions": True,
+                }
+            ]
+        },
+    ).json()
+    assert (
+        len(done["applied"]) == 1
+        and done["created_memberships"] == 3
+        and done["revoked_memberships"] == 1
+    )
+    a1 = str(world.branch_a1)
+    assert _roles_of(admin, cast.reception) == {
+        ("receptionist", "revoked", a1),  # kept, not deleted
+        ("staff", "active", a1),
+        ("addon_billing_desk", "active", a1),
+        ("addon_booking_desk", "active", a1),
+    }
+    assert _roles_of(admin, cast.accountant) == {("accountant", "active", None)}  # untouched
+    again = api.post(
+        cast.owner,
+        apply,
+        {
+            "mappings": [
+                {
+                    "membership_id": rec["membership_id"],
+                    "confirm": True,
+                    "accept_added_permissions": True,
+                }
+            ]
+        },
+    ).json()
     assert (
         again["created_memberships"] == 0
         and again["revoked_memberships"] == 0
         and again["applied"] == []
-    )  # idempotent
-    for blocked in (cast.manager_a1, cast.delegate_a1, cast.staff_a1, cast.other_owner):
-        assert api.post(blocked, "/access/legacy/apply", {"mappings": mappings}).status_code == 403
-    assert (
-        api.get(cast.reception, "/branches").status_code == 403
-        or api.get(cast.reception, "/branches").json() is not None
     )
+    for blocked in (cast.manager_a1, cast.delegate_a1, cast.staff_a1, cast.other_owner):
+        assert (
+            api.post(
+                blocked,
+                apply,
+                {"mappings": [{"membership_id": rec["membership_id"], "confirm": True}]},
+            ).status_code
+            == 403
+        )
+
+
+def test_an_organization_wide_receptionist_needs_chosen_branches_and_a_suspended_one_is_never_reactivated(
+    api: Api, cast: Cast, world: World, admin: Connection
+) -> None:
+    wide = _person(admin, "legacy_wide")
+    _grant(admin, wide, world.org_a, "receptionist", None)
+    held = _person(admin, "legacy_held")
+    _grant(admin, held, world.org_a, "receptionist", world.branch_a1)
+    admin.execute(
+        text("UPDATE salonos.memberships SET status = 'suspended' WHERE user_id = :u"),
+        {"u": held.profile_id},
+    )
+    # an existing, deliberately suspended Staff membership at the chosen branch must not be reactivated either
+    blocked_person = _person(admin, "legacy_blocked")
+    _grant(admin, blocked_person, world.org_a, "receptionist", None)
+    _grant(admin, blocked_person, world.org_a, "staff", world.branch_a2)
+    admin.execute(
+        text(
+            "UPDATE salonos.memberships SET status = 'suspended' WHERE user_id = :u AND branch_id IS NOT NULL"
+        ),
+        {"u": blocked_person.profile_id},
+    )
+    admin.commit()
+    rows = {r["user_id"]: r for r in api.get(cast.owner, "/access/legacy").json()["rows"]}
+    assert rows[str(wide.profile_id)]["needs_branch_choice"] is True
+    apply = "/access/legacy/apply"
+
+    def run(person: Any, **extra: Any) -> dict[str, Any]:
+        mapping = {
+            "membership_id": rows[str(person.profile_id)]["membership_id"],
+            "confirm": True,
+            "accept_added_permissions": True,
+            **extra,
+        }
+        return dict(api.post(cast.owner, apply, {"mappings": [mapping]}).json())
+
+    assert "not chosen any branch" in run(wide)["skipped"][0]  # never invented
+    assert _roles_of(admin, wide) == {("receptionist", "active", None)}
+    assert "suspended" in run(held)["skipped"][0].lower()
+    assert _roles_of(admin, held) == {("receptionist", "suspended", str(world.branch_a1))}
+    blocked = run(blocked_person, branch_ids=[str(world.branch_a2)])
+    assert "never reactivated" in blocked["skipped"][0]
+    assert ("receptionist", "active", None) in _roles_of(admin, blocked_person)
+    done = run(wide, branch_ids=[str(world.branch_a1), str(world.branch_a2)])
+    assert (
+        len(done["applied"]) == 1
+        and done["created_memberships"] == 6
+        and done["revoked_memberships"] == 1
+    )
+    assert _roles_of(admin, wide) >= {
+        ("receptionist", "revoked", None),
+        ("staff", "active", str(world.branch_a1)),
+        ("addon_booking_desk", "active", str(world.branch_a2)),
+    }
 
 
 def test_legacy_users_keep_working_until_they_are_migrated(api: Api, cast: Cast) -> None:

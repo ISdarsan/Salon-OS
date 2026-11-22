@@ -192,6 +192,16 @@ describe('stock forms', () => {
     expect(Object.keys(call?.body ?? {}).sort()).toEqual(['lines', 'received_on'])
   })
 
+  it('labels the unit cost as the price of ONE chosen unit and follows the unit (decision D1: never the line total)', async () => {
+    mockApi(backend([manager], { [`${BASE}/purchase-orders`]: page([]) }))
+    const { user } = renderApp({ path: '/inventory/inward', client: signedIn() })
+    await pickProduct(user)
+    expect(screen.getByLabelText('Unit cost per g (optional)')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Unit'), 'kg')
+    expect(screen.getByLabelText('Unit cost per kg (optional)')).toBeInTheDocument()
+    expect(screen.getByText(/The price of ONE kg, not the total of the line/)).toBeInTheDocument()
+  })
+
   it('only offers the units that fit the product and refuses an incomplete line', async () => {
     mockApi(backend([manager], { [`${BASE}/purchase-orders`]: page([]) }))
     const { user } = renderApp({ path: '/inventory/inward', client: signedIn() })

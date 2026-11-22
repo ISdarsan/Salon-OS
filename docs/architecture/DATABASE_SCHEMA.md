@@ -188,6 +188,10 @@ Every table: `organization_id`, composite tenant foreign keys, RLS enabled **and
 
 New permissions: `privacy.request` (customer), `privacy.read`, `privacy.manage` (owner), `customer.link` (owner, manager, receptionist). Helper functions: `portal_enroll`, `portal_open_link_request`, `portal_decide_link`, `portal_update_profile`, `portal_schedule_rows`, `portal_schedule_breaks`, `portal_schedule_overrides`; `can_check_availability` also accepts `appointment.request`. Privilege change: `UPDATE (user_profile_id)` on `customers` is revoked from the application role (a login is attached only by a reviewed link). Details: [PHASE5_DESIGN.md](PHASE5_DESIGN.md).
 
+**Role add-ons (migration 0014):** `roles.addon_base_role` (nullable; the role key the same person must hold, active, at the same branch). Three add-on roles: `addon_billing_desk` and `addon_booking_desk` (base `staff`), `addon_financial_reports` (base `branch_manager`). Functions `salonos_private.addon_parent_active`, `guard_addon_membership`, `cascade_addon_lifecycle`; the `guard_membership_change` function is replaced by the 0008 body plus the cascade let-through. No new table (88 tables).
+
+**HR and Accountant (migration 0015):** two further add-on roles on base `staff`, `addon_hr` and `addon_accountant`; no schema change beyond rows (88 tables).
+
 ## 6e. Phase 6 tables (migration `0005_billing_payments`)
 
 | Table | Purpose | Notable rules |
@@ -247,6 +251,9 @@ Ten tables, all organization-scoped with composite foreign keys, RLS enabled and
 
 ## 6k. Phase 9 tables (migration `0012_complaints_reviews`)
 Nine tables, all organization-scoped with composite tenant foreign keys, RLS enabled and **forced**, no DELETE or TRUNCATE for the application role (**87 tables** after 0012): `feedback_settings` (public review link, reopen window), `feedback_branch_settings` (branch link override), `complaint_categories` (eight seeded defaults, deactivated never deleted), `reviews` (one per appointment, rating 1-5, moderation status, immutable `original_rating`/`original_feedback`, `edit_count <= 1`, `withdrawn_at`), `complaints` (status machine, priority, `submitted_via`, `due_at`, assignment/resolution/close/reopen stamps), `complaint_messages` (append-only, `visibility` customer or internal), `complaint_status_history` and `review_moderation_history` (written only by triggers; SELECT-only for the application role), `review_responses` (append-only). Sixteen permissions added to the Owner, Manager, Front desk, Staff and Customer roles (nothing removed). Design: `PHASE9_DESIGN.md`.
+
+## 6l. Phase 10 (migration `0013_reports`)
+One table and one function; **88 tables** after 0013. `report_insight_settings` (`organization_id`, `rule_key`, `enabled`, `change_percent`, `min_sample`, `updated_by`, timestamps; primary key `(organization_id, rule_key)`; the eight rule keys are a CHECK; **a rule can be enabled only when both thresholds are set**, so an unconfigured insight is disabled; RLS enabled and **forced**; `report.insights` reads, `report.configure` (organization-wide) writes; the application role has SELECT and INSERT and UPDATE of four columns only, no DELETE or TRUNCATE). Six permissions added (`report.operations`, `report.staff`, `report.read_own`, `report.export`, `report.insights`, `report.configure`). One `SECURITY DEFINER` function, `salonos_private.own_service_counts(org, from, to)`: fixed `search_path`, no parameter for a staff id (it resolves the caller's own staff row), returns only `(branch_id, service_id, month, line_count)`, no amounts and no identifiers. **No report table, summary table, materialized view or index** was added: reports aggregate live source tables through the request session (see `PHASE10_DESIGN.md` and the performance measurements in `PHASE_10_FINAL_ACCEPTANCE_REPORT.md`).
 
 ## 6. Not in this schema (deliberately)
 

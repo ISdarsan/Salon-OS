@@ -143,6 +143,10 @@ Resolved by the owner for Phase 9 (decisions D1-D12, `OWNER_DECISIONS.md` T-75..
 | ID | Decision needed | Old ID |
 |---|---|---|
 | P10-01 | KPI definitions/targets the owner actually uses in monthly review; statutory reports needed | Q-RPT-1..3 |
+| P10-02 | ~~Goods-receipt `unit_cost` meaning~~ **Decided D1 (delegated, 2026-11-22):** the cost of ONE selected entered unit (2 kg at 400 per kg = 800 for the line). Implemented and labelled in the stock forms; no revaluation. Client confirmation recommended (`PHASE_10_DECISION_LOG.md`) | Q-RPT-4 |
+| P10-03 | HR scope: may HR create and edit employee records and branch assignments (`staff.manage`) and manage salary structures (`salary.manage`)? Both are Owner-only today. Should HR approve or pay salary advances? (HR has advance.read only) | Q-HR-1 |
+| P10-04 | Accountant scope: may the Accountant approve expenses (`expense.approve`, Owner and Manager today), see the audit log (`audit.read`, which the legacy Accountant had), or reconcile payroll (no such permission exists; `cash.reconcile` is held)? | Q-ACC-1 |
+| P10-05 | Approve a per-person migration of the legacy Accountant to Staff + `addon_accountant`? Until then the legacy role stays exactly as it is | Q-ACC-2 |
 
 ## Phase 11 — Retail computer vision
 | ID | Decision needed | Old ID |
@@ -207,3 +211,5 @@ Resolved by the owner's Phase 8 brief: P8-01 (monthly fixed salary, no mandatory
 | P8-10 | Receipt file storage | **Decided for Phase 8:** text references only; secure file uploads are a documented future enhancement (nothing partial or insecure was built) |
 | P8-11 | ~~Payroll payment per employee~~ **Resolved:** individual employee payments; a run is PARTIALLY_PAID until every employee is paid in full (migration 0011) | Implemented and tested |
 
+## Phase 10 (reports) — status
+All of D1–D27 and Q1–Q7 were answered by the owner (`OWNER_DECISIONS.md` T-87..T-92). Still open and **not** invented: **P10-01** targets (the catalogue has no targets; an owner KPI list can be added later); the stock-cost reading (a goods-receipt unit cost is read as the price **per entered unit**; confirm with the owner); per-unit costs of stock that was never received through the purchasing module (such stock stays uncosted and is listed as such); `expiry_alert_days` and reorder quantities (P7) stay unset, so no "expiring soon" window and no order quantity are shown.

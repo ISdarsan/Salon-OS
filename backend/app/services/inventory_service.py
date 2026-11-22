@@ -70,6 +70,7 @@ from app.schemas.inventory import (
     TransferRead,
 )
 from app.services.audit_service import record_audit_event
+from app.services.business_date import current_business_date
 from app.services.inventory_units import UnitError, to_base
 
 # Documented recommended default for P7-01 while the owner has not decided: usage is confirmed by an authorized
@@ -400,10 +401,11 @@ def put_branch_setting(
 
 
 # --------------------------------------------------------------------------- ledger core
-def _occurred(on: date | None) -> datetime:
+def _occurred(on: date | None, today: date | None = None) -> datetime:
+    """`today` is the branch's business date (so a person entering "today" at 00:15 in India is not "in the future")."""
     if on is None:
         return _now()
-    if on > _today():
+    if on > (today or _today()):
         raise StockError("The date cannot be in the future.")
     return datetime.combine(on, time(12, 0), tzinfo=UTC)
 
@@ -594,7 +596,7 @@ def record_entry(
         return movement_reads(session, org, prior), False
     settings = settings_row(session, org)
     partial = settings.kits_may_be_partial if settings else None
-    occurred = _occurred(body.occurred_on)
+    occurred = _occurred(body.occurred_on, current_business_date(session, org, branch_id))
     sign = {
         "opening": 1,
         "outward": -1,
@@ -1549,7 +1551,8 @@ def create_receipt(
         if existing.request_hash != request_hash:
             raise IdempotencyKeyReusedError()
         return _receipt_read(session, org, [existing])[0], False
-    if body.received_on > _today():
+    business_today = current_business_date(session, org, branch_id)
+    if body.received_on > business_today:
         raise StockError("The received date cannot be in the future.")
     order: PurchaseOrder | None = None
     po_lines: dict[uuid.UUID, PurchaseOrderLine] = {}
@@ -1584,7 +1587,7 @@ def create_receipt(
         idempotency_key=key,
         request_hash=request_hash,
     )
-    occurred = _occurred(body.received_on)
+    occurred = _occurred(body.received_on, business_today)
     try:
         with session.begin_nested():
             session.add(receipt)

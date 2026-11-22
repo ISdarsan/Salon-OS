@@ -117,6 +117,13 @@ class Perm:
     REVIEW_RESPOND: Final = "review.respond"
     FEEDBACK_CONFIGURE: Final = "feedback.configure"
 
+    REPORT_OPERATIONS: Final = "report.operations"
+    REPORT_STAFF: Final = "report.staff"
+    REPORT_READ_OWN: Final = "report.read_own"
+    REPORT_EXPORT: Final = "report.export"
+    REPORT_INSIGHTS: Final = "report.insights"
+    REPORT_CONFIGURE: Final = "report.configure"
+
 
 class RoleKey:
     OWNER: Final = "owner"
@@ -127,6 +134,21 @@ class RoleKey:
     CUSTOMER: Final = "customer"
     DELEGATE_STAFF_ADMIN: Final = "delegate_staff_admin"
     FRONT_DESK: Final = "front_desk"
+    # Technical permission add-ons (migration 0014): never business roles, never shown in role pickers.
+    ADDON_BILLING_DESK: Final = "addon_billing_desk"
+    ADDON_BOOKING_DESK: Final = "addon_booking_desk"
+    ADDON_FINANCIAL_REPORTS: Final = "addon_financial_reports"
+    ADDON_HR: Final = "addon_hr"
+    ADDON_ACCOUNTANT: Final = "addon_accountant"
+
+
+ADDON_ROLE_KEYS: Final = (
+    RoleKey.ADDON_BILLING_DESK,
+    RoleKey.ADDON_BOOKING_DESK,
+    RoleKey.ADDON_FINANCIAL_REPORTS,
+    RoleKey.ADDON_HR,
+    RoleKey.ADDON_ACCOUNTANT,
+)
 
 
 @dataclass(frozen=True)

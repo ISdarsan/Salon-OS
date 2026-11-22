@@ -160,10 +160,19 @@ describe('navigation and protected routes', () => {
   })
 
   it('protects every role workspace route', async () => {
-    for (const path of ['/owner', '/branch', '/accountant', '/customer']) {
+    for (const path of ['/owner', '/branch', '/customer']) {
       mockApi(backendFor(staff, [makeBranch(BRANCH_1, 'First Test Branch', 'T1')]))
       const { router } = renderApp({ path, client: makeAuthClient(SESSION) })
       await waitFor(() => expect(router.state.location.pathname).toBe('/unauthorized'))
+      cleanup()
+    }
+  })
+
+  it('redirects the retired front desk, reception and accountant workspace addresses instead of showing a role workspace', async () => {
+    for (const path of ['/accountant', '/reception', '/front-desk']) {
+      mockApi(backendFor(staff, [makeBranch(BRANCH_1, 'First Test Branch', 'T1')]))
+      const { router } = renderApp({ path, client: makeAuthClient(SESSION) })
+      await waitFor(() => expect(router.state.location.pathname).toBe('/branches'))
       cleanup()
     }
   })

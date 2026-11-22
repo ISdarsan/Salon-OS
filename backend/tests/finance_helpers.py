@@ -19,7 +19,7 @@ JAN_1 = date(2026, 1, 1)
 @dataclass(frozen=True)
 class Fin:
     manager_a2: Person  # Manager at A2
-    front_desk: Person  # Receptionist (front desk) at A1
+    front_desk: Person  # Staff + billing-desk add-on (the reception duties) at A1
     emp_login: Person  # staff login at A1, linked to employee `emp`
     other_login: Person  # another staff login at A1, linked to `other_emp`
     submitter: Person  # custom role: expense.create at A1 only
@@ -92,7 +92,9 @@ def fin(admin: Connection, world: World) -> Fin:
     manager_a2 = _person(admin, "fin_manager_a2")
     _grant(admin, manager_a2, a, "branch_manager", world.branch_a2)
     front_desk = _person(admin, "fin_front_desk")
-    _grant(admin, front_desk, a, "front_desk", world.branch_a1)
+    # Reception work is Staff plus the technical billing-desk add-on (role consolidation, migration 0014).
+    _grant(admin, front_desk, a, "staff", world.branch_a1)
+    _grant(admin, front_desk, a, "addon_billing_desk", world.branch_a1)
     emp_login = _person(admin, "fin_emp")
     _grant(admin, emp_login, a, "staff", world.branch_a1)
     other_login = _person(admin, "fin_other")

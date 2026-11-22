@@ -17,6 +17,7 @@ from app.core.permissions import Perm
 from app.models import Expense, ExpenseCategory
 from app.repositories.branches import BranchRepository
 from app.schemas.finance import ExpenseCreate, ExpensePay, ExpenseRead, ExpenseUpdate
+from app.services.csv_safety import csv_safe
 from app.services.finance_common import (
     audit,
     branch_names,
@@ -378,15 +379,17 @@ def expenses_csv(session: Session, org: uuid.UUID, **filters: object) -> str:
         writer.writerow(
             [
                 e.expense_date,
-                names.get(e.branch_id),
-                e.category_name,
-                e.title,
-                e.payee or "",
+                # text typed by people is neutralised against spreadsheet formulas (security fix, Phase 10);
+                # the amount and the dates stay typed values, so a negative amount remains a number
+                csv_safe(names.get(e.branch_id)),
+                csv_safe(e.category_name),
+                csv_safe(e.title),
+                csv_safe(e.payee or ""),
                 e.amount,
                 e.status,
-                e.payment_method or "",
+                csv_safe(e.payment_method or ""),
                 e.payment_date or "",
-                e.reference_number or "",
+                csv_safe(e.reference_number or ""),
             ]
         )
     return buffer.getvalue()

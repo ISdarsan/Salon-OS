@@ -22,7 +22,7 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 7 | Consumable and retail inventory | M06 | ⏳ |
 | 8 | Expenses and payroll | M08 | ⏳ |
 | 9 | Complaints and reviews | M09 | ✅ implemented locally, awaiting review |
-| 10 | Reports and staff performance | M10 | ⏳ |
+| 10 | Reports and staff performance | M10 | ✅ implemented locally, awaiting review |
 | 11 | Retail computer vision | M07 | ⏳ |
 | 12 | AI agents and orchestration | M11 | ⏳ |
 | 13 | Churn prediction and production readiness | M12 | ⏳ |
@@ -95,7 +95,7 @@ Decisions and prerequisites that were gathered *within* this phase (formerly lab
 - Complaint workflow/SLA, evidence, resolution & compensation approvals, review collection with **fair routing** (Q-CX-1), feedback analysis (rule-based).
 - **Exit:** owner approves policy and flows.
 
-### Phase 10 — Reports & staff performance (M10)
+### Phase 10 — Reports & staff performance (M10) ✅ implemented locally, awaiting review — see `PHASE10_DESIGN.md`
 - Branch and consolidated dashboards, KPI definitions agreed with owner, exports, scheduled reports, staff performance/incentive reports.
 - **Exit:** owner's monthly review is possible from the platform.
 

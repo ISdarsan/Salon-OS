@@ -15,7 +15,7 @@ from tests.phase4_helpers import P4
 @dataclass(frozen=True)
 class Fb:
     manager_a2: Person  # Manager at A2 only
-    front_desk: Person  # Receptionist (front desk) at A1
+    front_desk: Person  # Staff + billing-desk add-on (the reception duties) at A1
     appt_done: uuid.UUID  # COMPLETED, customer_login, A1, stylist self_staff, svc_known
     appt_done_2: uuid.UUID  # a second completed appointment of the same customer at A1
     appt_pending: uuid.UUID  # PENDING (not reviewable)
@@ -66,7 +66,9 @@ def fb(admin: Connection, world: World, p4: P4) -> Fb:
     manager_a2 = _person(admin, "fb_manager_a2")
     _grant(admin, manager_a2, a, "branch_manager", world.branch_a2)
     front_desk = _person(admin, "fb_front_desk")
-    _grant(admin, front_desk, a, "front_desk", world.branch_a1)
+    # Reception work is Staff plus the technical billing-desk add-on (role consolidation, migration 0014).
+    _grant(admin, front_desk, a, "staff", world.branch_a1)
+    _grant(admin, front_desk, a, "addon_billing_desk", world.branch_a1)
     done = appointment(
         admin, world, world.branch_a1, p4.customer_login, p4.self_staff, p4.svc_known, "COMPLETED"
     )

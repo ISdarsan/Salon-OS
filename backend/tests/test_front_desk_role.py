@@ -65,9 +65,9 @@ def test_the_front_desk_bills_and_discounts_within_the_branch_limit(
     )
     refused = issue(api, fin.front_desk, world.branch_a1, above, expect=403)
     assert refused.json()["error"]["issues"][0]["code"] == "discount_limit_exceeded"
-    assert (
-        issue(api, world.manager_a1, world.branch_a1, above).status_code == 201
-    )  # manager-level right
+    # the limit binds a Manager too; only the Owner holds the override (T-96)
+    assert issue(api, world.manager_a1, world.branch_a1, above, expect=None).status_code == 403
+    assert issue(api, world.owner_a, world.branch_a1, above).status_code == 201
     # the override applies to branch A1 only: A2 still has no limit (organization setting unset)
     assert (
         api.get(world.owner_a, "/finance/settings").json()["organization"]["discount_limit_percent"]
@@ -105,7 +105,10 @@ def test_the_front_desk_approves_refunds_within_the_branch_limit_only(
         refused.status_code == 403
         and refused.json()["error"]["issues"][0]["code"] == "refund_limit_exceeded"
     )
-    assert post_with_key(api, world.manager_a1, path, big).status_code == 201
+    assert (
+        post_with_key(api, world.manager_a1, path, big).status_code == 403
+    )  # binds a Manager too (T-96)
+    assert post_with_key(api, world.owner_a, path, big).status_code == 201
     small = {"method": "cash", "amount": "50.00", "reason": "within the limit"}
     assert post_with_key(api, fin.front_desk, path, small).status_code == 201
 
@@ -123,9 +126,10 @@ def test_the_front_desk_has_no_financial_administration(
         "/advances",
         "/advances/summary",
         "/expenses",
-        "/payroll/my",
     ):
         assert api.get(fin.front_desk, path).status_code == 403, path
+    # the Staff self-service permission payroll.read_own is the only payroll access: own payslips, nothing else
+    assert api.get(fin.front_desk, "/payroll/my").status_code == 200
     assert (
         api.put(
             fin.front_desk, "/finance/settings", {"salary_divisor": "calendar_days"}
@@ -150,19 +154,17 @@ def test_the_front_desk_has_no_financial_administration(
     )
 
 
-def test_the_front_desk_role_is_assignable_by_an_owner_at_one_branch(
+def test_the_front_desk_role_is_retired_and_its_duties_are_staff_plus_the_billing_desk_add_on(
     api6: Api,
     world: World,
     admin: Connection,
 ) -> None:
     api = api6
     roles = {r["key"]: r for r in api.get(world.owner_a, "/access/roles").json()}
-    assert (
-        roles["front_desk"]["label"] == "Receptionist (front desk)"
-        and roles["front_desk"]["can_assign"] is True
-    )
-    assert roles["front_desk"]["scope"] == "branch"
-    assert roles["receptionist"]["assignable"] is False  # the retired legacy role stays retired
+    # role consolidation: front desk and receptionist are retired, shown for information, never assignable
+    assert roles["front_desk"]["assignable"] is False and roles["front_desk"]["can_assign"] is False
+    assert roles["front_desk"]["kind"] == "legacy" and roles["front_desk"]["scope"] == "branch"
+    assert roles["receptionist"]["assignable"] is False
     keys = [
         r[0]
         for r in admin.execute(
@@ -172,13 +174,31 @@ def test_the_front_desk_role_is_assignable_by_an_owner_at_one_branch(
             )
         )
     ]
+    # the retired bundle is unchanged (nothing is removed from history), and still carries no financial administration
     assert not any(
         k.startswith(("payroll", "salary", "advance", "expense", "finance", "user.", "inventory"))
         for k in keys
     )
     assert {"invoice.create", "payment.record", "discount.apply", "refund.approve"} <= set(keys)
     assert "discount.override" not in keys and "refund.override" not in keys
-    # legacy memberships are untouched: nobody was converted
+
+    # the desk duties are now exactly what Staff plus the billing-desk add-on hold: nothing the old role lacked is
+    # financial, and everything the old role had beyond Staff is in the add-on
+    def bundle(role: str) -> set[str]:
+        return {
+            r[0]
+            for r in admin.execute(
+                text(
+                    "SELECT p.key FROM salonos.role_permissions rp JOIN salonos.roles r ON r.id = rp.role_id "
+                    "JOIN salonos.permissions p ON p.id = rp.permission_id WHERE r.key = :k"
+                ),
+                {"k": role},
+            )
+        }
+
+    assert set(keys) <= bundle("staff") | bundle("addon_billing_desk")
+    assert bundle("addon_billing_desk") == set(keys) - bundle("staff")
+    # a membership of the retired role cannot be newly assigned by the application
     assert (
         admin.execute(
             text(
@@ -195,8 +215,8 @@ def test_the_front_desk_role_is_assignable_by_an_owner_at_one_branch(
 def test_without_a_configured_limit_the_front_desk_cannot_approve_discounts_or_refunds(
     api6: Api, world: World, p4: P4, p6: P6, fin: Fin
 ) -> None:
-    """T-52 kept: limits are empty by default. Until the Owner sets one, the Receptionist cannot approve that kind of
-    transaction on their own; managers (override rights) are unaffected, and so is the retired legacy role."""
+    """T-52 kept and widened (T-96): limits are empty by default. Until the Owner sets one, nobody but the Owner can
+    approve that kind of transaction: not desk Staff and not a Manager."""
     api = api6
     configure_tax(api, world)
     discount = inv_body(
@@ -206,7 +226,10 @@ def test_without_a_configured_limit_the_front_desk_cannot_approve_discounts_or_r
     )
     refused = issue(api, fin.front_desk, world.branch_a1, discount, expect=403)
     assert refused.json()["error"]["issues"][0]["code"] == "discount_limit_not_configured"
-    assert issue(api, world.manager_a1, world.branch_a1, discount).status_code == 201
+    # no limit: a Manager is blocked as well (T-96); only the Owner can apply the discount
+    blocked_manager = issue(api, world.manager_a1, world.branch_a1, discount, expect=403)
+    assert blocked_manager.json()["error"]["issues"][0]["code"] == "discount_limit_not_configured"
+    assert issue(api, world.owner_a, world.branch_a1, discount).status_code == 201
     # a plain bill without a discount is not affected
     plain = inv_body(p4.customer, [line(p6.short)], [pay("cash", "1500.00")])
     invoice = issue(api, fin.front_desk, world.branch_a1, plain).json()
@@ -216,7 +239,10 @@ def test_without_a_configured_limit_the_front_desk_cannot_approve_discounts_or_r
     blocked = post_with_key(api, fin.front_desk, path, request)
     assert blocked.status_code == 403
     assert blocked.json()["error"]["issues"][0]["code"] == "refund_limit_not_configured"
-    assert post_with_key(api, world.manager_a1, path, request).status_code == 201
+    manager_refund = post_with_key(api, world.manager_a1, path, request)
+    assert manager_refund.status_code == 403
+    assert manager_refund.json()["error"]["issues"][0]["code"] == "refund_limit_not_configured"
+    assert post_with_key(api, world.owner_a, path, request).status_code == 201
 
     # the discount and refund limits are configured separately: setting one does not enable the other
     api.put(
@@ -317,5 +343,8 @@ def test_the_front_desk_creates_customers_and_appointments_at_its_own_branch_onl
     own = api.get(fin.front_desk, "/appointments").json()["items"]
     assert own and all(a["branch_id"] == str(world.branch_a1) for a in own)
     # the financial limits of the role are unchanged: still nothing financial beyond billing
-    for path in ("/payroll/runs", "/salaries", "/advances", "/expenses", "/payroll/my"):
+    for path in ("/payroll/runs", "/salaries", "/advances", "/expenses"):
         assert api.get(fin.front_desk, path).status_code == 403, path
+    # the one accepted addition: Staff may read their OWN payslips (payroll.read_own); nobody else's, and no salary
+    mine = api.get(fin.front_desk, "/payroll/my")
+    assert mine.status_code == 200 and not mine.json()

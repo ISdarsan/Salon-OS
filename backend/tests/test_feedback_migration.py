@@ -50,7 +50,7 @@ def test_0012_is_additive_reversible_and_keeps_earlier_security(scratch_url: str
     triggers_0011 = set(_query(scratch_url, TRIGGERS))
     bundles_0011 = set(_query(scratch_url, BUNDLES))
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0012_complaints_reviews")
     assert (
         _scalar(scratch_url, "SELECT version_num FROM salonos_alembic.alembic_version")
         == "0012_complaints_reviews"
@@ -137,7 +137,7 @@ def test_0012_is_additive_reversible_and_keeps_earlier_security(scratch_url: str
     )
 
     # re-upgrading works and re-seeds the existing organization
-    command.upgrade(config, "head")
+    command.upgrade(config, "0012_complaints_reviews")
     assert (
         _scalar(
             scratch_url,
@@ -149,7 +149,7 @@ def test_0012_is_additive_reversible_and_keeps_earlier_security(scratch_url: str
 
 def test_0012_downgrade_refuses_to_lose_complaints_reviews_or_settings(scratch_url: str) -> None:  # noqa: F811
     config = _config(scratch_url)
-    command.upgrade(config, "head")
+    command.upgrade(config, "0012_complaints_reviews")
     org = _org(scratch_url)
     engine = create_engine(scratch_url)
     with engine.begin() as c:

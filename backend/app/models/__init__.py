@@ -70,6 +70,7 @@ from app.models.portal import (
     PrivacyRequestEvent,
 )
 from app.models.product import Product, ProductGroup, ProductGroupMember, ServiceProductMapping
+from app.models.reports import ReportInsightSetting
 from app.models.role import Permission, Role, RolePermission
 from app.models.scheduling import (
     Appointment,
@@ -90,6 +91,7 @@ from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMembe
 from app.models.user_profile import UserProfile
 
 __all__ = [
+    "ReportInsightSetting",
     "BranchStockSetting",
     "GoodsReceipt",
     "GoodsReceiptLine",

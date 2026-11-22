@@ -106,6 +106,12 @@ export const Perm = {
   REVIEW_MODERATE: 'review.moderate',
   REVIEW_RESPOND: 'review.respond',
   FEEDBACK_CONFIGURE: 'feedback.configure',
+  REPORT_OPERATIONS: 'report.operations',
+  REPORT_STAFF: 'report.staff',
+  REPORT_READ_OWN: 'report.read_own',
+  REPORT_EXPORT: 'report.export',
+  REPORT_INSIGHTS: 'report.insights',
+  REPORT_CONFIGURE: 'report.configure',
 } as const
 
 export const ROLE_KEYS = [
@@ -123,16 +129,27 @@ export function isRoleKey(value: string): value is RoleKey {
   return (ROLE_KEYS as readonly string[]).includes(value)
 }
 
-/** Where each role lands. Order is also the priority when someone holds several roles. */
+/**
+ * Where each role lands. Order is also the priority when someone holds several roles.
+ * The business roles are Owner, Manager and Staff (plus the separate Customer portal). The retired front desk,
+ * Receptionist and Accountant memberships keep working but have no workspace of their own: they land on the branches
+ * page, and the menu shows whatever their permissions allow.
+ */
 export const PORTAL_PATHS: Record<RoleKey, string> = {
   owner: '/owner',
   branch_manager: '/branch',
-  front_desk: '/front-desk',
-  receptionist: '/reception',
-  accountant: '/accountant',
+  front_desk: '/branches',
+  receptionist: '/branches',
+  accountant: '/branches',
   staff: '/staff',
   customer: '/customer',
 }
+
+/** The old workspace addresses redirect (bookmarks keep working). */
+export const LEGACY_PORTAL_REDIRECTS = ['/front-desk', '/reception', '/accountant'] as const
+
+/** Retired roles: shown as such, never offered for assignment. */
+export const LEGACY_ROLE_KEYS: readonly RoleKey[] = ['front_desk', 'receptionist', 'accountant']
 
 function inOrganization(memberships: readonly Membership[], organizationId: string) {
   return memberships.filter((membership) => membership.organization_id === organizationId)

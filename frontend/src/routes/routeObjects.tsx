@@ -13,6 +13,7 @@ import { BookPage } from '@/pages/portal/BookPage'
 import { CustomerHomePage } from '@/pages/portal/CustomerHomePage'
 import { CustomerLayout } from '@/pages/portal/CustomerLayout'
 import { PortalAdminPage } from '@/pages/portal/PortalAdminPage'
+import { AddonsPage } from '@/pages/access/AddonsPage'
 import { LegacyAccountsPage } from '@/pages/access/LegacyAccountsPage'
 import { UsersAccessPage } from '@/pages/access/UsersAccessPage'
 import { AdvancesPage } from '@/pages/finance/AdvancesPage'
@@ -64,7 +65,18 @@ import { NoAccessPage } from '@/pages/NoAccessPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PortalHomePage } from '@/pages/PortalHomePage'
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage'
-import { PORTAL_PATHS, Perm, type RoleKey } from '@/lib/permissions'
+import { LEGACY_PORTAL_REDIRECTS, PORTAL_PATHS, Perm, type RoleKey } from '@/lib/permissions'
+import {
+  AppointmentsReportRoute,
+  CustomersReportRoute,
+  ExperienceReportRoute,
+  FinancialReportRoute,
+  InsightsRoute,
+  InventoryReportRoute,
+  MyPerformanceRoute,
+  ReportsOverviewRoute,
+  StaffReportRoute,
+} from './reportPages'
 import { AuthenticatedRoot } from './AuthenticatedRoot'
 import {
   PublicOnly,
@@ -161,9 +173,10 @@ export const routeObjects: RouteObject[] = [
                 children: [
                   portalRoute('owner', 'nav.portal.owner'),
                   portalRoute('branch_manager', 'nav.portal.branch_manager'),
-                  portalRoute('front_desk', 'nav.portal.front_desk'),
-                  portalRoute('receptionist', 'nav.portal.receptionist'),
-                  portalRoute('accountant', 'nav.portal.accountant'),
+                  ...LEGACY_PORTAL_REDIRECTS.map((from) => ({
+                    path: from,
+                    element: <Navigate to={paths.branches} replace />,
+                  })),
                   portalRoute('staff', 'nav.portal.staff'),
                   {
                     path: paths.branches,
@@ -214,6 +227,7 @@ export const routeObjects: RouteObject[] = [
                   permissionRoute(paths.customerPortal, Perm.CUSTOMER_LINK, 'nav.customerPortal', <PortalAdminPage />),
                   permissionRoute(paths.access, Perm.USER_MANAGE_STAFF, 'access.nav.title', <UsersAccessPage />),
                   permissionRoute(paths.accessLegacy, Perm.USER_MANAGE, 'access.nav.legacy', <LegacyAccountsPage />),
+                  permissionRoute(paths.accessAddons, Perm.USER_MANAGE, 'access.nav.addons', <AddonsPage />),
                   anyPermissionRoute(
                     paths.finance,
                     [Perm.EXPENSE_READ, Perm.PAYROLL_READ, Perm.ADVANCE_READ],
@@ -266,6 +280,58 @@ export const routeObjects: RouteObject[] = [
                     Perm.FEEDBACK_CONFIGURE,
                     'feedback.nav.settings',
                     <FeedbackSettingsPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.reports,
+                    [
+                      Perm.REPORT_FINANCIAL,
+                      Perm.REPORT_OPERATIONS,
+                      Perm.REPORT_STAFF,
+                      Perm.REPORT_READ_OWN,
+                      Perm.REPORT_INSIGHTS,
+                      Perm.INVENTORY_REPORT,
+                      Perm.REVIEW_READ,
+                    ],
+                    'reports.nav.overview',
+                    <ReportsOverviewRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsFinancial,
+                    Perm.REPORT_FINANCIAL,
+                    'reports.nav.financial',
+                    <FinancialReportRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsAppointments,
+                    Perm.REPORT_OPERATIONS,
+                    'reports.nav.appointments',
+                    <AppointmentsReportRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsCustomers,
+                    Perm.REPORT_OPERATIONS,
+                    'reports.nav.customers',
+                    <CustomersReportRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsInventory,
+                    Perm.INVENTORY_REPORT,
+                    'reports.nav.inventory',
+                    <InventoryReportRoute />,
+                  ),
+                  permissionRoute(paths.reportsStaff, Perm.REPORT_STAFF, 'reports.nav.staff', <StaffReportRoute />),
+                  permissionRoute(
+                    paths.reportsExperience,
+                    Perm.REVIEW_READ,
+                    'reports.nav.experience',
+                    <ExperienceReportRoute />,
+                  ),
+                  permissionRoute(paths.reportsMine, Perm.REPORT_READ_OWN, 'reports.nav.mine', <MyPerformanceRoute />),
+                  permissionRoute(
+                    paths.reportsInsights,
+                    Perm.REPORT_INSIGHTS,
+                    'reports.nav.insights',
+                    <InsightsRoute />,
                   ),
                   permissionRoute(paths.pos, Perm.INVOICE_CREATE, 'billing.nav.newBill', <PosPage />),
                   permissionRoute(paths.invoices, Perm.INVOICE_READ, 'billing.nav.invoices', <InvoicesPage />),

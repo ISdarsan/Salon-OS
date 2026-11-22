@@ -55,6 +55,7 @@ from app.schemas.inventory import (
 )
 from app.services import inventory_service as inv
 from app.services.audit_service import record_audit_event
+from app.services.business_date import branch_timezone, local_date
 from app.services.inventory_units import ENTRY_UNITS, compatible, to_base
 from app.services.mapping_resolution import ResolvedComponent, resolve_mapping
 
@@ -109,7 +110,7 @@ def _load_target(
         t.variant_id = svc.variant_id
         t.staff_id = appt.staff_id
         stamp = appt.completed_at or appt.started_at or appt.starts_at
-        t.service_date = stamp.astimezone(UTC).date()
+        t.service_date = local_date(stamp, branch_timezone(session, org, appt.branch_id))
         t.appointment_id = appt.id
         t.appointment_service_id = svc.id
         if appt.status not in ("IN_PROGRESS", "COMPLETED"):
@@ -133,7 +134,7 @@ def _load_target(
     t.service_id = line.service_id
     t.variant_id = line.variant_id
     t.staff_id = line.staff_id
-    t.service_date = invoice.issued_at.astimezone(UTC).date()
+    t.service_date = local_date(invoice.issued_at, branch_timezone(session, org, invoice.branch_id))
     t.invoice_id = invoice.id
     t.invoice_line_id = line.id
     t.appointment_id = invoice.appointment_id

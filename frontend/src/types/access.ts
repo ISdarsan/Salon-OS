@@ -1,4 +1,4 @@
-export type MembershipKind = 'business' | 'delegation' | 'legacy'
+export type MembershipKind = 'business' | 'delegation' | 'legacy' | 'addon'
 export type MembershipStatus = 'active' | 'suspended' | 'revoked'
 
 export interface RoleOption {
@@ -79,6 +79,14 @@ export interface LegacyRow {
   suggested_role_key: string | null
   suggestion_note: string
   needs_branch_choice: boolean
+  /** false for Accountant: it is never converted by the migration tool. */
+  convertible: boolean
+  /** Staff first, then the technical add-ons a front-desk membership would become. */
+  target_roles: string[]
+  permissions_before: string[]
+  permissions_after: string[]
+  permissions_added: string[]
+  permissions_lost: string[]
 }
 
 export interface LegacyReport {
@@ -100,4 +108,30 @@ export interface CustomerLookupMatch {
 export interface CustomerLookupResult {
   matches: CustomerLookupMatch[]
   note: string
+}
+
+export interface AddonOption {
+  key: string
+  label: string
+  description: string | null
+  base_role_key: string
+  permissions: string[]
+}
+
+export interface ManagerReportRow {
+  user_id: string
+  full_name: string | null
+  email: string | null
+  branch_id: string
+  branch_name: string | null
+  has_addon: boolean
+  would_lose: string[]
+}
+
+export interface ManagerReportRollout {
+  bundle_still_has_reports: boolean
+  permissions: string[]
+  rows: ManagerReportRow[]
+  ready: boolean
+  missing: number
 }

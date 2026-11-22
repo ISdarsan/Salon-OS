@@ -112,6 +112,32 @@ Three jobs on every push to `main` and every pull request: **Secret scan**, **Ba
 * Backend: `test_complaints_api.py` (20: submit and track, appointment branch, customer isolation, role checks, the full lifecycle with internal notes that never reach the customer, invalid transitions, the 14-day reopen window and the owner-configured window, cross-branch assignment, manager and organization isolation, filters/search/summary, priority and due date, staff involvement, front desk logging, forged fields, categories), `test_reviews_api.py` (14: eligibility, duplicates, edit-once with the original preserved, withdraw, ownership, moderation workflow and history, moderation permissions and branches, staff see only published reviews about themselves, responses, low-rating alert and complaint-from-review, filters, the same public link for every rating, branch override, link validation, owner-only settings), `test_feedback_database.py` (13, as the restricted application role: forced RLS and least privilege on every table, append-only, state machine and field rules for customers and managers, forged complaint and review rows, internal-note visibility at SQL level, cross-tenant keys, owner-only settings), `test_feedback_migration.py` (2).
 * Frontend: `src/pages/feedback.test.tsx` (21). Live (real stack): `e2e-live/feedback.spec.ts` (customer complaint through the portal, manager triage with internal note, reply, assignment and resolution, the customer sees the reply and resolution but never the internal note and reopens it, another branch's manager and an unrelated role are refused, owner sets the public link, every customer is offered the same link after a 2-star and a 5-star review, moderation with a reason and a management response that leave the customer's words untouched).
 
+## Phase 10 tests (reports)
+
+## Role consolidation tests (migration 0014)
+* `test_role_addons_migration.py` (2): additive except three approved Manager rows, exact add-on bundles, nothing forbidden in an add-on, retirement of `front_desk`, guard keeps every earlier rule, clean round trip, refusal while add-on memberships exist.
+* `test_role_addons.py` (15): exact permissions at the add-on's branch only; base and branch rules; Owner-only assignment (a Manager and a delegate are refused); the lifecycle (suspend, reactivate, independent suspension stays, revoke); delegate cascade; no moving or forging; audit; the Owner-only API; reception Staff bill within limits but reach no payroll, salary, expense, report, user-administration or other branch; discount and refund limits bind Managers and desk Staff, not the Owner; the staged Manager reports rollout on a scratch database (refused until every Manager has the add-on, applies, restores, audited).
+* Legacy tooling tests in `test_legacy_cli.py` and `test_access_api.py` now cover Staff + add-on mapping, permission diffs, per-person acceptance, branch selection, Accountant never offered, suspended memberships never reactivated.
+* Frontend: `access.test.tsx` (legacy diff page, add-ons page, owner only), `app.test.tsx` (retired workspace addresses redirect).
+* The reception persona of the finance and feedback fixtures is Staff + `addon_billing_desk` (proving permission equivalence through the existing front-desk scenarios).
+* `test_role_profiles.py` (8): the 5-profile permission matrix at the database level (about 50 permissions x Owner, Manager, HR, Accountant, Staff), no profile but the Owner reaches another branch or the whole organization, add-ons at one branch need the base at that branch, Owner-only assignment, lifecycle on suspend and revoke, the legacy Accountant untouched, what HR and the Accountant reach through the API, and that neither can create, pay, refund or approve.
+* `test_role_addons_migration.py` now also covers 0015 (additive, exact contents, nothing forbidden, round trip, refusal with data).
+* Backend (119 new): `test_reports_financial.py` (16: a hand-calculated two-branch ledger with 12% and 18% GST, partial payments, refunds, a cancelled invoice;
+  reconciliation against the billing module's daily collection summary; branch-local date boundary; branch without a time zone; manager/accountant/staff/front-desk
+  scope), `test_reports_margin.py` (7: the payroll formula proved against the run-level totals, draft runs, cash vs accrual vs Legacy settled, expense statuses and
+  the stock-purchase warning, the margin with every completeness note), `test_reports_appointments.py` (11), `test_reports_inventory.py` (6: weighted average
+  cost, partial valuation, reversals netting, below-minimum), `test_reports_staff.py` (18: attribution only through invoice lines, no ranking, attendance rate only with a
+  schedule, five-review suppression, complaints, the personal report, SQL-level tests of `own_service_counts`), `test_reports_export.py` (36: `csv_safe`, the fixed
+  expense export, CSV/JSON parity for every report, PDF text, audit, rate limit, permissions), `test_reports_insights.py` (13: every rule positive and negative,
+  thresholds, minimum samples, branch scope, no notification), `test_reports_migration.py` (9: migration round trip, settings-table RLS, periods, scope, catalogue),
+  `test_reports_performance.py` (3: synthetic 30,000-invoice dataset, timings, RLS overhead and plans; the rows are removed afterwards).
+* Frontend: `src/pages/reports.test.tsx` (28). Live (real stack): `e2e-live/reports.spec.ts` (10: ledger setup, owner figures equal the API, margin label and
+  completeness, manager scope, accountant limits, front desk and customer refused, staff own page, staff performance without ranking, CSV and PDF downloads, insights off
+  until configured).
+* **Time-zone note for running the suite:** a few older tests (Phase 7 inventory and the live `flow.spec.ts` test 4) mix the machine's local date with UTC dates. On a machine
+  whose local date is ahead of UTC (for example India between 00:00 and 05:30) they fail for that reason alone, which CI (UTC) never sees. Run with `TZ=UTC` in that window
+  (PowerShell: `$env:TZ='UTC'`). See `PHASE_10_FINAL_ACCEPTANCE_REPORT.md` section G.
+
 ## 5. What is *not* automatically tested yet
 
 - A live Supabase project (sign-in against real Supabase Auth, hosted migration) — blocked on rotated credentials.

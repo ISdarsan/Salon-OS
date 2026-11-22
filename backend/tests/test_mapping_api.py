@@ -1,7 +1,7 @@
 """Products, product groups and the service-product mapping lifecycle (draft -> approve -> end-date/archive)."""
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -182,7 +182,8 @@ def test_lines_are_always_created_as_drafts_with_the_source_text_kept(
     )
     assert created["unit"] == "g"  # taken from the product, never guessed
     assert created["source_text"] == "15-20 gms" and created["source"] == "manual"
-    assert created["effective_from"] == date.today().isoformat()
+    # no branch has a time zone here, so the default is the UTC date (the branch-local rule is in test_business_date.py)
+    assert created["effective_from"] == datetime.now(UTC).date().isoformat()
 
 
 @pytest.mark.parametrize(

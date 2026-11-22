@@ -15,6 +15,7 @@ from app.api.v1.endpoints import (
     payroll,
     portal,
     products,
+    reports,
     staff,
     workforce,
 )
@@ -35,5 +36,6 @@ api_router.include_router(customer_directory.router)
 api_router.include_router(finance.router)
 api_router.include_router(payroll.router)
 api_router.include_router(feedback.router)
+api_router.include_router(reports.router)
 api_router.include_router(portal.enroll_router)
 api_router.include_router(portal.router)

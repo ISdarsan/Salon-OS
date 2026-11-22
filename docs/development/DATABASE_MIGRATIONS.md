@@ -111,3 +111,20 @@ The downgrade drops schemas `salonos` and `salonos_private` (all data in them) a
 * Additive: nine tables, sixteen permissions (added to Owner, Manager, Front desk, Staff and Customer; none removed), `SECURITY DEFINER` helpers and guard triggers, the eight default complaint categories and a settings row for every existing organization (new organizations get them from a trigger). No existing row is changed.
 * **Downgrade** drops the tables, functions and permissions, but refuses (`downgrade refused`) while any complaint, review, branch link or customized feedback setting exists, because dropping them would destroy customer feedback. A clean downgrade restores the 0011 state exactly (tables, policies, triggers, role bundles, helper functions; tested), and re-upgrading re-seeds the categories.
 * Tests: `test_feedback_migration.py` (round trip, no loss of earlier security, bundle additions exactly as planned, grants, refusal with data); the 0011 and Phase 7 migration tests now pin their own revision / expected permission count.
+
+### Migration 0013 (Phase 10: reports) — notes
+* Revision `0013_reports`, revises `0012_complaints_reviews` (single head; file dated 2026-11-28). 0001 to 0012 untouched.
+* Additive: one table (`report_insight_settings`), six permissions (added to Owner, Manager, Accountant and Staff as listed in `PHASE10_DESIGN.md` §4; none removed), one `SECURITY DEFINER` function. No existing row, policy, trigger or function is changed, and no index is added (the measurements showed the existing ones sufficient).
+* **Downgrade** drops the function, the table and the permissions, but refuses (`downgrade refused`) while any insight threshold exists, because dropping it would silently discard the Owner's configuration. A clean downgrade restores the 0012 state exactly (tables, policies, triggers, bundles, guard function; tested) and the upgrade can be repeated.
+* Tests: `test_reports_migration.py` (round trip, additive proof, grants, refusal with data, settings-table RLS and constraints). The 0012 migration test now pins its own revision, the Phase 7 count test expects +6 permissions, and the table and permission counts are 88 and 103 (Owner).
+
+### Migration 0014 (role consolidation: technical permission add-ons) — notes
+* Revision `0014_role_addons`, revises `0013_reports` (single head; file dated 2026-11-29). 0001 to 0013 untouched; the 0008 guard body is read from its file (not copied) and extended.
+* Adds the nullable column `roles.addon_base_role`, three add-on roles with their permission rows, three lifecycle functions and two triggers, retires `front_desk` from new assignment, and removes exactly three permission rows from the Manager bundle (`discount.override`, `refund.override`, `invoice.price_override`; owner-approved). No table, RLS policy or other permission is touched. The four Manager reporting permissions are NOT removed here (operator step, `manager-reports-apply`).
+* **Downgrade** restores the three Manager rows, the 0008 guard and `front_desk` assignability and drops the add-on objects, but refuses (`downgrade refused`) while any add-on membership exists (even a revoked one), because the record of who held what must not be discarded.
+* Tests: `test_role_addons_migration.py` (additive proof, exact add-on contents, no forbidden permission, round trip, refusal with data).
+
+### Migration 0015 (HR and Accountant add-ons) — notes
+* Revision `0015_hr_accountant_addons`, revises `0014_role_addons` (single head; file dated 2026-11-30). Purely additive: two add-on roles (`addon_hr`, 11 permissions; `addon_accountant`, 10) and their permission rows. No table, policy, trigger, function or existing bundle changes; the 0014 lifecycle already covers every add-on. The legacy Accountant bundle is untouched and not converted.
+* **Downgrade** deletes the two roles and their rows, but refuses (`downgrade refused`) while any membership of them exists, even a revoked one.
+* Tests: `test_role_addons_migration.py` (exact contents, nothing forbidden, additive, round trip, refusal with data), `test_role_profiles.py`.

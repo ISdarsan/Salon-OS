@@ -40,7 +40,7 @@ test('the owner gives a signed-in person Manager access at one branch (UI), and 
   await sheet.getByRole('button', { name: 'Find account' }).click()
   await expect(sheet.getByText('Account found')).toBeVisible()
   const options = await sheet.getByLabel('Role').locator('option').allTextContents()
-  expect(options).toEqual(['Choose a role', 'Owner', 'Manager', 'Staff', 'Receptionist (front desk)']) // retired and delegation roles are never offered; the Phase 8 front-desk role is
+  expect(options).toEqual(['Choose a role', 'Owner', 'Manager', 'Staff']) // exactly the three business roles: retired, delegation and add-on roles are never offered
   await sheet.getByLabel('Role').selectOption('branch_manager')
   await expect(sheet.getByRole('button', { name: 'Give access' })).toBeDisabled() // a branch is required
   await sheet.getByLabel('Live Branch One').check()
@@ -262,7 +262,16 @@ test('legacy accounts: a dry run changes nothing; one confirmed person is mapped
   await expect(row).toBeVisible()
   const choose = row.getByLabel('Live Branch One') // only offered when the old access had no single branch
   if ((await choose.count()) > 0) await choose.check()
+  // the diff is shown first: Staff plus add-ons, never Manager; the owner must accept what the person would gain
+  await expect(row.getByText('staff + addon_billing_desk + addon_booking_desk')).toBeVisible()
+  await expect(row.getByText(/Permissions lost \(0\)/)).toBeVisible()
   await row.getByLabel('I confirm this change for this person').check()
+  await expect(page.getByRole('button', { name: 'Apply confirmed changes' })).toBeDisabled() // not accepted yet
+  await row.getByLabel('I accept the permissions this person would gain').check()
+  // the legacy Accountant is shown but never offered for conversion
+  const accountantRow = page.getByRole('listitem').filter({ hasText: state.people.legacy_accountant.email })
+  await expect(accountantRow.getByText(/Never converted/)).toBeVisible()
+  await expect(accountantRow.getByLabel('I confirm this change for this person')).toHaveCount(0)
   await page.getByRole('button', { name: 'Apply confirmed changes' }).click()
   await expect(page.getByText(/Legacy access revoked/)).toBeVisible()
 
@@ -270,7 +279,10 @@ test('legacy accounts: a dry run changes nothing; one confirmed person is mapped
   const reception = await owner.get(`/access/users/${receptionId}`)
   const roles = reception.memberships.map((m: { role_key: string; status: string }) => `${m.role_key}:${m.status}`)
   expect(roles).toContain('receptionist:revoked')
-  expect(roles).toContain('branch_manager:active')
+  expect(roles).toEqual(
+    expect.arrayContaining(['staff:active', 'addon_billing_desk:active', 'addon_booking_desk:active']),
+  )
+  expect(roles.some((r: string) => r.startsWith('branch_manager'))).toBe(false)
   const accountant = await owner.get(`/access/users/${accountantId}`)
   expect(accountant.memberships.map((m: { role_key: string; status: string }) => `${m.role_key}:${m.status}`)).toEqual([
     'accountant:active',

@@ -38,6 +38,10 @@ class Role(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Boolean, nullable=False, server_default="false"
     )
 
+    # NULL for business roles. A technical permission add-on names the base role (staff or branch_manager) that the same
+    # person must hold, active, at the same branch (migration 0014). Add-ons are never shown as business roles.
+    addon_base_role: Mapped[str | None] = mapped_column(String(60))
+
     permissions: Mapped[list[Permission]] = relationship(secondary=f"{APP_SCHEMA}.role_permissions")
 
 

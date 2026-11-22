@@ -17,7 +17,81 @@
    "organization.read",
    "payroll.read",
    "product.read",
+   "report.export",
    "report.financial",
+   "staff.read"
+  ]
+ },
+ "addon_accountant": {
+  "branch_scoped": true,
+  "org_wide": false,
+  "permissions": [
+   "advance.read",
+   "cash.reconcile",
+   "expense.read",
+   "inventory.read",
+   "inventory.report",
+   "invoice.read",
+   "payroll.read",
+   "report.export",
+   "report.financial",
+   "staff.read"
+  ]
+ },
+ "addon_billing_desk": {
+  "branch_scoped": true,
+  "org_wide": false,
+  "permissions": [
+   "appointment.create",
+   "appointment.read",
+   "complaint.log",
+   "complaint.read",
+   "discount.apply",
+   "invoice.create",
+   "invoice.read",
+   "membership.issue",
+   "membership.read",
+   "payment.record",
+   "refund.approve",
+   "staff.read"
+  ]
+ },
+ "addon_booking_desk": {
+  "branch_scoped": true,
+  "org_wide": false,
+  "permissions": [
+   "appointment.assign",
+   "appointment.cancel",
+   "appointment.confirm",
+   "appointment.update",
+   "customer.link",
+   "schedule.read"
+  ]
+ },
+ "addon_financial_reports": {
+  "branch_scoped": true,
+  "org_wide": false,
+  "permissions": [
+   "cash.reconcile",
+   "inventory.report",
+   "report.export",
+   "report.financial"
+  ]
+ },
+ "addon_hr": {
+  "branch_scoped": true,
+  "org_wide": false,
+  "permissions": [
+   "advance.read",
+   "attendance.correct",
+   "attendance.read",
+   "leave.approve",
+   "leave.read",
+   "payroll.generate",
+   "payroll.read",
+   "payroll.review",
+   "report.staff",
+   "staff.contact.read",
    "staff.read"
   ]
  },
@@ -50,7 +124,6 @@
    "complaint.resolve",
    "customer.link",
    "discount.apply",
-   "discount.override",
    "expense.approve",
    "expense.create",
    "expense.pay",
@@ -66,7 +139,6 @@
    "inventory.transfer",
    "invoice.cancel",
    "invoice.create",
-   "invoice.price_override",
    "invoice.read",
    "leave.approve",
    "leave.read",
@@ -83,8 +155,12 @@
    "payroll.review",
    "product.read",
    "refund.approve",
-   "refund.override",
+   "report.export",
    "report.financial",
+   "report.insights",
+   "report.operations",
+   "report.read_own",
+   "report.staff",
    "review.moderate",
    "review.read",
    "review.read_about_me",
@@ -227,7 +303,13 @@
    "product.read",
    "refund.approve",
    "refund.override",
+   "report.configure",
+   "report.export",
    "report.financial",
+   "report.insights",
+   "report.operations",
+   "report.read_own",
+   "report.staff",
    "review.moderate",
    "review.read",
    "review.read_about_me",
@@ -289,6 +371,7 @@
    "organization.read",
    "payroll.read_own",
    "product.read",
+   "report.read_own",
    "review.read_about_me"
   ]
  }

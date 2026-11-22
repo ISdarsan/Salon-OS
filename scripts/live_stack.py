@@ -106,6 +106,13 @@ def seed(url: str) -> dict[str, object]:
             "legacy_accountant": (_person(c, "live_legacy_accountant"), "accountant", None),
             # a Manager of BOTH branches (second grant added below): the multi-branch switcher
             "manager_both": (_person(c, "live_manager_both"), "branch_manager", a1),
+            # role consolidation (migration 0014): reception duties are STAFF plus technical add-ons at one branch
+            "desk_staff": (_person(c, "live_desk_staff"), "staff", a1),
+            # HR and Accountant profiles (migration 0015): Staff plus a branch-scoped technical add-on
+            "hr_staff": (_person(c, "live_hr"), "staff", a1),
+            "accountant_staff": (_person(c, "live_accountant_profile"), "staff", a1),
+            # a Manager who has NOT been granted the financial reports add-on (the add-on rollout tests)
+            "manager_reports": (_person(c, "live_manager_reports"), "branch_manager", a1),
             # a customer with a login, a linked customer record and completed visits (Phase 9 complaints and reviews)
             "customer_login": (_person(c, "live_customer"), "customer", None),
         }
@@ -113,6 +120,11 @@ def seed(url: str) -> dict[str, object]:
             if role != "none":
                 _grant(c, person, org, role, scope)
         _grant(c, people["manager_both"][0], org, "branch_manager", a2)
+        _grant(c, people["desk_staff"][0], org, "addon_billing_desk", a1)
+        _grant(c, people["desk_staff"][0], org, "addon_booking_desk", a1)
+        _grant(c, people["manager_reports"][0], org, "addon_financial_reports", a1)
+        _grant(c, people["hr_staff"][0], org, "addon_hr", a1)
+        _grant(c, people["accountant_staff"][0], org, "addon_accountant", a1)
         stylist = c.execute(
             text(
                 "INSERT INTO salonos.staff_members (organization_id, full_name, user_profile_id) "
@@ -123,6 +135,18 @@ def seed(url: str) -> dict[str, object]:
         c.execute(
             text("INSERT INTO salonos.staff_branch_assignments (organization_id, staff_id, branch_id) VALUES (:o, :s, :b)"),
             {"o": org, "s": stylist, "b": a1},
+        )
+        # Phase 10: the signed-in staff persona has its OWN staff record (so "My performance" has something to show)
+        own_staff = c.execute(
+            text(
+                "INSERT INTO salonos.staff_members (organization_id, full_name, user_profile_id) "
+                "VALUES (:o, 'Live Login Stylist', :p) RETURNING id"
+            ),
+            {"o": org, "p": people["stylist_login"][0].profile_id},
+        ).scalar_one()
+        c.execute(
+            text("INSERT INTO salonos.staff_branch_assignments (organization_id, staff_id, branch_id) VALUES (:o, :s, :b)"),
+            {"o": org, "s": own_staff, "b": a1},
         )
         # the Phase 9 customer: a signed-in account linked to its own record, with two COMPLETED visits at branch One
         portal_customer = c.execute(

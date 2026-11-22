@@ -87,12 +87,17 @@ export function LinesEditor({ rows, onChange, products, batch = false, cost = fa
               </>
             ) : null}
             {cost ? (
-              <FormField
-                label={t('inventory.lines.cost')}
-                inputMode="decimal"
-                value={row.cost}
-                onChange={(event) => patch(row.key, { cost: event.target.value })}
-              />
+              <div className="space-y-1">
+                <FormField
+                  label={row.unit ? t('inventory.lines.costPerUnit', { unit: row.unit }) : t('inventory.lines.cost')}
+                  inputMode="decimal"
+                  value={row.cost}
+                  onChange={(event) => patch(row.key, { cost: event.target.value })}
+                />
+                {row.unit ? (
+                  <p className="text-xs text-muted-foreground">{t('inventory.lines.costHelp', { unit: row.unit })}</p>
+                ) : null}
+              </div>
             ) : null}
           </div>
         )

@@ -47,6 +47,7 @@ from tests.phase4_helpers import p4  # noqa: F401  (registers the fixture for th
 from tests.phase5_helpers import p5  # noqa: F401  (registers the fixture for the Phase 5 tests)
 from tests.phase6_helpers import api6, p6  # noqa: F401  (registers the fixtures for the Phase 6 tests)
 from tests.phase7_helpers import api7, p7  # noqa: F401  (registers the fixtures for the Phase 7 tests)
+from tests.reports_helpers import rp  # noqa: F401  (registers the fixture for the Phase 10 tests)
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 

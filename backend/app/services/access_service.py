@@ -28,6 +28,7 @@ from app.models import Branch, Membership, Role, StaffMember, UserProfile
 from app.schemas.access import (
     AccessUserPage,
     AccessUserRead,
+    AddonOption,
     AssignRequest,
     ChangeResult,
     HistoryItem,
@@ -37,7 +38,7 @@ from app.schemas.access import (
 )
 from app.services.audit_service import record_audit_event
 
-LEGACY_ROLES = (RoleKey.RECEPTIONIST, RoleKey.ACCOUNTANT)
+LEGACY_ROLES = (RoleKey.RECEPTIONIST, RoleKey.ACCOUNTANT, RoleKey.FRONT_DESK)
 
 
 # --------------------------------------------------------------------------- helpers
@@ -63,6 +64,8 @@ def require_access_admin(ctx: AuthContext, org: uuid.UUID) -> None:
 
 
 def kind_of(role: Role) -> str:
+    if role.addon_base_role is not None:
+        return "addon"
     if role.key == RoleKey.DELEGATE_STAFF_ADMIN:
         return "delegation"
     if role.key in LEGACY_ROLES or not role.is_assignable:
@@ -122,7 +125,10 @@ def list_roles(session: Session, ctx: AuthContext, org: uuid.UUID) -> list[RoleO
     owner = is_owner(ctx, org)
     options: list[RoleOption] = []
     order = {"owner": 0, "branch_manager": 1, "staff": 2, "delegate_staff_admin": 3}
-    for role in session.scalars(select(Role).where(Role.key != "customer")):
+    # Technical add-ons are never business roles: they are listed by `list_addons`, not here.
+    for role in session.scalars(
+        select(Role).where(Role.key != "customer", Role.addon_base_role.is_(None))
+    ):
         kind = kind_of(role)
         can = role.is_assignable and (owner or role.grantable_by_delegate)
         options.append(
@@ -285,6 +291,10 @@ def assign(session: Session, ctx: AuthContext, org: uuid.UUID, data: AssignReque
         raise UnprocessableError(
             "Customers join through the customer portal, not through user management."
         )
+    if role.addon_base_role is not None:
+        raise UnprocessableError(
+            "That is a technical add-on, not a role. An owner grants it from the add-on section."
+        )
     if not role.is_assignable:
         raise UnprocessableError("That role is retired and can no longer be assigned.")
     if data.user_id == ctx.profile_id:
@@ -389,7 +399,8 @@ def change_status(
     # Parents before their delegations: the database cascades a parent's change to its delegations (migration 0009),
     # and a delegation can only be reactivated while its parent is active.
     delegation_role = _role(session, RoleKey.DELEGATE_STAFF_ADMIN).id
-    rows.sort(key=lambda m: m.role_id == delegation_role)
+    addon_roles = set(session.scalars(select(Role.id).where(Role.addon_base_role.is_not(None))))
+    rows.sort(key=lambda m: m.role_id == delegation_role or m.role_id in addon_roles)
     for membership in rows:
         session.refresh(membership)  # a cascade may already have changed this row
         if not _may_touch(session, ctx, org, membership):
@@ -485,6 +496,124 @@ def revoke_delegation(
     _flush(session)
     return ChangeResult(
         changed=[existing.id], unchanged=[], skipped=[], message="Staff administration revoked."
+    )
+
+
+# --------------------------------------------------------------------------- technical add-ons: Owner only
+def list_addons(session: Session, ctx: AuthContext, org: uuid.UUID) -> list[AddonOption]:
+    """The technical add-ons an Owner can grant. They are permission sets, never business roles."""
+    if not is_owner(ctx, org):
+        raise ForbiddenError("Only an owner can see or grant add-ons.")
+    out: list[AddonOption] = []
+    for role in session.scalars(
+        select(Role).where(Role.addon_base_role.is_not(None)).order_by(Role.key)
+    ):
+        assert role.addon_base_role is not None  # noqa: S101
+        out.append(
+            AddonOption(
+                key=role.key,
+                label=role.name,
+                description=role.description,
+                base_role_key=role.addon_base_role,
+                permissions=sorted(p.key for p in role.permissions),
+            )
+        )
+    return out
+
+
+def _addon_role(session: Session, key: str) -> Role:
+    role = _role(session, key)
+    if role.addon_base_role is None:
+        raise UnprocessableError("That is not a permission add-on.")
+    return role
+
+
+def grant_addon(
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    user_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    addon_key: str,
+) -> ChangeResult:
+    if not is_owner(ctx, org):
+        raise ForbiddenError("Only an owner can grant add-ons.")
+    if user_id == ctx.profile_id:
+        raise ForbiddenError("You cannot change your own access.")
+    role = _addon_role(session, addon_key)
+    _check_branches(session, org, [branch_id])
+    base = _role(session, str(role.addon_base_role))
+    held = session.scalars(
+        select(Membership).where(
+            Membership.organization_id == org,
+            Membership.user_id == user_id,
+            Membership.branch_id == branch_id,
+            Membership.role_id == base.id,
+            Membership.status == "active",
+        )
+    ).first()
+    if held is None:
+        raise UnprocessableError(
+            f"This add-on can only be granted to an active {base.name} of that branch."
+        )
+    existing = session.scalars(
+        select(Membership).where(
+            Membership.organization_id == org,
+            Membership.user_id == user_id,
+            Membership.branch_id == branch_id,
+            Membership.role_id == role.id,
+        )
+    ).first()
+    if existing is not None and existing.status == "active":
+        return ChangeResult(
+            changed=[], unchanged=[existing.id], skipped=[], message="Already granted."
+        )
+    if existing is not None:
+        existing.status = "active"
+        _flush(session)
+        return ChangeResult(
+            changed=[existing.id], unchanged=[], skipped=[], message=f"{role.name} granted."
+        )
+    membership = Membership(
+        organization_id=org, branch_id=branch_id, user_id=user_id, role_id=role.id
+    )
+    session.add(membership)
+    _flush(session)
+    return ChangeResult(
+        changed=[membership.id], unchanged=[], skipped=[], message=f"{role.name} granted."
+    )
+
+
+def revoke_addon(
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    user_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    addon_key: str,
+) -> ChangeResult:
+    if not is_owner(ctx, org):
+        raise ForbiddenError("Only an owner can revoke add-ons.")
+    role = _addon_role(session, addon_key)
+    existing = session.scalars(
+        select(Membership).where(
+            Membership.organization_id == org,
+            Membership.user_id == user_id,
+            Membership.branch_id == branch_id,
+            Membership.role_id == role.id,
+        )
+    ).first()
+    if existing is None or existing.status == "revoked":
+        return ChangeResult(
+            changed=[],
+            unchanged=[existing.id] if existing else [],
+            skipped=[],
+            message="Nothing to revoke.",
+        )
+    existing.status = "revoked"
+    _flush(session)
+    return ChangeResult(
+        changed=[existing.id], unchanged=[], skipped=[], message=f"{role.name} revoked."
     )
 
 

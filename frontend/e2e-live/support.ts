@@ -31,6 +31,10 @@ export interface State {
     | 'legacy_reception'
     | 'legacy_accountant'
     | 'manager_both'
+    | 'desk_staff'
+    | 'manager_reports'
+    | 'hr_staff'
+    | 'accountant_staff'
     | 'customer_login',
     Person
   >

@@ -12,18 +12,22 @@ from app.core.permissions import Perm
 from app.schemas.access import (
     AccessUserPage,
     AccessUserRead,
+    AddonOption,
+    AddonRequest,
     AssignRequest,
     ChangeResult,
     DelegationRequest,
     HistoryItem,
     LegacyApplyRequest,
     LegacyReport,
+    ManagerReportRollout,
     ProfileLookupRequest,
     ProfileLookupResult,
     RoleOption,
 )
 from app.services import access_service as svc
 from app.services import legacy_access_service as legacy
+from app.services import manager_report_rollout as rollout
 
 router = APIRouter(prefix="/organizations/{organization_id}/access", tags=["access management"])
 
@@ -192,3 +196,52 @@ def legacy_apply(
     organization_id: uuid.UUID, body: LegacyApplyRequest, ctx: OwnerOnly, session: DbSession
 ) -> LegacyReport:
     return legacy.apply(session, organization_id, body.mappings, ctx_owner=True)
+
+
+@router.get(
+    "/addons",
+    response_model=list[AddonOption],
+    summary="Technical permission add-ons an owner can grant (Owner only)",
+)
+def list_addons(
+    organization_id: uuid.UUID, ctx: OwnerOnly, session: DbSession
+) -> list[AddonOption]:
+    return svc.list_addons(session, ctx, organization_id)
+
+
+@router.post(
+    "/addons",
+    response_model=ChangeResult,
+    status_code=201,
+    summary="Grant a permission add-on for one branch (Owner only)",
+)
+def grant_addon(
+    organization_id: uuid.UUID, body: AddonRequest, ctx: OwnerOnly, session: DbSession
+) -> ChangeResult:
+    return svc.grant_addon(
+        session, ctx, organization_id, body.user_id, body.branch_id, body.addon_key
+    )
+
+
+@router.post(
+    "/addons/revoke",
+    response_model=ChangeResult,
+    summary="Revoke a permission add-on for one branch (Owner only)",
+)
+def revoke_addon(
+    organization_id: uuid.UUID, body: AddonRequest, ctx: OwnerOnly, session: DbSession
+) -> ChangeResult:
+    return svc.revoke_addon(
+        session, ctx, organization_id, body.user_id, body.branch_id, body.addon_key
+    )
+
+
+@router.get(
+    "/addons/manager-reports",
+    response_model=ManagerReportRollout,
+    summary="Dry run: who holds the financial reports add-on before the Manager bundle changes (Owner only)",
+)
+def manager_reports_dry_run(
+    organization_id: uuid.UUID, ctx: OwnerOnly, session: DbSession
+) -> ManagerReportRollout:
+    return rollout.dry_run(session, organization_id)

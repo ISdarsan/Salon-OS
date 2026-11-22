@@ -234,6 +234,54 @@
  },
  {
   "method": "GET",
+  "path": "/organizations/{organization_id}/access/addons",
+  "handler": "list_addons",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": "Technical permission add-ons an Owner can grant (permission lists only)."
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/addons/manager-reports",
+  "handler": "manager_reports_dry_run",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": "Dry run of the staged Manager financial-reports rollout; changes nothing."
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/addons",
+  "handler": "grant_addon",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": "Owner-only grant of a branch-scoped add-on; needs an active base membership at the branch; audited by the database."
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/addons/revoke",
+  "handler": "revoke_addon",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": "Owner-only revoke of a branch-scoped add-on; audited by the database."
+ },
+ {
+  "method": "GET",
   "path": "/organizations/{organization_id}/advances",
   "handler": "list_advances",
   "action": "View",
@@ -3342,5 +3390,362 @@
   ],
   "level": "any",
   "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/appointments/exceptions",
+  "handler": "report_appointments_exceptions",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/appointments/peak-times",
+  "handler": "report_appointments_peak_times",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/appointments/summary",
+  "handler": "report_appointments_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/customers/membership",
+  "handler": "report_customers_membership",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/customers/retention",
+  "handler": "report_customers_retention",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/customers/summary",
+  "handler": "report_customers_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/experience/complaints",
+  "handler": "report_experience_complaints",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "review.read"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/experience/summary",
+  "handler": "report_experience_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "review.read"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/experience/trends",
+  "handler": "report_experience_trends",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "review.read"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/cancellations",
+  "handler": "report_financial_cancellations",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/payments",
+  "handler": "report_financial_payments",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/profitability",
+  "handler": "report_financial_profitability",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/receivables",
+  "handler": "report_financial_receivables",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/revenue-by-service",
+  "handler": "report_financial_revenue_by_service",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/summary",
+  "handler": "report_financial_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/tax",
+  "handler": "report_financial_tax",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/insights",
+  "handler": "get_insights",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.insights"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/insights/settings",
+  "handler": "get_insight_settings",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.insights"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/reports/insights/settings/{rule_key}",
+  "handler": "put_insight_setting",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "report.configure"
+  ],
+  "level": "org",
+  "note": "Owner only: insight thresholds (insights stay disabled until set)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/inventory/consumption",
+  "handler": "report_inventory_consumption",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/inventory/reorder",
+  "handler": "report_inventory_reorder",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/inventory/summary",
+  "handler": "report_inventory_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/inventory/wastage",
+  "handler": "report_inventory_wastage",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/me/performance",
+  "handler": "my_performance",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.read_own"
+  ],
+  "level": "any",
+  "note": "own data only: scoped to the caller's own staff row; no revenue, customers or salary"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/scope/{report_key}",
+  "handler": "report_scope",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report",
+   "report.financial",
+   "report.insights",
+   "report.operations",
+   "report.read_own",
+   "report.staff",
+   "review.read"
+  ],
+  "level": "any",
+  "note": "lists only the branches the report can cover for the caller; the report's own permissions are re-checked in the handler"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/staff/performance",
+  "handler": "report_staff_performance",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.staff"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/staff/trends",
+  "handler": "report_staff_trends",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.staff"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/{report_key}/export.csv",
+  "handler": "export_csv",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "report.export"
+  ],
+  "level": "any",
+  "note": "the report's own permission is re-checked in the handler together with its scope; the audit log records every export"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/{report_key}/export.pdf",
+  "handler": "export_pdf",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "report.export"
+  ],
+  "level": "any",
+  "note": "the report's own permission is re-checked in the handler together with its scope; the audit log records every export"
  }
 ]

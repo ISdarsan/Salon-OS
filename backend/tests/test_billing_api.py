@@ -35,6 +35,14 @@ def api(api6: Api) -> Api:
 @pytest.fixture
 def ready(api: Api, world: World, p6: P6) -> P6:
     configure_tax(api, world)
+    # Role consolidation (T-96): the discount and refund limits bind everyone but the Owner and, with none configured,
+    # a non-Owner cannot discount or refund. These scenarios are about billing mechanics, so generous limits are set;
+    # the tests about the limits themselves set their own (and test_role_addons.py covers "no limit configured").
+    api.put(
+        world.owner_a,
+        "/billing/settings",
+        {"discount_limit_percent": "100.00", "refund_limit_amount": "100000.00"},
+    )
     return p6
 
 
@@ -228,7 +236,9 @@ def test_changing_a_published_price_needs_the_override_permission(
     )
     refused = issue(api, p4.reception, world.branch_a1, body, expect=403)
     assert refused.json()["error"]["issues"][0]["code"] == "price_override_not_permitted"
-    allowed = issue(api, world.manager_a1, world.branch_a1, body).json()
+    # only the Owner holds the price override now (T-96); a Manager is refused like the receptionist
+    issue(api, world.manager_a1, world.branch_a1, body, expect=403)
+    allowed = issue(api, world.owner_a, world.branch_a1, body).json()
     assert allowed["lines"][0]["price_basis"] == "manual"
 
 
@@ -440,6 +450,7 @@ def test_percent_discount_and_validation(api: Api, world: World, p4: P4, ready: 
         issue(api, p4.reception, world.branch_a1, body).json()["lines"][0]["discount_amount"]
         == "150.00"
     )
+    # validation is checked as the Owner: a discount above the line total would otherwise hit the limit first (T-96)
     for bad in (
         line(ready.short, discount_amount="10.00"),  # no reason
         line(ready.short, discount_amount="10.00", discount_percent="5", discount_reason="both"),
@@ -447,7 +458,7 @@ def test_percent_discount_and_validation(api: Api, world: World, p4: P4, ready: 
     ):
         assert (
             issue(
-                api, p4.reception, world.branch_a1, inv_body(p4.customer, [bad]), expect=None
+                api, world.owner_a, world.branch_a1, inv_body(p4.customer, [bad]), expect=None
             ).status_code
             == 422
         )
@@ -479,7 +490,9 @@ def test_a_configurable_discount_limit_escalates_to_a_manager(
     )
     refused = issue(api, p4.reception, world.branch_a1, big, expect=403)
     assert refused.json()["error"]["issues"][0]["code"] == "discount_limit_exceeded"
-    assert issue(api, world.manager_a1, world.branch_a1, big).status_code == 201
+    # the limit binds the Manager too; only the Owner can go past it (T-96)
+    assert issue(api, world.manager_a1, world.branch_a1, big, expect=None).status_code == 403
+    assert issue(api, world.owner_a, world.branch_a1, big).status_code == 201
     small = inv_body(
         p4.customer,
         [line(ready.short, discount_percent="10", discount_reason="within limit")],
@@ -487,7 +500,10 @@ def test_a_configurable_discount_limit_escalates_to_a_manager(
     )
     assert issue(api, p4.reception, world.branch_a1, small).status_code == 201
     api.put(world.owner_a, "/billing/settings", {"clear_discount_limit": True})
-    assert issue(api, p4.reception, world.branch_a1, big).status_code == 201
+    # with no limit configured a non-Owner cannot discount at all (T-96); the Owner still can
+    blocked = issue(api, p4.reception, world.branch_a1, big, expect=403)
+    assert blocked.json()["error"]["issues"][0]["code"] == "discount_limit_not_configured"
+    assert issue(api, world.owner_a, world.branch_a1, big).status_code == 201
 
 
 # --------------------------------------------------------------------------- refunds and cancellation
@@ -573,7 +589,10 @@ def test_a_configurable_refund_limit_escalates(api: Api, world: World, p4: P4, r
         refused.status_code == 403
         and refused.json()["error"]["issues"][0]["code"] == "refund_limit_exceeded"
     )
-    assert post_with_key(api, world.manager_a1, path, big).status_code == 201
+    assert (
+        post_with_key(api, world.manager_a1, path, big).status_code == 403
+    )  # the limit binds a Manager too
+    assert post_with_key(api, world.owner_a, path, big).status_code == 201
     assert (
         post_with_key(
             api, p4.reception, path, {"method": "cash", "amount": "50.00", "reason": "within limit"}
@@ -1294,6 +1313,12 @@ def test_pdf_marks_cancelled_invoices_and_missing_gst_number(
         {"tax_rate_percent": "0.00"},  # a deliberate zero rate needs no registration number
     )
     assert r.status_code == 200
+    # Role consolidation (T-96): limits bind everyone but the Owner; generous ones keep these scenarios about mechanics.
+    api.put(
+        world.owner_a,
+        "/billing/settings",
+        {"discount_limit_percent": "100.00", "refund_limit_amount": "100000.00"},
+    )
     invoice = _issue_cash(api, world, p4, p6.cheap, "100.00")
     post_with_key(
         api,

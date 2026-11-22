@@ -114,6 +114,16 @@ def test_apply_needs_a_named_active_owner_and_per_person_confirmation(
     cli._legacy_apply(
         slug, write_plan(tmp_path, world.owner_a.email, [{"membership_id": rec, "confirm": True}])
     )
+    # confirmed but the gained permissions were not accepted: nothing is converted (no automatic elevation)
+    assert "not accepted the permissions" in capsys.readouterr().out and counts(admin) == before
+    cli._legacy_apply(
+        slug,
+        write_plan(
+            tmp_path,
+            world.owner_a.email,
+            [{"membership_id": rec, "confirm": True, "accept_added_permissions": True}],
+        ),
+    )
     assert "Applied 1 mapping" in capsys.readouterr().out
     after = admin.execute(
         text(
@@ -122,19 +132,26 @@ def test_apply_needs_a_named_active_owner_and_per_person_confirmation(
         {"u": p4.reception.profile_id},
     ).fetchall()
     assert {(k, s) for k, s in after} == {
-        ("receptionist", "revoked"),
-        ("branch_manager", "active"),
-    }  # kept, never deleted
+        ("receptionist", "revoked"),  # kept, never deleted
+        ("staff", "active"),
+        ("addon_billing_desk", "active"),
+        ("addon_booking_desk", "active"),
+    }  # Staff plus add-ons, never Manager
     assert (
         admin.execute(
             text(
                 "SELECT count(*) FROM salonos.audit_logs WHERE action = 'legacy.migration_applied'"
             )
         ).scalar_one()
-        == 2
+        == 3
     )
     final = counts(admin)
     cli._legacy_apply(
-        slug, write_plan(tmp_path, world.owner_a.email, [{"membership_id": rec, "confirm": True}])
+        slug,
+        write_plan(
+            tmp_path,
+            world.owner_a.email,
+            [{"membership_id": rec, "confirm": True, "accept_added_permissions": True}],
+        ),
     )
     assert counts(admin) == final  # idempotent

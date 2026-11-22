@@ -5,6 +5,9 @@ Everything in the permission matrix below is **[PROPOSED]** unless marked; the c
 
 ---
 
+> **Current model (owner decision T-93..T-100, migration 0014):** exactly three internal roles, **Owner, Manager and Staff**, plus the separate Customer portal account.
+> Front desk and accounting duties are **technical permission add-ons** (`addon_billing_desk`, `addon_booking_desk` on Staff; `addon_financial_reports` on Manager), branch-scoped and granted by an Owner only. Accountant, Receptionist and front desk below are **retired legacy roles**: existing memberships keep working, nothing is converted automatically, and the Accountant is never converted. Only the Owner holds the discount, refund and price overrides. The sections below describe the earlier model and are kept for history.
+
 ## 1. Roles
 
 | Role | Scope | Confirmed description |

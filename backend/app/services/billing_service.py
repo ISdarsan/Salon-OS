@@ -28,7 +28,7 @@ from app.core.errors import (
     NotFoundError,
     UnprocessableError,
 )
-from app.core.permissions import Perm, RoleKey
+from app.core.permissions import Perm
 from app.models import (
     Appointment,
     AppointmentService,
@@ -178,17 +178,17 @@ def _branch_limits(
     return session.get(FinanceBranchSettings, (org, branch_id))
 
 
-def front_desk_only(
-    ctx: AuthContext, permission: str, org: uuid.UUID, branch_id: uuid.UUID
+def lacks_override(
+    ctx: AuthContext, override_permission: str, org: uuid.UUID, branch_id: uuid.UUID
 ) -> bool:
-    """True when the caller's ONLY authority for `permission` at this branch comes from the front-desk role.
+    """True when the caller may NOT go past the configured limit for this kind of action at this branch.
 
-    Phase 8 policy (T-52 kept): the Owner configures the discount and refund limits. Until a limit is configured the
-    Receptionist (front desk) cannot independently approve that kind of transaction; managers and the Owner keep their
-    existing behaviour (their override rights are the "manager-level" approval).
+    Owner decision (role consolidation, T-96): the discount and refund limits apply to every Manager and every Staff
+    member with billing access. Only the Owner holds the override permissions (`discount.override`,
+    `refund.override`). Until the Owner has configured a limit, a caller without the override cannot approve that kind
+    of transaction at all.
     """
-    grants = [g for g in ctx.grants if g.allows(permission, org, branch_id)]
-    return bool(grants) and all(g.role_key == RoleKey.FRONT_DESK for g in grants)
+    return not ctx.has_permission(override_permission, org, branch_id)
 
 
 def read_settings(session: Session, org: uuid.UUID) -> BillingSettingsRead:
@@ -619,12 +619,10 @@ def evaluate(
             if discount > ZERO:
                 if not can_discount:
                     ev.issue("discount_not_permitted", "You cannot apply discounts.", index)
-                elif limit_percent is None and front_desk_only(
-                    ctx, Perm.DISCOUNT_APPLY, org, branch_id
-                ):
+                elif limit_percent is None and not can_override_discount:
                     ev.issue(
                         "discount_limit_not_configured",
-                        "No discount limit has been configured yet; a manager must apply this discount.",
+                        "No discount limit has been configured yet; the owner must apply this discount.",
                         index,
                     )
                 elif (
@@ -1461,9 +1459,9 @@ def refund(
     branch_limits = _branch_limits(session, org, invoice.branch_id)
     if branch_limits is not None and branch_limits.refund_limit_amount is not None:
         refund_limit = branch_limits.refund_limit_amount
-    if refund_limit is None and front_desk_only(ctx, Perm.REFUND_APPROVE, org, invoice.branch_id):
+    if refund_limit is None and lacks_override(ctx, Perm.REFUND_OVERRIDE, org, invoice.branch_id):
         raise ForbiddenError(
-            "No refund limit has been configured yet; a manager must approve this refund.",
+            "No refund limit has been configured yet; the owner must approve this refund.",
             extra={"issues": [{"code": "refund_limit_not_configured"}]},
         )
     if (

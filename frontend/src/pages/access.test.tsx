@@ -424,6 +424,7 @@ describe('delegation and history are owner features', () => {
 })
 
 describe('legacy accounts', () => {
+  const ADDED = ['advance.request', 'attendance.punch', 'complaint.log']
   const report = (over: Partial<LegacyReport> = {}): LegacyReport => ({
     dry_run: true,
     rows: [
@@ -438,9 +439,15 @@ describe('legacy accounts', () => {
         branch_id: BRANCH_1,
         branch_name: 'First Test Branch',
         status: 'active',
-        suggested_role_key: 'branch_manager',
-        suggestion_note: 'Becomes a Manager at the same branch after your confirmation.',
+        suggested_role_key: 'staff',
+        suggestion_note: 'Becomes Staff plus the listed technical add-ons at the same branch after your confirmation.',
         needs_branch_choice: false,
+        convertible: true,
+        target_roles: ['staff', 'addon_billing_desk', 'addon_booking_desk'],
+        permissions_before: ['invoice.create'],
+        permissions_after: ['invoice.create', ...ADDED],
+        permissions_added: ADDED,
+        permissions_lost: [],
       },
       {
         membership_id: 'L2',
@@ -454,8 +461,35 @@ describe('legacy accounts', () => {
         branch_name: null,
         status: 'active',
         suggested_role_key: null,
-        suggestion_note: 'There is no Accountant job in the approved model.',
+        suggestion_note: 'Accountant is never converted.',
+        needs_branch_choice: false,
+        convertible: false,
+        target_roles: [],
+        permissions_before: ['report.financial'],
+        permissions_after: ['report.financial'],
+        permissions_added: [],
+        permissions_lost: [],
+      },
+      {
+        membership_id: 'L3',
+        user_id: 'u3',
+        full_name: 'Olga Orgwide',
+        email: 'olga@example.test',
+        role_key: 'receptionist',
+        role_label: 'Receptionist (retired)',
+        organization_wide: true,
+        branch_id: null,
+        branch_name: null,
+        status: 'active',
+        suggested_role_key: 'staff',
+        suggestion_note: 'Organization-wide: choose the branch(es).',
         needs_branch_choice: true,
+        convertible: true,
+        target_roles: ['staff', 'addon_billing_desk', 'addon_booking_desk'],
+        permissions_before: ['invoice.create'],
+        permissions_after: ['invoice.create', ...ADDED],
+        permissions_added: ADDED,
+        permissions_lost: [],
       },
     ],
     applied: [],
@@ -465,27 +499,39 @@ describe('legacy accounts', () => {
     ...over,
   })
 
-  it('is a dry run that applies only confirmed people and never chooses branches for the owner', async () => {
+  it('shows the full permission diff, never offers Accountant for conversion, and applies only confirmed and accepted people', async () => {
     const spy = mockApi(
       backend([owner], {
         [`${BASE}/access/legacy`]: report(),
         [`${BASE}/access/legacy/apply`]: () =>
-          json(report({ dry_run: false, created_memberships: 1, revoked_memberships: 1, applied: ['L1'] })),
+          json(report({ dry_run: false, created_memberships: 3, revoked_memberships: 1, applied: ['L1'] })),
       }),
     )
     const { user: u } = renderApp({ path: '/access/legacy', client: signedIn() })
     expect(await screen.findByText(/This list is a dry run/)).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Apply confirmed changes' })).toBeDisabled() // nothing confirmed yet
-    const boxes = screen.getAllByLabelText('I confirm this change for this person')
-    await u.click(boxes[1]!) // the organization-wide Accountant, with no branch chosen
+    // the diff is shown before anything is chosen
+    expect(screen.getAllByText('staff + addon_billing_desk + addon_booking_desk').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(ADDED.join(', ')).length).toBeGreaterThan(0)
+    // Accountant: never converted, no confirmation box for that person
+    expect(screen.getByText('Never converted. This account keeps working exactly as it is.')).toBeInTheDocument()
+    const confirms = screen.getAllByLabelText('I confirm this change for this person')
+    expect(confirms).toHaveLength(2) // Rita and Olga only
+    const accepts = screen.getAllByLabelText('I accept the permissions this person would gain')
+    // confirmed but the gained permissions are not accepted yet: still blocked
+    await u.click(confirms[0]!)
+    expect(screen.getByRole('button', { name: 'Apply confirmed changes' })).toBeDisabled()
+    await u.click(accepts[0]!)
+    // the organization-wide receptionist needs the owner to choose a branch
+    await u.click(confirms[1]!)
+    await u.click(accepts[1]!)
     expect(screen.getByText('Choose at least one branch')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply confirmed changes' })).toBeDisabled()
-    await u.click(boxes[1]!) // un-confirm again
-    await u.click(boxes[0]!) // the branch-scoped Receptionist: the branch is already theirs
+    await u.click(confirms[1]!) // un-confirm Olga again
     await u.click(screen.getByRole('button', { name: 'Apply confirmed changes' }))
     await waitFor(() => expect(sent(spy, `${BASE}/access/legacy/apply`)).toHaveLength(1))
     expect(sent(spy, `${BASE}/access/legacy/apply`)[0]).toEqual({
-      mappings: [{ membership_id: 'L1', branch_ids: [], confirm: true }],
+      mappings: [{ membership_id: 'L1', branch_ids: [], confirm: true, accept_added_permissions: true }],
     })
     expect(await screen.findByText(/Legacy access revoked \(kept, not deleted\): 1/)).toBeInTheDocument()
   })
@@ -494,6 +540,58 @@ describe('legacy accounts', () => {
     mockApi(backend(delegate, { [`${BASE}/access/legacy`]: report() }))
     renderApp({ path: '/access/legacy', client: signedIn() })
     await waitFor(() => expect(screen.queryByText(/This list is a dry run/)).not.toBeInTheDocument())
+  })
+})
+
+describe('permission add-ons', () => {
+  const addons = [
+    {
+      key: 'addon_financial_reports',
+      label: 'Financial reports access (add-on)',
+      description: 'Financial reports for a Manager.',
+      base_role_key: 'branch_manager',
+      permissions: ['report.financial', 'report.export', 'cash.reconcile', 'inventory.report'],
+    },
+  ]
+  const rollout = {
+    bundle_still_has_reports: true,
+    permissions: ['cash.reconcile', 'inventory.report', 'report.export', 'report.financial'],
+    rows: [
+      {
+        user_id: 'm1',
+        full_name: 'Mona Manager',
+        email: 'mona@example.test',
+        branch_id: BRANCH_1,
+        branch_name: 'First Test Branch',
+        has_addon: false,
+        would_lose: ['report.financial'],
+      },
+    ],
+    ready: false,
+    missing: 1,
+  }
+
+  it('is owner only, shows the add-ons as permission sets and the rollout dry run, and never offers a removal button', async () => {
+    mockApi(
+      backend([owner], {
+        [`${BASE}/access/addons`]: addons,
+        [`${BASE}/access/addons/manager-reports`]: rollout,
+        [`${BASE}/access/users`]: { items: [], total: 0 },
+      }),
+    )
+    renderApp({ path: '/access/addons', client: signedIn() })
+    expect(await screen.findByText(/Add-ons are not roles/)).toBeInTheDocument()
+    expect((await screen.findAllByText('Financial reports access (add-on)')).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Needs an active Manager membership at the same branch/)).toBeInTheDocument()
+    expect(await screen.findByText(/1 Manager branch membership\(s\) do not hold the add-on yet/)).toBeInTheDocument()
+    expect(screen.getByText('Lacks the add-on')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /remove|apply/i })).not.toBeInTheDocument()
+  })
+
+  it('a delegated Manager does not get the add-ons screen', async () => {
+    mockApi(backend(delegate, { [`${BASE}/access/addons`]: addons }))
+    renderApp({ path: '/access/addons', client: signedIn() })
+    await waitFor(() => expect(screen.queryByText(/Add-ons are not roles/)).not.toBeInTheDocument())
   })
 })
 
