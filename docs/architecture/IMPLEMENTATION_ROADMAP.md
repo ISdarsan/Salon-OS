@@ -18,11 +18,11 @@ Numbering is fixed: **13 phases**. Earlier working labels ("Phase 0", "Phase 1B"
 | 3 | Catalogue, staff and service–product mapping | parts of M02/M03/M06 | ✅ implemented and tested locally (migration 0002); real data waits for the P3 business answers; hosted migration waits for credential rotation |
 | 4 | Scheduling, staff portal, attendance and leave | M04, M03 | ✅ implemented and tested locally (migration 0003), awaiting approval; hosted migration waits for credential rotation; real shifts, durations and policies wait for the P4 answers |
 | 5 | Customer portal | M02 | ✅ implemented and tested locally (migration 0004), awaiting approval; policy items (consent wording, retention, OTP, branding) wait for the owner (P5 list); hosted migration waits for credential rotation |
-| 6 | Billing and payments | M05 | ⏳ |
-| 7 | Consumable and retail inventory | M06 | ⏳ |
-| 8 | Expenses and payroll | M08 | ⏳ |
-| 9 | Complaints and reviews | M09 | ✅ implemented locally, awaiting review |
-| 10 | Reports and staff performance | M10 | ✅ implemented locally, awaiting review |
+| 6 | Billing and payments | M05 | ✅ implemented and tested locally, committed (`b939078`); hosted migration and owner policy items pending (status corrected 2026-11-22, see `development/PROJECT_STATUS_PHASES_1_10.md`) |
+| 7 | Consumable and retail inventory | M06 | ✅ implemented and tested locally, committed (`b0d00b8`); hosted migration and owner policy items pending (status corrected 2026-11-22) |
+| 8 | Expenses and payroll | M08 | ✅ implemented and tested locally, committed (`d58f4bb`); hosted migration and owner policy items pending (status corrected 2026-11-22) |
+| 9 | Complaints and reviews | M09 | ✅ implemented locally, accepted by the owner, committed (`9af66e7`) |
+| 10 | Reports and staff performance | M10 | ✅ implemented locally and committed (`aea88ae`); owner live acceptance partly deferred (items 1-2 passed, 3-7 viewed, rest deferred) |
 | 11 | Retail computer vision | M07 | ⏳ |
 | 12 | AI agents and orchestration | M11 | ⏳ |
 | 13 | Churn prediction and production readiness | M12 | ⏳ |

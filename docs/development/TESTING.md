@@ -25,7 +25,7 @@ No test uses real customer or employee information, production credentials, or a
 
 > **Windows:** run Vitest from a shell whose working directory starts with an **uppercase** drive letter (`D:\…`). A lowercase `d:\…` breaks Vitest's module resolution (see LOCAL_SETUP troubleshooting).
 
-## 2. Backend (pytest) — 555 tests
+## 2. Backend (pytest) — 555 tests when this section was written; **1,304 at 2026-11-22** (see `PROJECT_STATUS_PHASES_1_10.md`)
 
 ### Database used by tests
 Tests create their **own temporary database**, migrate it with Alembic, and drop it at the end.
