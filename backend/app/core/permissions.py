@@ -123,6 +123,11 @@ class Perm:
     REPORT_EXPORT: Final = "report.export"
     REPORT_INSIGHTS: Final = "report.insights"
     REPORT_CONFIGURE: Final = "report.configure"
+    # Phase 12 (agent runtime foundation)
+    AGENT_READ: Final = "agent.read"
+    AGENT_RUN: Final = "agent.run"
+    AGENT_APPROVE: Final = "agent.approve"
+    AGENT_CONFIGURE: Final = "agent.configure"
 
 
 class RoleKey:

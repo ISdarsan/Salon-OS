@@ -1,5 +1,12 @@
 """SQLAlchemy ORM models. Importing this package registers every model on Base.metadata."""
 
+from app.models.agent import (
+    AgentOrganizationSetting,
+    AgentProposal,
+    AgentRun,
+    AgentToolCall,
+    LlmUsage,
+)
 from app.models.audit_log import AuditLog
 from app.models.billing import (
     BillingSettings,
@@ -91,6 +98,11 @@ from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMembe
 from app.models.user_profile import UserProfile
 
 __all__ = [
+    "AgentOrganizationSetting",
+    "AgentProposal",
+    "AgentRun",
+    "AgentToolCall",
+    "LlmUsage",
     "ReportInsightSetting",
     "BranchStockSetting",
     "GoodsReceipt",

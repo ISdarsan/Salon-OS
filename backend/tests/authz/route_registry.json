@@ -3747,5 +3747,168 @@
   ],
   "level": "any",
   "note": "the report's own permission is re-checked in the handler together with its scope; the audit log records every export"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agents",
+  "handler": "list_agents",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-runs",
+  "handler": "list_agent_runs",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-runs/{run_id}",
+  "handler": "get_agent_run",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-runs/{run_id}/execute",
+  "handler": "execute_agent_run",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-runs/{run_id}/cancel",
+  "handler": "cancel_agent_run",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-runs/{run_id}/retry",
+  "handler": "retry_agent_run",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/agent-runs",
+  "handler": "create_agent_run",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.run"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-proposals",
+  "handler": "list_agent_proposals",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/approve",
+  "handler": "approve_agent_proposal",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "agent.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/reject",
+  "handler": "reject_agent_proposal",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "agent.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/agents/{agent_key}/enablement",
+  "handler": "set_agent_enablement",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "agent.configure"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-llm",
+  "handler": "llm_status",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.configure"
+  ],
+  "level": "org",
+  "note": "owner-only: shows which language-model providers are configured and reachable; never returns a key"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-llm/warmup",
+  "handler": "llm_warmup",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.configure"
+  ],
+  "level": "org",
+  "note": "owner-only: explicitly loads the local model; never runs automatically"
  }
 ]

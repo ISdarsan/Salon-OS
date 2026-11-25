@@ -30,6 +30,60 @@ class Settings(BaseSettings):
     # Comma-separated list of allowed browser origins.
     cors_origins: str = "http://localhost:5173"
 
+    # --- Agents (Phase 12) ---------------------------------------------------------------------
+    # Global kill switch: when true NO agent can be started or executed, whatever the organizations enabled.
+    agents_kill_switch: bool = False
+
+    # --- LLM gateway (Phase 12, LLM milestone) --------------------------------------------------
+    # Local first: Ollama is the default provider. Hosted/other providers are opt-in. Keys are server-side only.
+    llm_enabled: bool = True
+    llm_primary_provider: Literal["ollama", "gemini", "lmstudio"] = "ollama"
+    # Comma-separated providers tried, in order, when the primary fails (e.g. "gemini"). Empty = no fallback.
+    llm_fallback_providers: str = ""
+    # Per-agent overrides, e.g. {"orchestrator": {"tier": "quality"}, "inventory": {"provider": "gemini"}}.
+    llm_agent_routes: dict[str, dict[str, str]] = Field(default_factory=dict)
+    llm_timeout_s: float = Field(
+        default=120.0, ge=5, le=600
+    )  # total deadline of one provider call (cold start included)
+    llm_queue_timeout_s: float = Field(
+        default=180.0, ge=0.1, le=900
+    )  # how long a call may wait for a free slot
+    llm_max_retries: int = Field(
+        default=1, ge=0, le=3
+    )  # extra attempts for transient failures, per provider
+    llm_max_output_tokens: int = Field(default=450, ge=32, le=4096)
+    llm_local_concurrency: int = Field(
+        default=1, ge=1, le=4
+    )  # local models run one call at a time by default
+    llm_hosted_concurrency: int = Field(default=2, ge=1, le=8)  # hosted calls: bounded parallelism
+    # The opt-in quality tier needs this much free RAM (GB) once other models are unloaded; otherwise it falls back
+    # to the default tier and says so.
+    llm_min_free_ram_gb: float = Field(default=3.0, ge=0, le=128)
+    # Privacy: hosted providers receive nothing unless enabled, and never customer/personal data unless allowed.
+    llm_external_enabled: bool = False
+    llm_allow_customer_data_external: bool = False
+    # Optional price table (USD per million tokens) so hosted usage can be estimated; local usage costs nothing.
+    llm_price_input_usd_per_mtok: float | None = None
+    llm_price_output_usd_per_mtok: float | None = None
+
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "gemma3:4b"
+    ollama_quality_model: str = "llama3.1:8b"
+    ollama_num_ctx: int = Field(default=4096, ge=512, le=32768)
+    # Idle-unload policy: how long Ollama keeps the model in memory after the last call ("0" = unload at once,
+    # "-1" = never). The model is NOT loaded at application start.
+    ollama_keep_alive: str = "10m"
+
+    lmstudio_base_url: str = ""  # e.g. http://127.0.0.1:1234/v1 ; empty = not used
+    lmstudio_model: str = ""  # empty = use whatever the server reports
+
+    gemini_api_key: SecretStr | None = (
+        None  # server-side only; never sent to the browser, logged or committed
+    )
+    gemini_model: str = ""  # confirm the id against your own account before enabling
+    gemini_quality_model: str = ""
+    gemini_base_url: str = "https://generativelanguage.googleapis.com"
+
     # --- Database -----------------------------------------------------------------------------
     # SQLAlchemy URL of the Supabase Postgres, e.g.
     #   postgresql+psycopg://postgres.<ref>:<url-encoded-password>@<host>:5432/postgres
@@ -53,6 +107,12 @@ class Settings(BaseSettings):
     supabase_jwks_url: str | None = None
     jwt_audience: str = "authenticated"
     jwt_leeway_seconds: int = Field(default=10, ge=0, le=60)
+
+    @field_validator("llm_price_input_usd_per_mtok", "llm_price_output_usd_per_mtok", mode="before")
+    @classmethod
+    def _blank_price_is_unset(cls, value: object) -> object:
+        """A blank line in .env means "no price table", not a parse error."""
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("db_app_role")
     @classmethod

@@ -1,5 +1,7 @@
 import {
   Bell,
+  Bot,
+  ListChecks,
   Building2,
   CalendarCheck,
   CalendarClock,
@@ -329,6 +331,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: UserRound,
     permission: Perm.REPORT_READ_OWN,
   },
+  {
+    id: 'agents',
+    labelKey: 'agents.nav.overview',
+    to: '/agents',
+    icon: Bot,
+    anyPermission: [Perm.AGENT_READ, Perm.AGENT_RUN],
+  },
+  {
+    id: 'agent-proposals',
+    labelKey: 'agents.nav.proposals',
+    to: '/agents/proposals',
+    icon: ListChecks,
+    permission: Perm.AGENT_APPROVE,
+  },
   { id: 'access', labelKey: 'access.nav.title', to: '/access', icon: KeyRound, permission: Perm.USER_MANAGE_STAFF },
   {
     id: 'access-addons',
@@ -402,6 +418,8 @@ const GROUP_BY_ID: Record<string, NavGroupKey> = {
   reviews: 'care',
   'feedback-settings': 'care',
   reports: 'insights',
+  agents: 'insights',
+  'agent-proposals': 'insights',
   access: 'admin',
   'access-addons': 'admin',
   'access-legacy': 'admin',

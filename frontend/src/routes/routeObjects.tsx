@@ -28,6 +28,9 @@ import { PrivacyPage } from '@/pages/portal/PrivacyPage'
 import { FeedbackPage } from '@/pages/portal/FeedbackPage'
 import { ComplaintsPage } from '@/pages/feedback/ComplaintsPage'
 import { FeedbackSettingsPage } from '@/pages/feedback/FeedbackSettingsPage'
+import { AgentProposalsPage } from '@/pages/agents/AgentProposalsPage'
+import { AgentRunPage } from '@/pages/agents/AgentRunPage'
+import { AgentsPage } from '@/pages/agents/AgentsPage'
 import { ReviewsPage } from '@/pages/feedback/ReviewsPage'
 import { ProfilePage } from '@/pages/portal/ProfilePage'
 import { ServicesPage } from '@/pages/portal/ServicesPage'
@@ -332,6 +335,24 @@ export const routeObjects: RouteObject[] = [
                     Perm.REPORT_INSIGHTS,
                     'reports.nav.insights',
                     <InsightsRoute />,
+                  ),
+                  anyPermissionRoute(
+                    paths.agents,
+                    [Perm.AGENT_READ, Perm.AGENT_RUN],
+                    'agents.nav.overview',
+                    <AgentsPage />,
+                  ),
+                  permissionRoute(
+                    paths.agentProposals,
+                    Perm.AGENT_APPROVE,
+                    'agents.nav.proposals',
+                    <AgentProposalsPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.agentRun,
+                    [Perm.AGENT_READ, Perm.AGENT_RUN],
+                    'agents.nav.run',
+                    <AgentRunPage />,
                   ),
                   permissionRoute(paths.pos, Perm.INVOICE_CREATE, 'billing.nav.newBill', <PosPage />),
                   permissionRoute(paths.invoices, Perm.INVOICE_READ, 'billing.nav.invoices', <InvoicesPage />),

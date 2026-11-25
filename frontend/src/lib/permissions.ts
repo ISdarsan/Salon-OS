@@ -112,6 +112,10 @@ export const Perm = {
   REPORT_EXPORT: 'report.export',
   REPORT_INSIGHTS: 'report.insights',
   REPORT_CONFIGURE: 'report.configure',
+  AGENT_READ: 'agent.read',
+  AGENT_RUN: 'agent.run',
+  AGENT_APPROVE: 'agent.approve',
+  AGENT_CONFIGURE: 'agent.configure',
 } as const
 
 export const ROLE_KEYS = [
