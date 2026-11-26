@@ -76,12 +76,14 @@ from app.services.notification_service import Kind, notify
 from app.services.portal_availability import verify_requested_slot
 
 TRANSITIONS: dict[str, set[str]] = {
-    "PENDING": {"CONFIRMED", "CANCELLED"},
+    "PENDING": {"CONFIRMED", "REJECTED", "EXPIRED", "CANCELLED"},
     "CONFIRMED": {"IN_PROGRESS", "CANCELLED", "NO_SHOW"},
     "IN_PROGRESS": {"COMPLETED"},
     "COMPLETED": set(),
     "CANCELLED": set(),
     "NO_SHOW": set(),
+    "REJECTED": set(),
+    "EXPIRED": set(),
 }
 EDITABLE = {"PENDING", "CONFIRMED"}
 
@@ -463,6 +465,8 @@ def service_state(appointment: Appointment) -> str:
         "COMPLETED": "done",
         "CANCELLED": "closed",
         "NO_SHOW": "closed",
+        "REJECTED": "closed",
+        "EXPIRED": "closed",
     }.get(
         appointment.status,
         "waiting" if appointment.source == "walk_in" and appointment.arrival_at else "scheduled",
@@ -808,8 +812,10 @@ def _move(
     elif target == "COMPLETED":
         appointment.completed_at = now
         appointment.started_at = appointment.started_at or now
-    elif target == "CANCELLED":
-        appointment.cancelled_reason = reason
+    elif target in ("CANCELLED", "REJECTED", "EXPIRED"):
+        appointment.cancelled_reason = (
+            reason  # one column holds why a request or booking was closed
+        )
     session.flush()
     _history(
         session, ctx, appointment, event, from_status=previous, to_status=target, reason=reason
@@ -892,7 +898,7 @@ def reject(
     require(ctx, Perm.APPOINTMENT_CONFIRM, org, appointment.branch_id)
     if appointment.status != "PENDING":
         raise InvalidTransitionError("Only a pending request can be rejected.")
-    _move(session, ctx, appointment, "CANCELLED", event="rejected", reason=reason)
+    _move(session, ctx, appointment, "REJECTED", event="rejected", reason=reason)
     _notify_participants(
         session, ctx, appointment, Kind.BOOKING_REJECTED, "Booking request declined", reason
     )

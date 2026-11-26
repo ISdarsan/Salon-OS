@@ -141,7 +141,7 @@ def test_only_authorized_people_confirm_and_reject(api: Api, world: World, p4: P
     rejected = api.post(
         p4.reception, f"/appointments/{other['id']}/reject", {"reason": "Fully booked"}
     )
-    assert rejected.json()["status"] == "CANCELLED"
+    assert rejected.json()["status"] == "REJECTED"  # Stage 4: its own final state, not CANCELLED
     assert rejected.json()["cancelled_reason"] == "Fully booked"
     events = [
         h["event_type"]

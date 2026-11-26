@@ -84,7 +84,7 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "fk_appointments_org_requested_staff_id_staff_members",
         ),
         CheckConstraint(
-            "status IN ('PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED','NO_SHOW')",
+            "status IN ('PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED','NO_SHOW','REJECTED','EXPIRED')",
             name="status",
         ),
         CheckConstraint("source IN ('internal','customer','walk_in')", name="source"),
@@ -92,6 +92,11 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("ix_appointments_branch_start", "organization_id", "branch_id", "starts_at"),
         Index("ix_appointments_staff_start", "staff_id", "starts_at"),
         Index("ix_appointments_customer", "organization_id", "customer_id"),
+        Index(
+            "ix_appointments_pending_expiry",
+            "expires_at",
+            postgresql_where=text("status = 'PENDING' AND expires_at IS NOT NULL"),
+        ),
     )
 
     organization_id: Mapped[uuid.UUID] = organization_column()
@@ -111,6 +116,7 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     completed_at: Mapped[datetime | None] = _tz()
     confirmed_by: Mapped[uuid.UUID | None] = profile_column()
     confirmed_at: Mapped[datetime | None] = _tz()
+    expires_at: Mapped[datetime | None] = _tz()
     cancelled_reason: Mapped[str | None] = mapped_column(Text)
     customer_note: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID | None] = profile_column()

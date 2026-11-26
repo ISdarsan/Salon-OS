@@ -10,7 +10,14 @@ from app.schemas.catalogue import Name120, WriteModel
 from app.schemas.staff import Email, Phone
 
 AppointmentStatus = Literal[
-    "PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "NO_SHOW"
+    "PENDING",
+    "CONFIRMED",
+    "IN_PROGRESS",
+    "COMPLETED",
+    "CANCELLED",
+    "NO_SHOW",
+    "REJECTED",
+    "EXPIRED",
 ]
 Text2000 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
