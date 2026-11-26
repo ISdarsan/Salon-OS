@@ -26,13 +26,29 @@ class Settings(BaseSettings):
     app_version: str = "0.2.0"
     environment: Literal["local", "test", "staging", "production"] = "local"
     log_level: str = "INFO"
+    # auto = JSON in staging/production, readable text otherwise.
+    log_format: Literal["auto", "json", "text"] = "auto"
 
     # Comma-separated list of allowed browser origins.
     cors_origins: str = "http://localhost:5173"
 
+    # --- Rate limiting (see app/core/ratelimit.py and docs/engineering/RATE_LIMITING.md) -----------------
+    # Requests per 60-second window. Limits are per client address (ip, unauth) or per verified user (the rest).
+    rate_limit_enabled: bool = True
+    rate_limit_ip_per_minute: int = Field(default=600, ge=1, le=100_000)
+    rate_limit_unauth_per_minute: int = Field(default=30, ge=1, le=10_000)
+    rate_limit_agent_per_minute: int = Field(default=60, ge=1, le=10_000)
+    rate_limit_sensitive_per_minute: int = Field(default=60, ge=1, le=10_000)
+    rate_limit_export_per_minute: int = Field(default=120, ge=1, le=10_000)
+    rate_limit_write_per_minute: int = Field(default=240, ge=1, le=100_000)
+    # Number of reverse proxies YOU operate in front of the API. 0 = ignore X-Forwarded-For (safe default).
+    rate_limit_trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
+
     # --- Agents (Phase 12) ---------------------------------------------------------------------
     # Global kill switch: when true NO agent can be started or executed, whatever the organizations enabled.
     agents_kill_switch: bool = False
+    # How long an approval stays executable. A safety bound, not a business rule: after it, a new approval is needed.
+    agent_approval_ttl_hours: int = Field(default=72, ge=1, le=720)
 
     # --- LLM gateway (Phase 12, LLM milestone) --------------------------------------------------
     # Local first: Ollama is the default provider. Hosted/other providers are opt-in. Keys are server-side only.

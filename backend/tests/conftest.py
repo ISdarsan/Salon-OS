@@ -158,6 +158,14 @@ def plain_client() -> Iterator[TestClient]:
         yield test_client
 
 
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits() -> None:
+    """Rate-limit counters are process-wide; every test starts with empty ones."""
+    from app.core.ratelimit import reset_rate_limits
+
+    reset_rate_limits()
+
+
 @pytest.fixture
 def client(database: Database, keys: KeyPair) -> Iterator[TestClient]:
     """App wired to the isolated test database and a test JWT key."""

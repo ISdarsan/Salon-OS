@@ -22,6 +22,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 
 from sqlalchemy import Connection, Engine, create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -53,7 +54,16 @@ class Database:
             session.begin(),
         ):
             self._apply_context(session, auth_user_id)
-            yield session
+            try:
+                yield session
+            except SQLAlchemyError as exc:
+                # Business errors (AppError) are not database errors; only the driver's failures are logged here.
+                logger.error(
+                    "database error; transaction rolled back",
+                    extra={"error_type": type(exc).__name__},
+                    exc_info=True,
+                )
+                raise
 
     def _apply_context(self, session: Session, auth_user_id: uuid.UUID | None) -> None:
         # app_role is validated as a plain identifier by Settings; it is double-quoted regardless.
