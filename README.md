@@ -35,7 +35,8 @@ Multi-branch salon management platform: one owner, many branches, role-based wor
 # Backend  (terminal 1)
 cd backend
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev,localdb]"
+.\.venv\Scripts\python.exe -m pip install --require-hashes --no-deps -r requirements/all.lock   # reproducible, hash-pinned (see docs/engineering/DEPENDENCY_MANAGEMENT.md)
+.\.venv\Scripts\python.exe -m pip install --no-deps -e .
 copy .env.example .env            # fill in; see docs/development/SUPABASE_SETUP.md
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
