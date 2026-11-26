@@ -3,7 +3,7 @@
 Date: 2026-11-26. Branch `stage-01-verify-plan`, created from `stage-00-baseline`. Nothing pushed. **No application code, migration, test or dependency was changed** (only files under `docs/`).
 
 ## What changed
-* Completed the audit in `docs/audit/`: `00-summary.md`, `04-features.md` (requirement status, 68 routed pages, all 317 API routes with the role matrix), `05-logic.md`, `06-ai-and-vision.md`, `07-issues.md` (36 issues by severity). `01`-`03` already existed (Stage 0). `02-database.md` lists all 95 tables.
+* Completed the audit in `docs/audit/`: `00-summary.md`, `04-features.md` (requirement status, 76 page rows (68 routed staff and auth pages plus 8 customer-portal routes), all 317 API routes with the role matrix), `05-logic.md`, `06-ai-and-vision.md`, `07-issues.md` (37 issues by severity: 1 Critical, 9 High, 17 Medium, 10 Low). `01`-`03` already existed (Stage 0). `02-database.md` lists all 95 tables.
 * Verified F1-F19 against the code: 18 confirmed (some narrower or corrected), F1 resolved in Stage 0, F2 open by the owner's decision.
 * Wrote `docs/master/GAP_REPORT.md` (Keep / Change / Build / Remove per rule, migration plan 0022+, order, risks), `docs/master/PROGRESS.md` and this report.
 

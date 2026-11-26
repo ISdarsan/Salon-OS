@@ -5,7 +5,7 @@ Date 2026-11-26, branch `stage-01-verify-plan`. Evidence in `01`-`07`; plan in `
 ## Completion per module
 | Module | Status | Note |
 |---|---|---|
-| Multi-tenant database, RLS, audit | Done | 95 tables, all forced RLS, 243 policies, append-only trails; hosted project checked 2026-11-26 |
+| Multi-tenant database, RLS, audit | Done | 95 tables, all forced RLS, 243 policies, append-only trails; hosted project checked read-only on 2026-11-26 during the earlier hosted-setup task (Stage 1 itself did not connect to any database) |
 | Auth and permissions | Done (model differs from target) | Supabase JWT, per-request role drop; 6 roles + 7 add-on bundles instead of Admin/Manager/HR/Accountant/Staff |
 | Scheduling and booking | Partial | pending requests, confirm, advisory lock; no public booking/OTP, no DB overlap guard, hours not enforced |
 | Inventory and usage | Done / Partial | ledger, units, usage confirm and reversal exist; permissions, tolerance default, review queue differ |
@@ -19,7 +19,7 @@ Date 2026-11-26, branch `stage-01-verify-plan`. Evidence in `01`-`07`; plan in `
 | Notifications / churn | Missing / UI only | in-app only; no churn |
 | Agents | Done as framework | 5 agents, real model call, approvals; one executor (draft PO); no event triggers |
 | Computer vision | Missing in product | external research prototype, 6/13 images within +/-10% |
-| Frontend | Done for existing modules | 68 routed pages, no mock data; React/Vite, not Next.js |
+| Frontend | Done for existing modules | 76 page rows (68 routed pages plus 8 customer-portal routes), no mock data; React/Vite, not Next.js |
 | CI / Docker | Not proven | never run |
 
 ## Top 10 problems

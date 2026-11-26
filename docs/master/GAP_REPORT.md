@@ -13,7 +13,7 @@ Labels: **Keep** (works, leave it), **Change** (exists, behaviour must change), 
 | F5 | **Confirmed** | `core/permissions.py:133-147` (13 role keys incl. add-ons); HR only `addon_hr` | Change | 3 |
 | F6 | **Confirmed** | unique only on (staff, branch) `models/staff.py:72`; multi-assign in `staff_service.py:232-250` | Change | 3 |
 | F7 | **Confirmed** | `portal_service.py:333`; only `/health`, `/ready` are public | Build | 4 |
-| F8 | **Confirmed, three parts**: end unknown compares an instant (`availability.py:43-53`); `confirm` skips check without stylist (`appointment_service.py:746`); no DB overlap constraint (migration 0003 line 18, a documented choice) | also: PENDING holds no slot | Change | 4 |
+| F8 | **Confirmed, three parts**: end unknown compares an instant (`availability.py:43-53`); `confirm` skips check without stylist (`appointment_service.py:745-746`); no DB overlap constraint (migration 0003 line 18, a documented choice) | also: PENDING holds no slot | Change | 4 |
 | F9 | **Confirmed** | `inventory.consume` only on owner and branch_manager | Change | 5 |
 | F10 | **Confirmed** | `payroll_calc.py:119` | Change | 7 |
 | F11 | **Confirmed** (approve/finalize/pay owner-only). "Adjustments only after finalization" not re-read: INFERRED | `payroll.py:158-187` | Change | 7 |

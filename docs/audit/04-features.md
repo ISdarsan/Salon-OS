@@ -7,7 +7,7 @@ No mock or placeholder data is shipped in the frontend: a search of `frontend/sr
 ## 1. Requirement status (target requirements from the audit brief)
 | # | Requirement | Status | Evidence (file) |
 |---|---|---|---|
-| R1 | Multi-salon with strict separation | **Done** | forced RLS on all 95 `salonos` tables (`02-database.md`); `backend/app/db/session.py:70-75`; `tests/test_workflow_j_tenant_isolation.py`; hosted check 2026-11-26 (`docs/master/DECISIONS.md` D-014) |
+| R1 | Multi-salon with strict separation | **Done** | forced RLS on all 95 `salonos` tables (`02-database.md`); `backend/app/db/session.py:70-75`; `tests/test_workflow_j_tenant_isolation.py`; hosted check 2026-11-26, made before the rotation postponement D-017; Stage 1 did not connect to any database (`docs/master/DECISIONS.md` D-014) |
 | R1b | Admin switcher between salons/branches | **Partial** | branch switcher via `GET /context` and `/branches` (`frontend/src/pages/BranchesPage.tsx`); no separate organization switcher for one person in several organizations was found (INFERRED: `/me` lists memberships) |
 | R2 | Roles Admin / Manager / HR+Accountant / Staff | **Partial** | `owner`, `branch_manager`, `accountant`, `staff`, plus `receptionist`, `customer` and add-on bundles (`backend/app/core/permissions.py:133-147`); HR only as `addon_hr`; no one-per-role limits (F5) |
 | R3a | NO client accounts | **Missing (conflict)** | customers have accounts: `backend/app/services/portal_service.py:73` (`enroll`), `frontend/src/pages/portal/*`, role `customer` |
@@ -34,7 +34,7 @@ No mock or placeholder data is shipped in the frontend: a search of `frontend/sr
 | R11 | Preferred stack Next.js, Supabase, FastAPI, LangGraph, Groq/Ollama | **Partial** | Supabase, FastAPI, Ollama yes; Next.js no (Vite); LangGraph no; Groq no (Gemini optional) |
 | R12 | No facial recognition | **Done** | no face code anywhere (grep); vision prototype detects `product_unit` only |
 
-## 2. Frontend pages (generated from `frontend/src/routes/routeObjects.tsx` and `paths.ts`)
+## 2. Frontend pages: 76 rows = 68 routed staff/auth pages + 8 customer-portal routes (generated from `frontend/src/routes/routeObjects.tsx` and `paths.ts`)
 Every page calls the real API through `frontend/src/services/*` (13 service files). Guards shown are UI-only; the API and RLS decide.
 
 | Path | Component | File | Guard (UI permission) |
@@ -72,13 +72,13 @@ Every page calls the real API through `frontend/src/services/*` (13 service file
 | `/complaints` | ComplaintsPage | `pages/feedback/ComplaintsPage.tsx` | COMPLAINT_READ |
 | `/reviews` | ReviewsPage | `pages/feedback/ReviewsPage.tsx` | REVIEW_READ |
 | `/feedback/settings` | FeedbackSettingsPage | `pages/feedback/FeedbackSettingsPage.tsx` | FEEDBACK_CONFIGURE |
-| `/reports` | ? | `see routeObjects.tsx` | REPORT_FINANCIAL |
-| `/reports/financial` | ? | `see routeObjects.tsx` | REPORT_FINANCIAL |
-| `/reports/appointments` | ? | `see routeObjects.tsx` | REPORT_OPERATIONS |
-| `/reports/customers` | ? | `see routeObjects.tsx` | REPORT_OPERATIONS |
-| `/reports/inventory` | ? | `see routeObjects.tsx` | INVENTORY_REPORT |
-| `/reports/staff` | ? | `see routeObjects.tsx` | REPORT_STAFF |
-| `/reports/experience` | ? | `see routeObjects.tsx` | REVIEW_READ |
+| `/reports` | ReportsOverviewRoute | `pages/reports/FamilyPages.tsx` / `ReportsOverviewPage.tsx` (route wrappers in `routes/routeObjects.tsx`) | REPORT_FINANCIAL |
+| `/reports/financial` | FinancialReportRoute | `pages/reports/FamilyPages.tsx` / `ReportsOverviewPage.tsx` (route wrappers in `routes/routeObjects.tsx`) | REPORT_FINANCIAL |
+| `/reports/appointments` | AppointmentsReportRoute | `pages/reports/FamilyPages.tsx` / `ReportsOverviewPage.tsx` (route wrappers in `routes/routeObjects.tsx`) | REPORT_OPERATIONS |
+| `/reports/customers` | CustomersReportRoute | `pages/reports/FamilyPages.tsx` / `ReportsOverviewPage.tsx` (route wrappers in `routes/routeObjects.tsx`) | REPORT_OPERATIONS |
+| `/reports/inventory` | InventoryReportRoute | `pages/reports/FamilyPages.tsx` / `ReportsOverviewPage.tsx` (route wrappers in `routes/routeObjects.tsx`) | INVENTORY_REPORT |
+| `/reports/staff` | StaffReportRoute | `pages/reports/FamilyPages.tsx` / `ReportsOverviewPage.tsx` (route wrappers in `routes/routeObjects.tsx`) | REPORT_STAFF |
+| `/reports/experience` | ExperienceReportRoute | `pages/reports/FamilyPages.tsx` / `ReportsOverviewPage.tsx` (route wrappers in `routes/routeObjects.tsx`) | REVIEW_READ |
 | `/reports/me` | AgentsPage | `pages/agents/AgentsPage.tsx` | REPORT_READ_OWN |
 | `/reports/insights` | AgentsPage | `pages/agents/AgentsPage.tsx` | REPORT_INSIGHTS |
 | `/agents` | AgentsPage | `pages/agents/AgentsPage.tsx` | AGENT_READ |
@@ -107,14 +107,14 @@ Every page calls the real API through `frontend/src/services/*` (13 service file
 | `/book` | NotificationsPage | `pages/NotificationsPage.tsx` | NOTIFICATION_READ |
 | `/notifications` | NotificationsPage | `pages/NotificationsPage.tsx` | NOTIFICATION_READ |
 | `/unauthorized` | UnauthorizedPage | `pages/UnauthorizedPage.tsx` | - |
-| `/customer-portal` | portal page | `src/pages/portal/` | role `customer` |
-| `/customer-portal/services` | portal page | `src/pages/portal/` | role `customer` |
-| `/customer-portal/book` | portal page | `src/pages/portal/` | role `customer` |
-| `/customer-portal/appointments` | portal page | `src/pages/portal/` | role `customer` |
-| `/customer-portal/history` | portal page | `src/pages/portal/` | role `customer` |
-| `/customer-portal/profile` | portal page | `src/pages/portal/` | role `customer` |
-| `/customer-portal/privacy` | portal page | `src/pages/portal/` | role `customer` |
-| `/customer-portal/feedback` | portal page | `src/pages/portal/` | role `customer` |
+| `/customer-portal` | CustomerLayout child (Home, Services, Book, Appointments, History, Profile, Privacy, Feedback) | `src/pages/portal/` | role `customer` |
+| `/customer-portal/services` | CustomerLayout child (Home, Services, Book, Appointments, History, Profile, Privacy, Feedback) | `src/pages/portal/` | role `customer` |
+| `/customer-portal/book` | CustomerLayout child (Home, Services, Book, Appointments, History, Profile, Privacy, Feedback) | `src/pages/portal/` | role `customer` |
+| `/customer-portal/appointments` | CustomerLayout child (Home, Services, Book, Appointments, History, Profile, Privacy, Feedback) | `src/pages/portal/` | role `customer` |
+| `/customer-portal/history` | CustomerLayout child (Home, Services, Book, Appointments, History, Profile, Privacy, Feedback) | `src/pages/portal/` | role `customer` |
+| `/customer-portal/profile` | CustomerLayout child (Home, Services, Book, Appointments, History, Profile, Privacy, Feedback) | `src/pages/portal/` | role `customer` |
+| `/customer-portal/privacy` | CustomerLayout child (Home, Services, Book, Appointments, History, Profile, Privacy, Feedback) | `src/pages/portal/` | role `customer` |
+| `/customer-portal/feedback` | CustomerLayout child (Home, Services, Book, Appointments, History, Profile, Privacy, Feedback) | `src/pages/portal/` | role `customer` |
 
 ## 3. API routes (all 317, from `backend/tests/authz/route_registry.json` and `role_matrix.json`)
 Columns Owner to Cust. show what the code actually allows (Y) or denies (-). Source of truth: the registry test fails when a route is added without an entry.
