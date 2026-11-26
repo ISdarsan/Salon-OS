@@ -41,3 +41,7 @@ scripts/.exposed_fingerprints
 
 # Locally prepared import files (derived from confidential client material). Never commit.
 /import/
+
+# Phase 11 local media and datasets (never committed)
+/videos/
+/datasets/

@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-e2e
+dist-live
+test-results
+.env
+.env.*

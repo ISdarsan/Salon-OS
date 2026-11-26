@@ -1,16 +1,26 @@
 name: CI
 
+# NOT YET VERIFIED IN GITHUB ACTIONS: this workflow was written and statically reviewed locally but has never run on GitHub.
+# Treat the first run as the validation and fix what it finds (see docs/engineering/CI_GUIDE.md).
+
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+# Actions are pinned to full commit SHAs (the comment names the release). Update them deliberately, not automatically.
+# No job uses a repository secret: CI needs no production, Supabase or LLM credentials.
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "22"
 
 jobs:
   secrets:
@@ -18,23 +28,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.13"
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Scan for credentials
         run: python scripts/check_secrets.py
 
   backend:
     name: Backend (lint, types, tests)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: backend
     services:
       # Throw-away PostgreSQL for the migration, constraint and Row Level Security tests.
-      # No Supabase or production credentials are used anywhere in CI.
       postgres:
         image: postgres:16
         env:
@@ -50,14 +61,28 @@ jobs:
       TEST_DATABASE_URL: postgresql://postgres:password@localhost:5432/postgres
       REQUIRE_DB_TESTS: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.13"
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: backend/pyproject.toml
-      - name: Install dependencies
-        run: pip install -e ".[dev]"
+          cache-dependency-path: backend/requirements/dev.lock
+      - name: Install locked dependencies
+        # --require-hashes: only the exact files recorded in the lock can be installed. The project itself is installed
+        # without resolving anything (--no-deps) so the lock stays the single source of versions.
+        run: |
+          pip install --require-hashes --no-deps -r requirements/dev.lock
+          pip install --no-deps -e .
+          pip check
+      - name: Lock files match pyproject.toml
+        # Re-resolving with the existing lock as the preference must change nothing; a diff means a dependency was
+        # edited in pyproject.toml without running scripts/update_locks.sh.
+        run: |
+          pip install uv==0.12.10
+          bash scripts/update_locks.sh
+          git diff --exit-code -- requirements
       - name: Lint (ruff)
         run: ruff check .
       - name: Formatting (ruff format)
@@ -76,10 +101,12 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
@@ -102,3 +129,79 @@ jobs:
         # supabase-js legitimately contains the text "sb_secret_" (it warns when a secret key is
         # used in a browser), so scan for credential-shaped values rather than for the prefix.
         run: python3 ../scripts/check_secrets.py --path dist
+
+  dependency-scan:
+    name: Dependency security scan (Python, npm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Python advisories (pip-audit on the locked set)
+        # Fails the job on any known vulnerability. Locked versions are audited without installing them.
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit -r backend/requirements/all.lock --no-deps --disable-pip
+      - name: npm advisories (all dependencies, moderate and above)
+        working-directory: frontend
+        run: npm audit --audit-level=moderate
+
+  containers:
+    name: Container images (build, smoke test, vulnerability scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build backend image
+        run: docker build --tag salonos-backend:ci backend
+      - name: Build frontend image
+        # VITE_* values are public by design; placeholders are enough to prove the build works.
+        run: >-
+          docker build --tag salonos-frontend:ci
+          --build-arg VITE_API_BASE_URL=http://localhost:8000
+          --build-arg VITE_SUPABASE_URL=https://example.invalid
+          --build-arg VITE_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-public-key
+          frontend
+      - name: Smoke test backend image (liveness needs no database or credentials)
+        run: |
+          docker run -d --name backend-smoke -p 8000:8000 salonos-backend:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs backend-smoke
+          exit 1
+      - name: Smoke test frontend image
+        run: |
+          docker run -d --name frontend-smoke -p 8080:80 salonos-frontend:ci
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8080/ | grep -qi "<div id=\"root\""; then exit 0; fi
+            sleep 2
+          done
+          docker logs frontend-smoke
+          exit 1
+      - name: Scan backend image (Trivy, HIGH and CRITICAL with a fix available)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (commit the annotated tag points to)
+        with:
+          image-ref: salonos-backend:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          vuln-type: os,library
+      - name: Scan frontend image (Trivy, HIGH and CRITICAL with a fix available)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (commit the annotated tag points to)
+        with:
+          image-ref: salonos-frontend:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          vuln-type: os,library
