@@ -1385,16 +1385,17 @@ def test_financial_actions_are_audited_with_actor_branch_and_details(
         ),
         {"r": invoice["id"]},
     ).all()
+    # invoice.created and payment.recorded are written in one transaction and share its timestamp, so their relative
+    # order is not defined by the database; every event with its own timestamp keeps its position.
     actions = [r[0] for r in rows]
-    assert actions == [
-        "invoice.created",
-        "payment.recorded",
-        "refund.recorded",
-        "invoice.pdf_generated",
-    ]
+    assert sorted(actions[:2]) == ["invoice.created", "payment.recorded"]
+    assert actions[2:] == ["refund.recorded", "invoice.pdf_generated"]
     assert all(r[1] == p4.reception.profile_id and r[2] == world.branch_a1 for r in rows)
-    created = rows[0][3]
-    assert created["discounts"] == [{"amount": "50.00", "reason": "loyal customer"}]
-    assert rows[2][3]["reason"] == "damaged product" and rows[2][3]["amount"] == "50.00"
+    by_action = {r[0]: r[3] for r in rows}
+    assert by_action["invoice.created"]["discounts"] == [
+        {"amount": "50.00", "reason": "loyal customer"}
+    ]
+    refund = by_action["refund.recorded"]
+    assert refund["reason"] == "damaged product" and refund["amount"] == "50.00"
     # card numbers and tokens never enter the audit trail
-    assert "reference" not in str(rows[1][3])
+    assert "reference" not in str(by_action["payment.recorded"])
