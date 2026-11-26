@@ -235,3 +235,113 @@ def test_numbers_are_compared_by_value_not_formatting() -> None:
         and normalise_number("0") == "0"
     )
     assert numbers_in("stock 8.000 of 10, 2026-11-20") == {"8", "10", "2026", "11", "20"}
+
+
+# ------------------------------------------------------------------------- Gemini: streaming vs plain, failure modes
+KEY = "test-key-not-real-0123456789"
+STREAM = ("POST", "/v1beta/models/m:streamGenerateContent")
+PLAIN = ("POST", "/v1beta/models/m:generateContent")
+
+
+def plain_ok(text: str = '{"ok": true}') -> Any:
+    body = {
+        "candidates": [{"content": {"parts": [{"text": text}]}}],
+        "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 3},
+    }
+    return lambda _b, _h: (200, [json.dumps(body)])
+
+
+def status_route(status: int) -> Any:
+    return lambda _b, _h: (status, ["{}"])
+
+
+def paths(seen: list[dict[str, Any]]) -> list[str]:
+    return [str(c["path"]).split("?")[0].rsplit(":", 1)[-1] for c in seen]
+
+
+def test_gemini_falls_back_once_to_the_plain_call_when_the_stream_method_is_unavailable() -> None:
+    chunks: list[str] = []
+    with serve({PLAIN: plain_ok()}) as (url, seen):  # no stream route: the server answers 404
+        p = GeminiProvider(KEY, model="m", base_url=url)
+        first = p.generate("m", req(), timeout_s=5, on_chunk=chunks.append)
+        second = p.generate("m", req(), timeout_s=5)
+    assert json.loads(first.text) == {"ok": True} and (
+        first.prompt_tokens,
+        first.completion_tokens,
+    ) == (5, 3)
+    assert chunks == ['{"ok": true}']  # the callback still receives the text, as one piece
+    assert json.loads(second.text) == {"ok": True}
+    # the refusal is remembered: one failed stream attempt in total, never repeated
+    assert paths(seen) == ["streamGenerateContent", "generateContent", "generateContent"]
+
+
+def test_gemini_streaming_can_be_switched_off() -> None:
+    with serve({PLAIN: plain_ok()}) as (url, seen):
+        GeminiProvider(KEY, model="m", base_url=url, streaming=False).generate(
+            "m", req(), timeout_s=5
+        )
+    assert paths(seen) == ["generateContent"]
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "retryable"),
+    [(429, "rate_limited", True), (503, "provider_error", True), (500, "provider_error", True)],
+)
+def test_overload_and_server_errors_never_trigger_a_second_call(
+    status: int, code: str, retryable: bool
+) -> None:
+    routes = {STREAM: lambda _b, _h: (status, ["{}"]), PLAIN: plain_ok()}
+    with serve(routes) as (url, seen), pytest.raises(ProviderError) as err:
+        GeminiProvider(KEY, model="m", base_url=url).generate("m", req(), timeout_s=5)
+    assert (err.value.code, err.value.retryable) == (code, retryable)
+    assert paths(seen) == ["streamGenerateContent"]  # an overloaded provider is not hit twice
+
+
+def test_plain_call_error_mapping_and_no_key_in_errors() -> None:
+    for status, code in (
+        (429, "rate_limited"),
+        (503, "provider_error"),
+        (401, "provider_auth_failed"),
+    ):
+        routes = {PLAIN: status_route(status)}
+        with serve(routes) as (url, _s), pytest.raises(ProviderError) as err:
+            GeminiProvider(KEY, model="m", base_url=url, streaming=False).generate(
+                "m", req(), timeout_s=5
+            )
+        assert err.value.code == code
+        assert KEY not in str(err.value) + err.value.detail + repr(err.value)
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["not json", "[]", "{}", '{"candidates": []}', '{"candidates": [{"finishReason": "SAFETY"}]}'],
+)
+def test_malformed_or_empty_plain_responses_are_retryable_bad_responses(body: str) -> None:
+    with (
+        serve({PLAIN: lambda _b, _h: (200, [body])}) as (url, _s),
+        pytest.raises(ProviderError) as err,
+    ):
+        GeminiProvider(KEY, model="m", base_url=url, streaming=False).generate(
+            "m", req(), timeout_s=5
+        )
+    assert err.value.code == "provider_bad_response" and err.value.retryable
+
+
+def test_a_malformed_stream_chunk_is_a_bad_response_and_does_not_fall_back() -> None:
+    routes = {STREAM: lambda _b, _h: (200, ["data: {broken"]), PLAIN: plain_ok()}
+    with serve(routes) as (url, seen), pytest.raises(ProviderError) as err:
+        GeminiProvider(KEY, model="m", base_url=url).generate("m", req(), timeout_s=5)
+    assert err.value.code == "provider_bad_response"
+    assert paths(seen) == ["streamGenerateContent"]
+
+
+def test_plain_call_timeout_is_a_retryable_timeout() -> None:
+    def slow(_b: Any, _h: Any) -> tuple[int, list[str]]:
+        time.sleep(1.5)
+        return 200, ["{}"]
+
+    with serve({PLAIN: slow}) as (url, _s), pytest.raises(ProviderError) as err:
+        GeminiProvider(KEY, model="m", base_url=url, streaming=False).generate(
+            "m", req(), timeout_s=1
+        )
+    assert err.value.code == "provider_timeout" and err.value.retryable

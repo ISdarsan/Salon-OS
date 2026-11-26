@@ -95,3 +95,28 @@ class NoAgentCompletedError(UnprocessableError):
 
     code = "no_agent_completed"
     message = "None of the agents needed for this goal could complete."
+
+
+class ProposalNotApprovedError(ConflictError):
+    code = "agent_proposal_not_approved"
+    message = "Only an approved proposal can be executed."
+
+
+class ProposalExpiredError(ConflictError):
+    code = "agent_proposal_expired"
+    message = "This approval has expired. Ask for a new approval."
+
+
+class ProposalAlreadyExecutedError(ConflictError):
+    code = "agent_proposal_already_executed"
+    message = "This proposal was already executed."
+
+
+class ProposalNotExecutableError(UnprocessableError):
+    code = "agent_proposal_not_executable"
+    message = "No executor is registered for this action."
+
+
+class ProposalExecutionFailedError(UnprocessableError):
+    code = "agent_proposal_execution_failed"
+    message = "The action could not be carried out. Nothing was changed."

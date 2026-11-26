@@ -3910,5 +3910,54 @@
   ],
   "level": "org",
   "note": "owner-only: explicitly loads the local model; never runs automatically"
- }
+ },
+  {
+    "method": "GET",
+    "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/executions",
+    "handler": "list_agent_proposal_executions",
+    "action": "View",
+    "enforcement": "route",
+    "permissions": [
+      "agent.read",
+      "agent.run"
+    ],
+    "level": "any",
+    "note": ""
+  },
+  {
+    "method": "POST",
+    "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/execute",
+    "handler": "execute_agent_proposal",
+    "action": "Approve/Execute",
+    "enforcement": "route",
+    "permissions": [
+      "agent.approve"
+    ],
+    "level": "any",
+    "note": "service re-checks agent.approve and the action's own permission at the proposal's branch, expiry, approval state and single execution"
+  },
+  {
+    "method": "GET",
+    "path": "/organizations/{organization_id}/branches/{branch_id}/business-hours",
+    "handler": "get_business_hours",
+    "action": "View",
+    "enforcement": "service",
+    "permissions": [
+      "branch.read"
+    ],
+    "level": "branch",
+    "note": ""
+  },
+  {
+    "method": "PUT",
+    "path": "/organizations/{organization_id}/branches/{branch_id}/business-hours",
+    "handler": "set_business_hours",
+    "action": "Configure",
+    "enforcement": "service",
+    "permissions": [
+      "branch.manage"
+    ],
+    "level": "org",
+    "note": ""
+  }
 ]

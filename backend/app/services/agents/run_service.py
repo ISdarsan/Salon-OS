@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
 from app.core.errors import AppError, ForbiddenError, UnprocessableError
+from app.core.logging import bind_agent_run
 from app.core.permissions import Perm
 from app.models import AgentProposal, AgentRun, AgentToolCall, LlmUsage
 from app.repositories.branches import BranchRepository
@@ -276,19 +277,23 @@ def execute_run(
     error_code: str | None = None
     error_message: str | None = None
     result: dict[str, Any] | None = None
-    try:
-        raw = agent.handler(AgentRuntime(session, ctx, registry, agent, run, params=params))
-        if agent.output_model is not None:
-            raw = agent.output_model.model_validate(raw).model_dump(mode="json")
-        result = bounded(raw, MAX_RESULT_BYTES)
-    except ValidationError:
-        logger.error("agent %s returned an invalid result (run %s)", run.agent_key, run.id)
-        error_code, error_message = "invalid_agent_output", "The agent produced an invalid result."
-    except AppError as exc:
-        error_code, error_message = exc.code, exc.message[:500]
-    except Exception:
-        logger.exception("agent %s run %s crashed", run.agent_key, run.id)
-        error_code, error_message = "agent_error", "The agent failed unexpectedly."
+    with bind_agent_run(run.id):
+        try:
+            raw = agent.handler(AgentRuntime(session, ctx, registry, agent, run, params=params))
+            if agent.output_model is not None:
+                raw = agent.output_model.model_validate(raw).model_dump(mode="json")
+            result = bounded(raw, MAX_RESULT_BYTES)
+        except ValidationError:
+            logger.error("agent %s returned an invalid result (run %s)", run.agent_key, run.id)
+            error_code, error_message = (
+                "invalid_agent_output",
+                "The agent produced an invalid result.",
+            )
+        except AppError as exc:
+            error_code, error_message = exc.code, exc.message[:500]
+        except Exception:
+            logger.exception("agent %s run %s crashed", run.agent_key, run.id)
+            error_code, error_message = "agent_error", "The agent failed unexpectedly."
 
     run.duration_ms = int((time.monotonic() - began) * 1000)
     run.completed_at = _now()

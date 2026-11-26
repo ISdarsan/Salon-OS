@@ -36,6 +36,8 @@ from app.schemas.agent import (
     LlmStatus,
     ProposableAction,
     ProposalDecision,
+    ProposalExecute,
+    ProposalExecutionRead,
     ProposalRead,
     ProviderStatus,
     ToolCallRead,
@@ -44,6 +46,7 @@ from app.schemas.agent import (
 from app.schemas.common import Page
 from app.services.agents import approval_service as approvals
 from app.services.agents import availability as availability_service
+from app.services.agents import executor
 from app.services.agents import run_service as runs
 from app.services.agents.availability import availability, enabled_keys, set_enabled
 from app.services.agents.registry import AgentRegistry
@@ -316,3 +319,42 @@ def reject_agent_proposal(
         session, ctx, organization_id, proposal_id, approve=False, note=body.note
     )
     return ProposalRead.model_validate(proposal)
+
+
+@router.post(
+    "/agent-proposals/{proposal_id}/execute",
+    response_model=ProposalExecutionRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Approver],
+)
+def execute_agent_proposal(
+    organization_id: uuid.UUID,
+    proposal_id: uuid.UUID,
+    body: ProposalExecute,
+    ctx: Caller,
+    session: DbSession,
+    registry: Registry,
+    response: Response,
+) -> ProposalExecutionRead:
+    """Carries out an APPROVED proposal through the existing business service, as the caller, with the caller's own
+    permissions. A failed attempt is recorded and returned with 422 (its effect is rolled back); it may be retried."""
+    row = executor.execute_proposal(
+        session, ctx, organization_id, proposal_id, body.parameters, registry
+    )
+    if row.status == "failed":
+        response.status_code = 422
+    return ProposalExecutionRead.model_validate(row)
+
+
+@router.get(
+    "/agent-proposals/{proposal_id}/executions",
+    response_model=list[ProposalExecutionRead],
+    dependencies=[ReadsOrRuns],
+)
+def list_agent_proposal_executions(
+    organization_id: uuid.UUID, proposal_id: uuid.UUID, session: DbSession
+) -> list[ProposalExecutionRead]:
+    return [
+        ProposalExecutionRead.model_validate(r)
+        for r in executor.executions_of(session, organization_id, proposal_id)
+    ]

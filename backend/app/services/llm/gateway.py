@@ -310,8 +310,20 @@ class LLMGateway:
                         note=note,
                     )
                 )
-                logger.warning("llm %s call failed: %s", provider.name, exc.code)
-                if exc.retryable and transient_left > 0:
+                will_retry = exc.retryable and transient_left > 0
+                logger.warning(
+                    "llm provider call failed",
+                    extra={
+                        "provider": provider.name,
+                        "model": model_id,
+                        "error_code": exc.code,
+                        "retryable": exc.retryable,
+                        "will_retry": will_retry,
+                        "retries_left": transient_left,
+                        "fallback_from": fallback_from,
+                    },
+                )
+                if will_retry:
                     transient_left -= 1
                     self._sleep(delay)
                     delay *= 2

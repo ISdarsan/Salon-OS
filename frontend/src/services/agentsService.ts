@@ -13,8 +13,7 @@ export function newIdempotencyKey(): string {
  * rules); these calls only name an agent, a branch and a validated input. Nothing here can grant or assume a right.
  */
 export const agentsApi = {
-  list: (org: string, signal?: AbortSignal) =>
-    apiGet<AgentInfo[]>(`${base(org)}/agents`, signal ? { signal } : {}),
+  list: (org: string, signal?: AbortSignal) => apiGet<AgentInfo[]>(`${base(org)}/agents`, signal ? { signal } : {}),
   setEnabled: (org: string, agentKey: string, enabled: boolean) =>
     apiPut<{ agent_key: string; enabled: boolean }>(`${base(org)}/agents/${agentKey}/enablement`, { enabled }),
   createRun: (

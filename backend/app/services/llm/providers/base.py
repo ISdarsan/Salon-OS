@@ -72,7 +72,12 @@ def http_json(
             raw = response.read()
     except Exception as exc:
         raise _map_error(exc) from None
-    return json.loads(raw) if raw else None
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except ValueError:
+        raise ProviderError("provider_bad_response", retryable=True) from None
 
 
 def stream_lines(

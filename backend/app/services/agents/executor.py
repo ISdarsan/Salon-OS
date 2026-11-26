@@ -1,0 +1,265 @@
+"""Executor for APPROVED agent proposals.
+
+This is NOT a generic tool runner. It is a small, code-defined table of executors, one per proposable action, and each
+executor only calls an existing deterministic business service (which applies its own permission, RLS, validation and
+idempotency rules). The language model is never involved: by the time anything runs, a human has approved the exact
+proposal and a human supplies any missing parameter (the agent never invents a quantity or a supplier).
+
+Every execution re-checks, at execution time and as the CALLER:
+  * the proposal exists in this organization and is `approved` (a rejected or pending one never runs);
+  * the approval has not expired (`AGENT_APPROVAL_TTL_HOURS` after the decision);
+  * the agent still proposes this action and an executor is registered for it;
+  * the caller holds `agent.approve` and the action's own permission at the proposal's branch;
+  * nothing was executed successfully before (one success per proposal, enforced by a partial unique index).
+Proposal content is immutable in the database (trigger), so the executed payload is exactly the approved payload; its
+sha256 is stored with every attempt.
+
+A failed attempt rolls back its business effect (savepoint), is recorded as `failed`, and may be retried. A retry after a
+success is refused, and the business service is called with a key derived from the proposal id, so even a lost response
+cannot create a second purchase order.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, ValidationError
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.context import AuthContext
+from app.core.errors import AppError
+from app.core.permissions import Perm
+from app.models import AgentProposal, AgentProposalExecution
+from app.schemas.inventory import Cost, Note, PoLineIn, PurchaseOrderCreate, Qty, Unit
+from app.services import inventory_service
+from app.services.agents import approval_service as approvals
+from app.services.agents.errors import (
+    InvalidAgentInputError,
+    ProposalAlreadyExecutedError,
+    ProposalDecisionError,
+    ProposalExpiredError,
+    ProposalNotApprovedError,
+    ProposalNotExecutableError,
+)
+from app.services.agents.registry import AgentRegistry
+from app.services.audit_service import record_audit_event
+
+EXECUTED = "agent.proposal.executed"
+EXECUTION_FAILED = "agent.proposal.execution_failed"
+
+
+# ----------------------------------------------------------------------------------------------- the executor table
+@dataclass(frozen=True)
+class Executor:
+    """What it takes to carry out one action: the human-supplied parameters and the deterministic service call."""
+
+    params_model: type[BaseModel]
+    run: Callable[[Session, AuthContext, AgentProposal, Any], tuple[str, uuid.UUID]]
+
+
+class ReorderParams(BaseModel):
+    """What a person adds to an `inventory.reorder_review` proposal. The product comes from the proposal itself,
+    so an attempt to name another product (or any unknown field) is an error, not silently ignored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    supplier_id: uuid.UUID
+    quantity: Qty
+    unit: Unit
+    unit_cost: Cost | None = None
+    note: Note | None = None
+
+
+def _draft_purchase_order(
+    session: Session, ctx: AuthContext, proposal: AgentProposal, params: ReorderParams
+) -> tuple[str, uuid.UUID]:
+    """Creates a DRAFT purchase order for the one product named in the approved proposal. It is never placed or
+    received here: stock and money are untouched until people place and receive the order through the normal flow."""
+    product = (proposal.payload or {}).get("product_id")
+    try:
+        product_id = uuid.UUID(str(product))
+    except ValueError:
+        raise ProposalNotExecutableError() from None
+    body = PurchaseOrderCreate(
+        supplier_id=params.supplier_id,
+        place=False,
+        notes=params.note,
+        lines=[
+            PoLineIn(
+                product_id=product_id,
+                quantity=params.quantity,
+                unit=params.unit,
+                unit_cost=params.unit_cost,
+                note=f"From agent proposal {proposal.id}",
+            )
+        ],
+    )
+    # the key is derived from the proposal: a retry of the same execution can never create a second order
+    order, _created = inventory_service.create_po(
+        session,
+        ctx,
+        proposal.organization_id,
+        proposal.branch_id,
+        body,
+        f"agent-proposal-{proposal.id}",
+    )
+    return "purchase_order", order.id
+
+
+EXECUTORS: dict[str, Executor] = {
+    "inventory.reorder_review": Executor(ReorderParams, _draft_purchase_order),
+}
+
+
+# ----------------------------------------------------------------------------------------------- the flow
+def payload_hash(proposal: AgentProposal) -> str:
+    canonical = json.dumps(
+        {
+            "action": proposal.action_key,
+            "branch": str(proposal.branch_id),
+            "payload": proposal.payload,
+        },
+        sort_keys=True,
+        default=str,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def _check_executable(
+    session: Session,
+    ctx: AuthContext,
+    organization_id: uuid.UUID,
+    proposal: AgentProposal,
+    registry: AgentRegistry,
+    now: datetime,
+) -> Executor:
+    if proposal.status != "approved" or proposal.decided_at is None:
+        raise ProposalNotApprovedError()
+    ttl = timedelta(hours=get_settings().agent_approval_ttl_hours)
+    if now > proposal.decided_at + ttl:
+        raise ProposalExpiredError()
+    agent = registry.agent(proposal.agent_key)
+    spec = None if agent is None else agent.action(proposal.action_key)
+    executor = EXECUTORS.get(proposal.action_key)
+    if spec is None or executor is None:
+        raise ProposalNotExecutableError()
+    # re-checked now, as the caller, at the proposal's own branch
+    if not ctx.has_permission(Perm.AGENT_APPROVE, organization_id, proposal.branch_id):
+        raise ProposalDecisionError()
+    needed = proposal.required_permission or spec.required_permission
+    if needed is not None and not ctx.has_permission(needed, organization_id, proposal.branch_id):
+        raise ProposalDecisionError("You do not hold the permission this action needs.")
+    return executor
+
+
+def _succeeded(session: Session, proposal_id: uuid.UUID) -> AgentProposalExecution | None:
+    return session.scalars(
+        select(AgentProposalExecution).where(
+            AgentProposalExecution.proposal_id == proposal_id,
+            AgentProposalExecution.status == "succeeded",
+        )
+    ).first()
+
+
+def execute_proposal(
+    session: Session,
+    ctx: AuthContext,
+    organization_id: uuid.UUID,
+    proposal_id: uuid.UUID,
+    raw_params: dict[str, Any],
+    registry: AgentRegistry,
+    *,
+    now: datetime | None = None,
+) -> AgentProposalExecution:
+    proposal = approvals.get_proposal(session, organization_id, proposal_id)
+    executor = _check_executable(
+        session, ctx, organization_id, proposal, registry, now or datetime.now(UTC)
+    )
+    try:
+        params = executor.params_model.model_validate(raw_params)
+    except ValidationError:
+        raise InvalidAgentInputError() from None
+
+    # one execution of one proposal at a time (released at commit); the partial unique index is the final backstop
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"agent-proposal-exec:{proposal.id}"},
+    )
+    if _succeeded(session, proposal.id) is not None:
+        raise ProposalAlreadyExecutedError()
+    attempt = (
+        session.scalar(
+            select(func.count())
+            .select_from(AgentProposalExecution)
+            .where(AgentProposalExecution.proposal_id == proposal.id)
+        )
+        or 0
+    ) + 1
+
+    result_type: str | None = None
+    result_id: uuid.UUID | None = None
+    error_code: str | None = None
+    try:
+        with session.begin_nested():  # the business effect is all-or-nothing
+            result_type, result_id = executor.run(session, ctx, proposal, params)
+    except AppError as exc:
+        error_code = str(getattr(exc, "code", "execution_error"))[:60]
+    except SQLAlchemyError:
+        error_code = "execution_database_error"
+
+    row = AgentProposalExecution(
+        organization_id=organization_id,
+        branch_id=proposal.branch_id,
+        proposal_id=proposal.id,
+        action_key=proposal.action_key,
+        attempt=attempt,
+        status="failed" if error_code else "succeeded",
+        payload_hash=payload_hash(proposal),
+        executed_by=ctx.profile_id,
+        result_type=None if error_code else result_type,
+        result_id=None if error_code else result_id,
+        error_code=error_code,
+    )
+    session.add(row)
+    session.flush()
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action=EXECUTION_FAILED if error_code else EXECUTED,
+        resource_type="agent_proposal",
+        resource_id=proposal.id,
+        organization_id=organization_id,
+        branch_id=proposal.branch_id,
+        metadata={
+            "action": proposal.action_key,
+            "attempt": attempt,
+            "payload_hash": row.payload_hash,
+            "result_type": row.result_type,
+            "result_id": None if row.result_id is None else str(row.result_id),
+            "error_code": error_code,
+        },
+    )
+    return row
+
+
+def executions_of(
+    session: Session, organization_id: uuid.UUID, proposal_id: uuid.UUID
+) -> list[AgentProposalExecution]:
+    approvals.get_proposal(session, organization_id, proposal_id)
+    return list(
+        session.scalars(
+            select(AgentProposalExecution)
+            .where(AgentProposalExecution.proposal_id == proposal_id)
+            .order_by(AgentProposalExecution.attempt)
+        )
+    )

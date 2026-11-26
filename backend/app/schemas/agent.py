@@ -140,6 +140,31 @@ class ProposalRead(BaseModel):
     created_at: datetime
 
 
+class ProposalExecute(BaseModel):
+    """The parameters a person supplies to carry out an approved proposal (validated per action)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProposalExecutionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    proposal_id: uuid.UUID
+    branch_id: uuid.UUID
+    action_key: str
+    attempt: int
+    status: str
+    payload_hash: str
+    executed_by: uuid.UUID
+    result_type: str | None
+    result_id: uuid.UUID | None
+    error_code: str | None
+    created_at: datetime
+
+
 class AgentRunSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

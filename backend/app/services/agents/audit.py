@@ -26,6 +26,8 @@ class AgentAction:
     PROPOSAL_CREATED = "agent.proposal.created"
     PROPOSAL_APPROVED = "agent.proposal.approved"
     PROPOSAL_REJECTED = "agent.proposal.rejected"
+    PROPOSAL_EXECUTED = "agent.proposal.executed"
+    PROPOSAL_EXECUTION_FAILED = "agent.proposal.execution_failed"
 
 
 def record(

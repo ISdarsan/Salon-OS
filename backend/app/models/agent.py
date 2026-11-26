@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    CHAR,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -276,4 +277,48 @@ class LlmUsage(UUIDPrimaryKeyMixin, Base):
     note: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+
+
+class AgentProposalExecution(UUIDPrimaryKeyMixin, Base):
+    """Append-only record of one attempt to carry out an approved proposal (migration 0019).
+
+    At most one `succeeded` row per proposal (partial unique index). Failed attempts stay visible and may be retried.
+    """
+
+    __tablename__ = "agent_proposal_executions"
+    __table_args__ = (
+        UniqueConstraint("proposal_id", "attempt", name="uq_agent_proposal_executions_attempt"),
+        Index(
+            "uq_agent_proposal_executions_one_success",
+            "proposal_id",
+            unique=True,
+            postgresql_where=text("status = 'succeeded'"),
+        ),
+        Index(
+            "ix_agent_proposal_executions_organization_id_branch_id", "organization_id", "branch_id"
+        ),
+        CheckConstraint("status IN ('succeeded', 'failed')", name="status"),
+        CheckConstraint("attempt >= 1", name="attempt"),
+        ForeignKeyConstraint(
+            ["organization_id", "proposal_id"],
+            [f"{APP_SCHEMA}.agent_proposals.organization_id", f"{APP_SCHEMA}.agent_proposals.id"],
+            name="fk_agent_proposal_executions_org_proposal",
+            ondelete="RESTRICT",
+        ),
+    )
+
+    organization_id: Mapped[uuid.UUID] = organization_column()
+    branch_id: Mapped[uuid.UUID] = uuid_column()
+    proposal_id: Mapped[uuid.UUID] = uuid_column()
+    action_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False)
+    payload_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    executed_by: Mapped[uuid.UUID] = profile_column(nullable=False)  # type: ignore[assignment]
+    result_type: Mapped[str | None] = mapped_column(String(40))
+    result_id: Mapped[uuid.UUID | None] = uuid_column(nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
