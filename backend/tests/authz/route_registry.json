@@ -4043,5 +4043,105 @@
     ],
     "level": "org",
     "note": ""
-  }
+  },
+ {
+  "method": "GET",
+  "path": "/public/{slug}/branches",
+  "handler": "branches",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "branches ready for online booking; names and city only (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/public/{slug}/branches/{branch_id}/services",
+  "handler": "services",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "bookable services with durations (services without a duration are not listed) (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/public/{slug}/branches/{branch_id}/stylists",
+  "handler": "stylists",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "stylist id and display name only; no contact or pay data (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/public/{slug}/branches/{branch_id}/slots",
+  "handler": "slots",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "free start times for one day; the same engine as the receptionist; no customer data (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/public/{slug}/otp/request",
+  "handler": "request_code",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "sends a one-time code; answers alike for known and unknown phone numbers; database rate limits per phone and per address (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/public/{slug}/otp/verify",
+  "handler": "verify_code",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "checks a one-time code (5 attempts, 5 minutes); every failure answers alike (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/public/{slug}/bookings",
+  "handler": "create_booking",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "needs a verified phone; creates a PENDING request that holds its slot; double booking is refused by the database (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/booking-links/{token}",
+  "handler": "view_link",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "signed, expiring link that names one booking; forged, expired and unknown links answer alike (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/booking-links/{token}/cancel",
+  "handler": "cancel_link",
+  "action": "Cancel/Delete",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "cancel through the signed link (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/booking-links/{token}/change-request",
+  "handler": "change_link",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "asks the salon to reschedule; nothing changes until staff act (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ }
 ]

@@ -59,11 +59,25 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         UniqueConstraint("organization_id", "id", name="uq_customers_org_id"),
         CheckConstraint("status IN ('active','inactive','archived')", name="status"),
         Index("ix_customers_org_name", "organization_id", "full_name"),
+        CheckConstraint(
+            "phone_e164 IS NULL OR phone_e164 ~ '^\+[1-9][0-9]{7,14}$'", name="phone_e164"
+        ),
+        Index(
+            "ix_customers_org_phone_e164",
+            "organization_id",
+            "phone_e164",
+            postgresql_where=text("phone_e164 IS NOT NULL"),
+        ),
     )
 
     organization_id: Mapped[uuid.UUID] = organization_column()
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
     phone: Mapped[str | None] = mapped_column(String(32))
+    # The identity key (Stage 4): set by a database trigger when `phone` is a valid E.164 number; shared by every branch.
+    phone_e164: Mapped[str | None] = mapped_column(String(20))
+    identity_conflict: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     email: Mapped[str | None] = mapped_column(String(320))
     notes: Mapped[str | None] = mapped_column(Text)
     user_profile_id: Mapped[uuid.UUID | None] = profile_column()

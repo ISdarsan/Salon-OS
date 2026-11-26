@@ -129,7 +129,7 @@ def test_only_authorized_people_confirm_and_reject(api: Api, world: World, p4: P
     path = f"/appointments/{created['id']}"
     for who in (world.staff_a1, world.customer_a, world.accountant_a_all):
         assert api.post(who, f"{path}/confirm", {}).status_code in (403, 404), who.email
-    confirmed = api.post(p4.reception, f"{path}/confirm", {})
+    confirmed = api.post(p4.reception, f"{path}/confirm", {"staff_id": str(p4.stylist1)})
     assert confirmed.status_code == 200, confirmed.text
     assert confirmed.json()["status"] == "CONFIRMED"
     assert api.post(p4.reception, f"{path}/confirm", {}).status_code == 409  # not pending any more
@@ -311,7 +311,7 @@ def test_customer_can_withdraw_a_pending_request_but_only_ask_to_change_a_confir
     assert cancelled.status_code == 200 and cancelled.json()["status"] == "CANCELLED"
 
     second = request(14)
-    api.post(p4.reception, f"/appointments/{second['id']}/confirm", {})
+    api.post(p4.reception, f"/appointments/{second['id']}/confirm", {"staff_id": str(p4.stylist1)})
     assert api.post(world.customer_a, f"/appointments/{second['id']}/cancel", {}).status_code == 403
     asked = api.post(
         world.customer_a,
@@ -376,7 +376,7 @@ def test_no_show_and_cancellation_preserve_history(api: Api, world: World, p4: P
 
 def test_status_changes_are_audited(api: Api, world: World, p4: P4, admin: Connection) -> None:
     created = book(api, p4.reception, world, p4)
-    api.post(p4.reception, f"/appointments/{created['id']}/confirm", {})
+    api.post(p4.reception, f"/appointments/{created['id']}/confirm", {"staff_id": str(p4.stylist1)})
     actions = [
         r[0]
         for r in admin.execute(

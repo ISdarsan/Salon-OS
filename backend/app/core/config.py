@@ -8,7 +8,7 @@ import re
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
@@ -100,6 +100,18 @@ class Settings(BaseSettings):
     gemini_quality_model: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
 
+    # --- Public booking (Stage 4) -----------------------------------------------------------------
+    # Off by default. The only delivery provider that exists is the FAKE one (nothing leaves the system, codes are
+    # kept in memory for tests). Enabling public booking with it in production is refused at startup (D-038).
+    public_booking_enabled: bool = False
+    notification_provider: Literal["fake"] = "fake"
+    # Signs manage links and keys the OTP / address hashes. Required when public booking is enabled outside local/test.
+    public_link_secret: SecretStr | None = None
+    db_public_role: str = "salonos_public"
+    public_otp_cooldown_seconds: int = Field(default=30, ge=0, le=3600)
+    public_otp_phone_per_hour: int = Field(default=5, ge=1, le=100)
+    public_otp_ip_per_hour: int = Field(default=20, ge=1, le=1000)
+
     # --- Database -----------------------------------------------------------------------------
     # SQLAlchemy URL of the Supabase Postgres, e.g.
     #   postgresql+psycopg://postgres.<ref>:<url-encoded-password>@<host>:5432/postgres
@@ -130,13 +142,24 @@ class Settings(BaseSettings):
         """A blank line in .env means "no price table", not a parse error."""
         return None if isinstance(value, str) and not value.strip() else value
 
-    @field_validator("db_app_role")
+    @field_validator("db_app_role", "db_public_role")
     @classmethod
     def _validate_role_identifier(cls, value: str) -> str:
         # The role name is interpolated into `SET LOCAL ROLE`, so it must be a plain identifier.
         if not _IDENTIFIER.match(value):
             raise ValueError("db_app_role must be a lowercase SQL identifier")
         return value
+
+    @model_validator(mode="after")
+    def _public_booking_is_safe(self) -> "Settings":
+        if self.public_booking_enabled:
+            if self.environment == "production" and self.notification_provider == "fake":
+                raise ValueError(
+                    "public booking cannot be enabled in production with the fake notification provider"
+                )
+            if self.public_link_secret is None and self.environment not in ("local", "test"):
+                raise ValueError("PUBLIC_LINK_SECRET is required when public booking is enabled")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

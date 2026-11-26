@@ -10,7 +10,7 @@ from sqlalchemy import Connection, text
 
 from tests.api_helpers import Api
 from tests.feedback_helpers import one
-from tests.helpers import World
+from tests.helpers import World, legacy_overlaps
 from tests.phase4_helpers import P4, TZ_NAME
 from tests.reports_helpers import Rp, local_today, metrics, rep, table_rows
 
@@ -28,19 +28,20 @@ def appt(
     source: str = "internal",
     branch: uuid.UUID | None = None,
 ) -> uuid.UUID:
-    return one(
-        admin,
-        "INSERT INTO salonos.appointments (organization_id, branch_id, customer_id, staff_id, status, source, "
-        "starts_at, ends_at, confirmed_at) VALUES (:o, :b, :c, :s, :st, :src, :t, CAST(:t AS timestamptz) + interval '1 hour', now()) "
-        "RETURNING id",
-        o=world.org_a,
-        b=branch or world.branch_a1,
-        c=customer,
-        s=staff,
-        st=status,
-        src=source,
-        t=start_utc,
-    )
+    with legacy_overlaps(admin):  # report fixtures include old, overlapping rows on purpose
+        return one(
+            admin,
+            "INSERT INTO salonos.appointments (organization_id, branch_id, customer_id, staff_id, status, source, "
+            "starts_at, ends_at, confirmed_at) VALUES (:o, :b, :c, :s, :st, :src, :t, CAST(:t AS timestamptz) + interval '1 hour', now()) "
+            "RETURNING id",
+            o=world.org_a,
+            b=branch or world.branch_a1,
+            c=customer,
+            s=staff,
+            st=status,
+            src=source,
+            t=start_utc,
+        )
 
 
 def history(

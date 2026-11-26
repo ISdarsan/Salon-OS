@@ -232,3 +232,20 @@ def legacy_holders(connection: Connection) -> Iterator[None]:
             connection.execute(
                 text("ALTER TABLE salonos.memberships ENABLE TRIGGER trg_memberships_single_holder")
             )
+
+
+@contextmanager
+def legacy_overlaps(connection: Connection) -> Iterator[None]:
+    """Arrange bookings that overlap for one stylist, the way data from before migration 0024 can.
+
+    The overlap guard only checks rows being written, so such rows stay readable and editable; a test that needs one
+    (reports over old data, for instance) switches the guard off for the arranging statements only."""
+    connection.execute(
+        text("ALTER TABLE salonos.appointments DISABLE TRIGGER trg_appointments_no_overlap")
+    )
+    try:
+        yield
+    finally:
+        connection.execute(
+            text("ALTER TABLE salonos.appointments ENABLE TRIGGER trg_appointments_no_overlap")
+        )

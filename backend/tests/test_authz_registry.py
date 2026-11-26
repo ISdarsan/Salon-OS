@@ -87,6 +87,18 @@ def test_documented_exceptions_are_exactly_the_expected_ones(
         "GET /organizations/{organization_id}/finance/settings": "member",
         "GET /organizations/{organization_id}/expense-categories": "member",
         "POST /portal/enroll": "authenticated",
+        # Stage 4: anonymous booking. Off unless PUBLIC_BOOKING_ENABLED; every handler runs as the table-less
+        # `salonos_public` role and reaches data only through allow-listed database functions.
+        "GET /public/{slug}/branches": "public",
+        "GET /public/{slug}/branches/{branch_id}/services": "public",
+        "GET /public/{slug}/branches/{branch_id}/stylists": "public",
+        "GET /public/{slug}/branches/{branch_id}/slots": "public",
+        "POST /public/{slug}/otp/request": "public",
+        "POST /public/{slug}/otp/verify": "public",
+        "POST /public/{slug}/bookings": "public",
+        "GET /booking-links/{token}": "public",
+        "POST /booking-links/{token}/cancel": "public",
+        "POST /booking-links/{token}/change-request": "public",
     }
 
 

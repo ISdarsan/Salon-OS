@@ -979,7 +979,12 @@ def _appointment(api: Api, world: World, p4: P4, p6: P6, *, status: str | None) 
     if status:
         if appointment["status"] == "PENDING":
             assert (
-                api.post(p4.reception, f"/appointments/{appointment['id']}/confirm", {}).status_code
+                api.post(
+                    p4.reception,
+                    f"/appointments/{appointment['id']}/confirm",
+                    # Stage 4: confirming needs a known end; this service's duration is not known
+                    {"staff_id": str(p4.stylist1), "ends_at": at(DAY, 12)},
+                ).status_code
                 == 200
             )
         if status != "CONFIRMED":

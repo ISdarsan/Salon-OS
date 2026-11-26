@@ -623,7 +623,9 @@ def test_a_booking_request_is_pending_unassigned_and_preserves_the_preferred_sty
         == 422
     )
     # the receptionist's normal Phase 4 approval workflow handles it
-    confirmed = api.post(p4.reception, f"/appointments/{data['id']}/confirm", {})
+    confirmed = api.post(
+        p4.reception, f"/appointments/{data['id']}/confirm", {"staff_id": str(p4.stylist1)}
+    )
     assert confirmed.status_code == 200 and confirmed.json()["staff"]["id"] == str(p4.stylist1)
     assert (
         api.get(world.customer_a, f"/portal/appointments/{data['id']}").json()["status"]
@@ -643,7 +645,7 @@ def test_the_slot_is_rechecked_when_the_request_is_submitted(
     )
     assert first.status_code == 201 and first.json()["availability_verified"] is True
     api.post(
-        p4.reception, f"/appointments/{first.json()['id']}/confirm", {}
+        p4.reception, f"/appointments/{first.json()['id']}/confirm", {"staff_id": str(p4.stylist1)}
     )  # the salon takes the slot
     taken = api.post(
         p4.other_customer_login,
@@ -784,7 +786,9 @@ def test_withdraw_and_change_requests_follow_the_phase4_rules(
     confirmed = api.post(
         world.customer_a, "/portal/bookings", booking_body(world, p4, hour=15)
     ).json()
-    api.post(p4.reception, f"/appointments/{confirmed['id']}/confirm", {})
+    api.post(
+        p4.reception, f"/appointments/{confirmed['id']}/confirm", {"staff_id": str(p4.stylist1)}
+    )
     assert api.post(
         world.customer_a, f"/portal/appointments/{confirmed['id']}/withdraw", {}
     ).status_code in (403, 409)  # confirmed: ask the salon

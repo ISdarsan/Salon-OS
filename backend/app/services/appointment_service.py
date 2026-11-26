@@ -12,7 +12,7 @@ Business rules live here (never in route handlers or the UI):
 
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import insert, select, update
@@ -86,6 +86,12 @@ TRANSITIONS: dict[str, set[str]] = {
     "EXPIRED": set(),
 }
 EDITABLE = {"PENDING", "CONFIRMED"}
+PENDING_HOLD = timedelta(hours=12)
+
+
+def pending_expiry(created_at: datetime, starts_at: datetime) -> datetime:
+    """A request holds its slot 12 hours, or until one hour before the start, whichever comes first."""
+    return min(created_at + PENDING_HOLD, starts_at - timedelta(hours=1))
 
 
 class AppointmentConflictError(ConflictError):
@@ -760,6 +766,7 @@ def create_booking_request(
         requested_staff_id=data.requested_staff_id,
         customer_note=data.customer_note,
     )
+    appointment.expires_at = pending_expiry(_now(), data.starts_at)
     session.add(appointment)
     session.flush()
     _add_lines(session, org, appointment.id, lines)
@@ -830,6 +837,8 @@ def confirm(
     require(ctx, Perm.APPOINTMENT_CONFIRM, org, appointment.branch_id)
     if appointment.status != "PENDING":
         raise InvalidTransitionError("Only a pending request can be confirmed.")
+    if appointment.expires_at is not None and appointment.expires_at <= _now():
+        raise InvalidTransitionError("This request has expired and its slot was released.")
     branch = _branch(session, org, appointment.branch_id)
     starts_at = body.starts_at or appointment.starts_at
     lines = AppointmentRepository(session).active_lines(org, appointment.id)
@@ -854,6 +863,12 @@ def confirm(
         override_schedule=body.override_schedule,
         override_reason=body.override_reason,
     )
+    if staff_id is None or ends_at is None:
+        # Stage 4: a confirmed booking always names its stylist, start and end (the database then keeps stylists from
+        # being double booked). An unknown duration must be settled by the salon first.
+        raise UnprocessableError(
+            "Choose a stylist and make sure the end time is known before confirming."
+        )
     if staff_id is not None:
         check_stylist(
             session,

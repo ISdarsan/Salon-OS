@@ -11,7 +11,7 @@ from sqlalchemy import Connection, text
 from app.services.agents import evaluation
 from app.services.agents.registry import AgentDefinition, ToolDefinition, ToolInvocation
 from tests.agent_helpers import AG
-from tests.helpers import World
+from tests.helpers import World, legacy_overlaps
 from tests.phase4_helpers import P4, at, local, monday
 
 
@@ -117,21 +117,24 @@ def appointment_at(
     day = monday(week)
     start = local(day, start_hour)
     end = start + timedelta(minutes=minutes) if minutes else None
-    return one(
-        admin,
-        "INSERT INTO salonos.appointments (organization_id, branch_id, customer_id, staff_id, status, source, starts_at, "
-        "ends_at, needs_manual_scheduling, confirmed_at) VALUES (:o, :b, :c, :s, :st, 'internal', :t, :e, :m, "
-        "CASE WHEN CAST(:np AS boolean) THEN NULL ELSE now() END) RETURNING id",
-        o=world.org_a,
-        b=branch or world.branch_a1,
-        c=p4.customer,
-        s=staff,
-        st=status,
-        np=status == "PENDING",
-        t=start.isoformat(),
-        e=end.isoformat() if end else None,
-        m=minutes is None,
-    )
+    with legacy_overlaps(
+        admin
+    ):  # the scheduling agent is tested on conflicting, older data on purpose
+        return one(
+            admin,
+            "INSERT INTO salonos.appointments (organization_id, branch_id, customer_id, staff_id, status, source, starts_at, "
+            "ends_at, needs_manual_scheduling, confirmed_at) VALUES (:o, :b, :c, :s, :st, 'internal', :t, :e, :m, "
+            "CASE WHEN CAST(:np AS boolean) THEN NULL ELSE now() END) RETURNING id",
+            o=world.org_a,
+            b=branch or world.branch_a1,
+            c=p4.customer,
+            s=staff,
+            st=status,
+            np=status == "PENDING",
+            t=start.isoformat(),
+            e=end.isoformat() if end else None,
+            m=minutes is None,
+        )
 
 
 def weekly_hours(

@@ -79,6 +79,7 @@ from app.models.portal import (
     PrivacyRequestEvent,
 )
 from app.models.product import Product, ProductGroup, ProductGroupMember, ServiceProductMapping
+from app.models.public_booking import NotificationOutbox, OtpChallenge, PublicRateEvent
 from app.models.reports import ReportInsightSetting
 from app.models.role import Permission, Role, RolePermission, RolePermissionSwitch
 from app.models.scheduling import (
@@ -100,6 +101,9 @@ from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMembe
 from app.models.user_profile import UserProfile
 
 __all__ = [
+    "NotificationOutbox",
+    "OtpChallenge",
+    "PublicRateEvent",
     "AgentOrganizationSetting",
     "AgentProposal",
     "AgentProposalExecution",

@@ -303,6 +303,30 @@ def _notify_upcoming(org_slug: str, within_hours: int) -> int:
     return 0
 
 
+def _expire_pending() -> int:
+    """Release the slot of every PENDING request whose hold has ended (12 h, or 1 h before the start). Safe to repeat."""
+    database = get_database()
+    with database.admin_connection() as connection:
+        expired = connection.execute(
+            text("SELECT salonos_private.expire_pending_bookings(:now)"), {"now": datetime.now(UTC)}
+        ).scalar_one()
+        connection.commit()
+    print(f"Expired {expired} pending booking request(s); their slots are free again.")
+    return 0
+
+
+def _process_outbox() -> int:
+    """Hand waiting messages to the delivery provider. Only the fake provider exists: nothing leaves the system."""
+    from app.core.config import get_settings
+    from app.services.notification_provider import get_provider, process_outbox
+
+    handled = process_outbox(get_database(), get_provider(get_settings()))
+    print(
+        f"Handled {handled} message(s) with the fake provider. Nothing was sent outside the system."
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -369,6 +393,13 @@ def main(argv: list[str] | None = None) -> int:
         imp.add_argument("--file", required=True, type=Path)
         imp.add_argument("--commit", action="store_true", help="save as drafts (default: dry run)")
 
+    commands.add_parser(
+        "expire-pending", help="expire booking requests that were not answered in time"
+    )
+    commands.add_parser(
+        "process-outbox", help="hand waiting messages to the (fake) delivery provider"
+    )
+
     remind = commands.add_parser("notify-upcoming")
     remind.add_argument("--org", required=True, help="organization slug")
     remind.add_argument(
@@ -393,6 +424,10 @@ def main(argv: list[str] | None = None) -> int:
                 "Add --confirm: this changes the Manager role bundle for every organization."
             )
         return _manager_reports(args.command.removeprefix("manager-reports-"), None)
+    if args.command == "expire-pending":
+        return _expire_pending()
+    if args.command == "process-outbox":
+        return _process_outbox()
     if args.command == "notify-upcoming":
         return _notify_upcoming(args.org, args.within_hours)
     if args.command.startswith("import-"):

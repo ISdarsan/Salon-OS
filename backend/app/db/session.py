@@ -33,9 +33,16 @@ logger = logging.getLogger(__name__)
 
 class Database:
     def __init__(
-        self, url: str, *, app_role: str, pool_size: int = 5, max_overflow: int = 5
+        self,
+        url: str,
+        *,
+        app_role: str,
+        pool_size: int = 5,
+        max_overflow: int = 5,
+        public_role: str = "salonos_public",
     ) -> None:
         self.app_role = app_role
+        self.public_role = public_role
         self.engine: Engine = create_engine(
             url,
             pool_pre_ping=True,
@@ -77,6 +84,19 @@ class Database:
         )
 
     @contextmanager
+    def public_transaction(self) -> Iterator[Session]:
+        """One transaction for an anonymous caller: the narrow `salonos_public` role, no identity.
+
+        That role has no table privileges at all; it can only call the allow-listed `public_*` functions."""
+        with (
+            Session(self.engine, expire_on_commit=False, autoflush=False) as session,
+            session.begin(),
+        ):
+            session.execute(text(f'SET LOCAL ROLE "{self.public_role}"'))
+            session.execute(text("SET LOCAL TIME ZONE 'UTC'"))
+            yield session
+
+    @contextmanager
     def admin_connection(self) -> Iterator[Connection]:
         """Owner-level connection WITHOUT the restricted role. For migrations/CLI/readiness only."""
         with self.engine.connect() as connection:
@@ -109,4 +129,5 @@ def get_database() -> Database:
         app_role=settings.db_app_role,
         pool_size=settings.db_pool_size,
         max_overflow=settings.db_max_overflow,
+        public_role=settings.db_public_role,
     )
