@@ -59,7 +59,7 @@ def test_every_table_has_rls_enabled_forced_and_at_least_one_policy(admin: Conne
         )
     ).all()
     assert (
-        len(tables) == 96
+        len(tables) == 97
     )  # 66 + customer_branch_links (0008) + 10 finance tables (0010) + payroll_payments (0011) + 9 complaint and review tables (0012) + report_insight_settings (0013) + 3 agent tables (0016) + agent_organization_settings (0017) + agent_proposal_executions (0019) + branch_business_hours (0020)
     for name, enabled, forced, policy_count in tables:
         assert enabled, f"RLS not enabled on {name}"

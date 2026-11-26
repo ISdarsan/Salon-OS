@@ -579,11 +579,9 @@ def test_self_approval_reasons_drafts_categories_and_cancellation(
                 "allow_self_approval": True,
             },
         ).status_code
-        == 200
+        == 422  # Stage 3 rule (D-021): the self-approval switch is gone; it can no longer be turned on
     )
-    assert (
-        api.post(world.manager_a1, f"/expenses/{own['id']}/approve").json()["status"] == "APPROVED"
-    )
+    assert api.post(world.manager_a1, f"/expenses/{own['id']}/approve").status_code == 403
 
     draft = _expense(api, fin.submitter, world.branch_a1, "800.00", submit=False).json()
     assert draft["status"] == "DRAFT"

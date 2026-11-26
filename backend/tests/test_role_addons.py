@@ -21,11 +21,14 @@ from app.services import manager_report_rollout as rollout
 from tests.access_helpers import audit_rows, grant_sql, membership_id, new_person, run_as
 from tests.api_helpers import Api
 from tests.finance_helpers import Fin
-from tests.helpers import Person, World, _grant, _person, seed_world
+from tests.helpers import Person, World, _grant, _person, legacy_holders, seed_world
 from tests.phase4_helpers import P4
 from tests.phase6_helpers import P6, configure_tax, inv_body, issue, line, pay, post_with_key
 from tests.test_access_api import Cast, api, cast  # noqa: F401  (fixtures)
 from tests.test_phase4_migration import _config, scratch_url  # noqa: F401
+
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
 
 STAFF = "staff"
 MANAGER = "branch_manager"
@@ -302,7 +305,6 @@ def test_the_add_ons_are_not_business_roles_and_cannot_be_assigned_as_roles(
     assert not assignable & {
         "front_desk",
         "receptionist",
-        "accountant",
         "delegate_staff_admin",
         "customer",
     }
@@ -536,14 +538,15 @@ def lab(scratch_url: str) -> Any:  # noqa: F811
     with engine.begin() as connection:
         world = seed_world(connection)
         managers = []
-        for label, branches in (
-            ("lab_mgr_one", [world.branch_a1]),
-            ("lab_mgr_both", [world.branch_a1, world.branch_a2]),
-        ):
-            person = _person(connection, label)
-            for branch in branches:
-                _grant(connection, person, world.org_a, MANAGER, branch)
-            managers.append(person)
+        with legacy_holders(connection):  # older-data shape: several managers at one branch
+            for label, branches in (
+                ("lab_mgr_one", [world.branch_a1]),
+                ("lab_mgr_both", [world.branch_a1, world.branch_a2]),
+            ):
+                person = _person(connection, label)
+                for branch in branches:
+                    _grant(connection, person, world.org_a, MANAGER, branch)
+                managers.append(person)
     yield engine, database, world, managers
     database.dispose()
     engine.dispose()
@@ -603,7 +606,8 @@ def test_the_manager_reports_removal_is_refused_until_every_manager_holds_the_ad
     late = None
     with engine.begin() as connection:
         late = _person(connection, "lab_late_manager")
-        _grant(connection, late, o, MANAGER, a1)
+        with legacy_holders(connection):  # older-data shape: a second Manager at the branch
+            _grant(connection, late, o, MANAGER, a1)
     assert not reports_ok(late, a1) and not can(database, late, o, a1, "cash.reconcile")
     assert can(database, late, o, a1, "report.operations")  # non-financial reports are not affected
     # revoking the add-on takes the reports away again, the Owner is never affected

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Boolean, ForeignKey, String
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -56,4 +57,41 @@ class RolePermission(Base):
         UUID(as_uuid=True),
         ForeignKey(f"{APP_SCHEMA}.permissions.id", ondelete="CASCADE"),
         primary_key=True,
+    )
+
+
+class RolePermissionSwitch(Base):
+    """The Admin's per-organization switch: one permission on or off for one role (migration 0023).
+
+    A row with enabled=false removes a permission the role bundle grants; enabled=true adds one it does not.
+    Never-delegable permissions cannot be switched on and the owner role cannot be switched (database trigger)."""
+
+    __tablename__ = "role_permission_switches"
+    __table_args__ = (
+        CheckConstraint("length(btrim(reason)) >= 3", name="reason"),
+        Index("ix_role_permission_switches_organization_id", "organization_id"),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{APP_SCHEMA}.organizations.id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    role_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{APP_SCHEMA}.roles.id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    permission_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{APP_SCHEMA}.permissions.id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey(f"{APP_SCHEMA}.user_profiles.id", ondelete="RESTRICT")
+    )
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
     )

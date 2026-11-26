@@ -38,7 +38,12 @@ from app.schemas.access import (
 )
 from app.services.audit_service import record_audit_event
 
-LEGACY_ROLES = (RoleKey.RECEPTIONIST, RoleKey.ACCOUNTANT, RoleKey.FRONT_DESK)
+LEGACY_ROLES = (
+    RoleKey.RECEPTIONIST,
+    RoleKey.FRONT_DESK,
+)  # the Accountant is a current role again (Stage 3)
+# Section 2: exactly one HR and one Accountant, both covering every branch (the database allows one active holder).
+ORG_WIDE_ONLY = ("hr", RoleKey.ACCOUNTANT)
 
 
 # --------------------------------------------------------------------------- helpers
@@ -89,6 +94,10 @@ def translate(exc: DBAPIError) -> AppError:
     if state == "23514":
         return ConflictError(message.capitalize())
     if state == "23505":
+        if message.lower().find("only one active") >= 0:
+            return ConflictError(
+                message.capitalize()
+            )  # one HR, one Accountant, one Manager per branch (migration 0023)
         return ConflictError("That access already exists.")
     if state == "23503":
         return UnprocessableError("That person or branch does not exist.")
@@ -308,7 +317,7 @@ def assign(session: Session, ctx: AuthContext, org: uuid.UUID, data: AssignReque
             raise ForbiddenError(
                 "You can only assign people to branches where you administer staff."
             )
-    if role.allows_org_wide and not role.allows_branch_scoped:
+    if (role.allows_org_wide and not role.allows_branch_scoped) or role.key in ORG_WIDE_ONLY:
         scopes: list[uuid.UUID | None] = [None]
         if data.branch_ids:
             raise UnprocessableError(

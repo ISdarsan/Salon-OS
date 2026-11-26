@@ -109,3 +109,11 @@ Index(
     StaffBranchAssignment.organization_id,
     StaffBranchAssignment.branch_id,
 )
+
+# A staff member belongs to exactly one branch at a time (master prompt section 2; migration 0023).
+Index(
+    "uq_staff_one_active_branch",
+    StaffBranchAssignment.staff_id,
+    unique=True,
+    postgresql_where=text("status = 'active'"),
+)

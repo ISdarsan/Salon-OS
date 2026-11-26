@@ -430,7 +430,9 @@ def test_experience_needs_review_and_complaint_access(
     api: Api, world: World, p4: P4, sx: Any
 ) -> None:
     assert rep(api, world.manager_a1, "experience-summary", *W2).status_code == 200
-    for who in (world.accountant_a_all, world.staff_a1, p4.reception, world.customer_a):
+    # Stage 3 rule (2.1): the organization-wide Accountant views complaints and reviews
+    assert rep(api, world.accountant_a_all, "experience-summary", *W2).status_code == 200
+    for who in (world.staff_a1, p4.reception, world.customer_a):
         assert rep(api, who, "experience-summary", *W2).status_code == 403, who
 
 

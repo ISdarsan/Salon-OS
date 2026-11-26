@@ -23,6 +23,9 @@ from tests.reports_helpers import Rp, local_today, metrics, rep, report_path
 from tests.test_finance_api import TODAY, _category, _expense
 from tests.test_reports_margin import _approved
 
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
+
 D = Decimal
 
 

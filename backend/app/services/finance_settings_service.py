@@ -8,7 +8,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
 from app.core.permissions import Perm
 from app.models import BillingSettings, Branch, Expense, ExpenseCategory, FinanceBranchSettings
 from app.schemas.finance import (
@@ -89,6 +89,10 @@ def update_settings(
 ) -> FinanceSettingsBundle:
     if not ctx.has_permission(Perm.FINANCE_CONFIGURE, org, None):
         raise ForbiddenError()
+    if body.allow_self_approval:
+        # Stage 3 rule (D-021): nobody approves their own leave, advance, expense or payroll line. The setting stays
+        # false until the column is dropped (Stage 8); a single Admin is covered by the audited override with a reason.
+        raise UnprocessableError("Approving your own request is not allowed.")
     row = org_settings(session, org)
     before = _org_read(session, org).model_dump(mode="json")
     if row not in session:

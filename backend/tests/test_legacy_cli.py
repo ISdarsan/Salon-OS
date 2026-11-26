@@ -39,7 +39,7 @@ def test_grant_role_refuses_retired_roles_but_still_grants_the_four_business_rol
     database: Database, admin: Connection, world: World, slug: str
 ) -> None:
     with database.admin_connection() as connection, Session(connection) as session, session.begin():
-        for retired in ("receptionist", "accountant"):
+        for retired in ("receptionist",):  # the Accountant is a current role again (Stage 3)
             with pytest.raises(SystemExit, match="retired"):
                 cli._grant_role(session, slug, world.no_access.email, retired, None)
         code = session.execute(

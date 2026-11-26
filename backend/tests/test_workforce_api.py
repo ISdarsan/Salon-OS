@@ -305,7 +305,8 @@ def test_attendance_visibility(api: Api, world: World, p4: P4) -> None:
     assert (
         api.get(p4.reception, "/attendance").status_code == 403
     )  # front desk has no attendance rights
-    assert api.get(world.accountant_a_all, "/attendance").status_code == 403
+    # Stage 3 rule (2.1): the organization-wide Accountant views attendance in every branch
+    assert api.get(world.accountant_a_all, "/attendance").status_code == 200
     sneaky = api.get(p4.other_staff, "/attendance", staff_id=str(p4.self_staff)).json()
     assert sneaky["total"] == 0  # a staff filter cannot widen a staff member's view
 

@@ -18,6 +18,9 @@ from tests.api_helpers import Api
 from tests.helpers import Person, World, _grant, _person
 from tests.test_access_api import Cast, api, cast  # noqa: F401  (fixtures)
 
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
+
 DELEGATE = "delegate_staff_admin"
 MANAGER = "branch_manager"
 

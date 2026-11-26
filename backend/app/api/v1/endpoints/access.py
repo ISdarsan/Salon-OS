@@ -23,11 +23,15 @@ from app.schemas.access import (
     ManagerReportRollout,
     ProfileLookupRequest,
     ProfileLookupResult,
+    RoleMappingReport,
     RoleOption,
+    SwitchRead,
+    SwitchWrite,
 )
 from app.services import access_service as svc
 from app.services import legacy_access_service as legacy
 from app.services import manager_report_rollout as rollout
+from app.services import permission_switch_service, role_mapping_service
 
 router = APIRouter(prefix="/organizations/{organization_id}/access", tags=["access management"])
 
@@ -245,3 +249,36 @@ def manager_reports_dry_run(
     organization_id: uuid.UUID, ctx: OwnerOnly, session: DbSession
 ) -> ManagerReportRollout:
     return rollout.dry_run(session, organization_id)
+
+
+@router.get(
+    "/role-mapping",
+    response_model=RoleMappingReport,
+    summary="Dry run: where the section 2 role model would put every membership (changes nothing)",
+)
+def role_mapping(
+    organization_id: uuid.UUID, ctx: OwnerOnly, session: DbSession
+) -> RoleMappingReport:
+    return role_mapping_service.report(session, organization_id)
+
+
+@router.get(
+    "/permission-switches",
+    response_model=list[SwitchRead],
+    summary="The Admin's permission switches for this organization",
+)
+def list_permission_switches(
+    organization_id: uuid.UUID, ctx: OwnerOnly, session: DbSession
+) -> list[SwitchRead]:
+    return permission_switch_service.list_switches(session, organization_id)
+
+
+@router.put(
+    "/permission-switches",
+    response_model=SwitchRead,
+    summary="Switch one permission on or off for a role (Admin only, with a reason)",
+)
+def put_permission_switch(
+    organization_id: uuid.UUID, body: SwitchWrite, ctx: OwnerOnly, session: DbSession
+) -> SwitchRead:
+    return permission_switch_service.set_switch(session, ctx, organization_id, body)

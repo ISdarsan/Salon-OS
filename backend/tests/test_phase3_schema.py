@@ -149,6 +149,11 @@ def test_one_active_primary_branch_per_staff_member(
     fails(
         admin, other, o=world.org_a, s=seed.staff_unassigned, b=world.branch_a2, p=True
     )  # second primary
+    # Stage 3 rule: only one ACTIVE branch per staff member, so the earlier row is ended first
+    admin.execute(
+        text("UPDATE salonos.staff_branch_assignments SET status = 'ended' WHERE staff_id = :s"),
+        {"s": seed.staff_unassigned},
+    )
     admin.execute(
         text(other),
         {"o": world.org_a, "s": seed.staff_unassigned, "b": world.branch_a2, "p": False},

@@ -8,6 +8,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+import pytest
 from sqlalchemy import Connection
 
 from tests.api_helpers import Api, add_custom_role
@@ -16,6 +17,9 @@ from tests.helpers import World
 from tests.reports_helpers import Rp, local_today, metrics, rep, table_rows
 from tests.test_finance_api import TODAY, _category, _expense
 from tests.test_payroll_payments import finalize_branch, make_legacy_paid, pay_body, pay_line
+
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
 
 D = Decimal
 MONTH_START = TODAY.replace(day=1)

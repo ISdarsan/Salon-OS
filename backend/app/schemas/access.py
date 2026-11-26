@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.catalogue import WriteModel
 
@@ -195,3 +195,48 @@ class ManagerReportRollout(BaseModel):
     rows: list[ManagerReportRow]
     ready: bool  # every active Manager branch membership holds the add-on
     missing: int
+
+
+class RoleMappingRow(BaseModel):
+    """One existing membership and where the section 2 role model would put it. Nothing here is applied."""
+
+    membership_id: uuid.UUID
+    user_id: uuid.UUID
+    full_name: str | None
+    email: str | None
+    role_key: str
+    branch_id: uuid.UUID | None
+    branch_name: str | None
+    status: MembershipStatus
+    target_role: str | None  # admin | hr | accountant | manager | staff | None (retired)
+    note: str
+    conflicts: list[str] = Field(default_factory=list)
+    permissions_added: list[str] = Field(default_factory=list)
+    permissions_lost: list[str] = Field(default_factory=list)
+
+
+class RoleMappingReport(BaseModel):
+    dry_run: bool = True
+    rows: list[RoleMappingRow]
+    conflicts: list[str] = Field(
+        default_factory=list, description="Organization-level problems the Admin must settle first"
+    )
+    staff_with_several_branches: list[uuid.UUID] = Field(default_factory=list)
+
+
+class SwitchWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role_key: str = Field(min_length=1, max_length=60)
+    permission_key: str = Field(min_length=1, max_length=80)
+    enabled: bool
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class SwitchRead(BaseModel):
+    role_key: str
+    permission_key: str
+    enabled: bool
+    reason: str
+    changed_by: uuid.UUID | None
+    changed_at: datetime

@@ -78,6 +78,42 @@
   "note": ""
  },
  {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/role-mapping",
+  "handler": "role_mapping",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/permission-switches",
+  "handler": "list_permission_switches",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/access/permission-switches",
+  "handler": "put_permission_switch",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
   "method": "POST",
   "path": "/organizations/{organization_id}/access/lookup",
   "handler": "lookup",

@@ -80,7 +80,7 @@ from app.models.portal import (
 )
 from app.models.product import Product, ProductGroup, ProductGroupMember, ServiceProductMapping
 from app.models.reports import ReportInsightSetting
-from app.models.role import Permission, Role, RolePermission
+from app.models.role import Permission, Role, RolePermission, RolePermissionSwitch
 from app.models.scheduling import (
     Appointment,
     AppointmentInternalNote,
@@ -187,6 +187,7 @@ __all__ = [
     "ProductGroupMember",
     "Role",
     "RolePermission",
+    "RolePermissionSwitch",
     "Service",
     "ServiceCategory",
     "ServiceProductMapping",

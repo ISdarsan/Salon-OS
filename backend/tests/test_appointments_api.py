@@ -830,7 +830,8 @@ def test_unauthenticated_and_unrelated_callers_are_refused(
 ) -> None:
     assert client.get(api.url("/appointments")).status_code == 401
     assert api.get(world.no_access, "/appointments").status_code == 403
-    assert api.get(world.accountant_a_all, "/appointments").status_code == 403
+    # Stage 3 rule (2.1): the organization-wide Accountant views bookings in every branch
+    assert api.get(world.accountant_a_all, "/appointments").status_code == 200
     assert (
         Api(client, api.keys, world.org_b).get(world.owner_b, "/appointments").json()["total"] == 0
     )

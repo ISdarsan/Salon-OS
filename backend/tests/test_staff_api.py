@@ -71,7 +71,7 @@ def test_create_staff_with_designation_branches_and_skills(api: Api, world: Worl
         api,
         world,
         "Test Stylist",
-        [world.branch_a1, world.branch_a2],
+        [world.branch_a1],
         designation_id=designation["id"],
         primary_branch_id=str(world.branch_a1),
         service_ids=[service["id"]],
@@ -80,7 +80,9 @@ def test_create_staff_with_designation_branches_and_skills(api: Api, world: Worl
         joined_on="2026-01-05",
     )
     assert member["designation_id"] == designation["id"]
-    assert set(member["branch_ids"]) == {str(world.branch_a1), str(world.branch_a2)}
+    assert member["branch_ids"] == [
+        str(world.branch_a1)
+    ]  # Stage 3 rule (section 2): exactly one branch
     assert member["primary_branch_id"] == str(world.branch_a1)
     assert member["service_ids"] == [service["id"]]
     assert member["phone"] == "+91 90000 00000"  # the owner may see contact details
@@ -184,8 +186,9 @@ def test_branch_assignment_replace_primary_and_ending(api: Api, world: World) ->
             "primary_branch_id": str(world.branch_a1),
         },
     )
-    assert set(both.json()["branch_ids"]) == {str(world.branch_a1), str(world.branch_a2)}
-    assert both.json()["primary_branch_id"] == str(world.branch_a1)  # exactly one primary
+    assert (
+        both.status_code == 422
+    )  # Stage 3 rule: never two branches; an Admin transfer replaces the branch
     # the branch filter honours assignments
     assert member["id"] in [
         s["id"]

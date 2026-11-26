@@ -139,6 +139,27 @@ def admin(database: Database) -> Iterator[Connection]:
 
 
 @pytest.fixture
+def legacy_seats(database: Database) -> Iterator[None]:
+    """Opt in for tests whose seed data has several managers at one branch (the shape older data has).
+
+    The single-holder trigger (migration 0023) guards new writes only, so existing data keeps working; this switches it
+    off for the whole test so those tests keep exercising their own subject. Tests of the rule itself never use it."""
+    with database.admin_connection() as connection:
+        connection.execute(
+            text("ALTER TABLE salonos.memberships DISABLE TRIGGER trg_memberships_single_holder")
+        )
+        connection.commit()
+    try:
+        yield
+    finally:
+        with database.admin_connection() as connection:
+            connection.execute(
+                text("ALTER TABLE salonos.memberships ENABLE TRIGGER trg_memberships_single_holder")
+            )
+            connection.commit()
+
+
+@pytest.fixture
 def world(database: Database) -> World:
     with database.admin_connection() as connection:
         created = seed_world(connection)

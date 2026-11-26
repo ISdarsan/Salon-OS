@@ -21,6 +21,9 @@ from tests.phase7_helpers import P7, entry, post_key, stock
 from tests.reports_helpers import local_today, metrics, rep, table_rows
 from tests.test_inventory_purchasing import receive
 
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
+
 D = Decimal
 TODAY = date.today()
 

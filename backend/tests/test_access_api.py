@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Connection, text
 
 from tests.api_helpers import Api
-from tests.helpers import KeyPair, Person, World, _grant, _person
+from tests.helpers import KeyPair, Person, World, _grant, _person, legacy_holders
 from tests.phase4_helpers import P4
 
 DELEGATE = "delegate_staff_admin"
@@ -41,12 +41,15 @@ def cast(admin: Connection, world: World, p4: P4) -> Cast:
             _grant(admin, person, world.org_a, role, branch)
         return person
 
-    manager_a2 = make("api_mgr_a2", "branch_manager", world.branch_a2)
-    both = make("api_mgr_both", "branch_manager", world.branch_a1, world.branch_a2)
-    delegate = make("api_delegate", "branch_manager", world.branch_a1)
-    _grant(admin, delegate, world.org_a, DELEGATE, world.branch_a1)
-    staff_a2 = make("api_staff_a2", "staff", world.branch_a2)
-    suspended = make("api_suspended", "branch_manager", world.branch_a1)
+    # Legacy shape on purpose: several managers per branch exist in today's data and must keep working. The
+    # single-holder trigger (0023) only guards new writes, so it is switched off for this seeding.
+    with legacy_holders(admin):
+        manager_a2 = make("api_mgr_a2", "branch_manager", world.branch_a2)
+        both = make("api_mgr_both", "branch_manager", world.branch_a1, world.branch_a2)
+        delegate = make("api_delegate", "branch_manager", world.branch_a1)
+        _grant(admin, delegate, world.org_a, DELEGATE, world.branch_a1)
+        staff_a2 = make("api_staff_a2", "staff", world.branch_a2)
+        suspended = make("api_suspended", "branch_manager", world.branch_a1)
     revoked = make("api_revoked", "staff", world.branch_a1)
     admin.execute(
         text("UPDATE salonos.memberships SET status = 'suspended' WHERE user_id = :u"),
@@ -103,7 +106,11 @@ def test_roles_follow_the_four_role_model_with_retired_roles_marked(api: Api, ca
     assert "customer" not in owner_view
     for key in ("owner", "branch_manager", "staff"):
         assert owner_view[key]["assignable"] and owner_view[key]["can_assign"]
-    for key in ("receptionist", "accountant"):
+    # Stage 3: the Accountant is a current role again (exactly one, organization-wide)
+    assert (
+        owner_view["accountant"]["assignable"] and owner_view["accountant"]["label"] == "Accountant"
+    )
+    for key in ("receptionist",):
         assert owner_view[key]["assignable"] is False and owner_view[key]["can_assign"] is False
         assert (
             owner_view[key]["label"].endswith("(retired)") and owner_view[key]["kind"] == "legacy"
@@ -193,11 +200,14 @@ def test_the_owner_assigns_roles_and_branches(
     api: Api, cast: Cast, world: World, admin: Connection
 ) -> None:
     person = new_signed_in_person(admin, "api_assign_mgr")
-    response = assign(api, cast.owner, person, "branch_manager", world.branch_a1, world.branch_a2)
+    # Stage 3 rule: one active Manager per branch, so a seat that is taken is refused
+    taken = assign(api, cast.owner, person, "branch_manager", world.branch_a1)
+    assert taken.status_code == 409 and "only one active manager" in taken.text.lower()
+    response = assign(api, cast.owner, person, "staff", world.branch_a1, world.branch_a2)
     assert (
         response.status_code == 201 and len(response.json()["changed"]) == 2
     )  # one membership per branch (D-08)
-    again = assign(api, cast.owner, person, "branch_manager", world.branch_a1)
+    again = assign(api, cast.owner, person, "staff", world.branch_a1)
     assert (
         again.status_code == 201
         and again.json()["changed"] == []
@@ -305,9 +315,9 @@ def test_suspending_a_person_suspends_every_membership_and_blocks_them(
     )  # no business data on the next request
     again = api.post(cast.owner, f"/access/users/{cast.manager_both.profile_id}/suspend").json()
     assert again["changed"] == [] and len(again["unchanged"]) == 2  # idempotent
+    # Stage 3 rule: reactivating would give each branch a second active Manager, so the database refuses it
     back = api.post(cast.owner, f"/access/users/{cast.manager_both.profile_id}/reactivate")
-    assert back.status_code == 200 and len(back.json()["changed"]) == 2
-    assert api.get(cast.manager_both, "/branches").status_code == 200
+    assert back.status_code == 409 and "only one active manager" in back.text.lower()
 
 
 def test_revocation_is_distinct_and_permanent_until_reassigned(
@@ -751,7 +761,8 @@ def test_a_customer_created_at_a_branch_is_seen_by_its_other_managers(
     api: Api, cast: Cast, world: World, admin: Connection
 ) -> None:
     second_manager = _person(admin, "api_second_mgr_a1")
-    _grant(admin, second_manager, world.org_a, "branch_manager", world.branch_a1)
+    with legacy_holders(admin):
+        _grant(admin, second_manager, world.org_a, "branch_manager", world.branch_a1)
     admin.commit()
     created = api.post(
         cast.manager_a1, "/customers", {"full_name": "Registered Today", "phone": "9666600000"}
@@ -1074,30 +1085,27 @@ def test_staff_contact_details_follow_the_managers_own_branches_on_every_read_pa
     only_a2 = _staff(
         api, cast.owner, "Contact A Two", [world.branch_a2], "+91 90000 00002", "a2@example.test"
     )
-    both = _staff(
-        api,
+    # Stage 3 rule (section 2): a staff member belongs to exactly one branch, so "staff in both" cannot exist.
+    refused = api.post(
         cast.owner,
-        "Contact Both",
-        [world.branch_a1, world.branch_a2],
-        "+91 90000 00003",
-        "both@example.test",
+        "/staff",
+        {"full_name": "Contact Both", "branch_ids": [str(world.branch_a1), str(world.branch_a2)]},
     )
+    assert refused.status_code == 422
     nowhere = _staff(api, cast.owner, "Contact Nowhere", [], "+91 90000 00004", "none@example.test")
 
     # the Owner sees everything
-    for sid, mail in ((only_a1, "a1"), (only_a2, "a2"), (both, "both"), (nowhere, "none")):
+    for sid, mail in ((only_a1, "a1"), (only_a2, "a2"), (nowhere, "none")):
         assert _seen(api, cast.owner, sid)[2] == f"{mail}@example.test"
 
-    # a Manager of A1: own-branch staff (including staff who ALSO work elsewhere), never A2-only or unassigned
+    # a Manager of A1: own-branch staff, never A2-only or unassigned
     assert _seen(api, cast.manager_a1, only_a1)[1:] == ("+91 90000 00001", "a1@example.test")
-    assert _seen(api, cast.manager_a1, both)[1:] == ("+91 90000 00003", "both@example.test")
     assert _seen(api, cast.manager_a1, only_a2)[0] == 404  # not even visible
     unassigned = _seen(api, cast.manager_a1, nowhere)
     assert unassigned[0] == 404 or unassigned[1:] == (None, None)
 
     # a Manager of A2 mirrors it
     assert _seen(api, cast.manager_a2, only_a2)[1:] == ("+91 90000 00002", "a2@example.test")
-    assert _seen(api, cast.manager_a2, both)[2] == "both@example.test"
     assert _seen(api, cast.manager_a2, only_a1)[0] == 404
 
     # a Manager of both branches sees both

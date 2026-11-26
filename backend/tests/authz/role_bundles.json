@@ -4,14 +4,18 @@
   "org_wide": true,
   "permissions": [
    "advance.read",
+   "appointment.read",
+   "attendance.read",
    "audit.read",
    "branch.read",
    "cash.reconcile",
    "catalogue.read",
+   "complaint.read",
    "expense.read",
    "inventory.read",
    "inventory.report",
    "invoice.read",
+   "leave.read",
    "mapping.read",
    "notification.read",
    "organization.read",
@@ -19,6 +23,8 @@
    "product.read",
    "report.export",
    "report.financial",
+   "review.read",
+   "schedule.read",
    "staff.read"
   ]
  },

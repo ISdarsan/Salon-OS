@@ -28,6 +28,9 @@ from tests.reports_helpers import Rp
 from tests.test_reports_appointments import appt
 from tests.test_reports_staff import _complaint, _review
 
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
+
 D = Decimal
 PERIOD = {"from": "2026-09-01", "to": "2026-09-30"}
 RULES = (
