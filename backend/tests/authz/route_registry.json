@@ -1111,7 +1111,8 @@
   "action": "Approve/Execute",
   "enforcement": "route",
   "permissions": [
-   "inventory.consume"
+   "inventory.consume",
+   "inventory.consume.own"
   ],
   "level": "any",
   "note": ""
@@ -1123,7 +1124,32 @@
   "action": "View",
   "enforcement": "route",
   "permissions": [
-   "inventory.consume"
+   "inventory.consume",
+   "inventory.consume.own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/consumption/review-queue",
+  "handler": "consumption_review_queue",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume.review"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/consumption/{consumption_id}/review",
+  "handler": "consumption_review",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume.review"
   ],
   "level": "any",
   "note": ""

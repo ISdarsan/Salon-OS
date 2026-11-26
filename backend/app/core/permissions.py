@@ -74,6 +74,8 @@ class Perm:
     INVENTORY_RECEIVE: Final = "inventory.receive"
     INVENTORY_ADJUST: Final = "inventory.adjust"
     INVENTORY_CONSUME: Final = "inventory.consume"
+    INVENTORY_CONSUME_OWN: Final = "inventory.consume.own"
+    INVENTORY_CONSUME_REVIEW: Final = "inventory.consume.review"
     INVENTORY_TRANSFER: Final = "inventory.transfer"
     INVENTORY_IMPORT_PREVIEW: Final = "inventory.import.preview"
     INVENTORY_IMPORT_APPROVE: Final = "inventory.import.approve"

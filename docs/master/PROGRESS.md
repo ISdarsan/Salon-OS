@@ -9,6 +9,7 @@ Last updated: 2026-11-27.
 * **Hosted setup** (separate task): hosted project `kszkfcmhjslstkphizia` migrated to head 0021 once, RLS/grants verified, no data. DECISIONS D-012 to D-016. Note: **no further hosted connection until credentials are rotated (D-017).**
 * **Stage 1 / Checkpoint C1** (verify and plan): audit completed (`docs/audit/00`-`07`), F1-F19 verified, `docs/master/GAP_REPORT.md` written. Report: `docs/master/stage-01.md`. Branch `stage-01-verify-plan` (from `stage-00-baseline`).
 
+* **Stage 5** (usage and inventory): built locally, 1829 passed + 1 pinned-count test fixed (see report); reorder approval limit NOT built (D-050, owner value missing). Branch `stage-05-usage-inventory`.
 * **Stage 4** (public booking): done locally, 1821 backend tests pass; independent review done and fixed. Reports: `docs/master/stage-04.md`, `docs/master/checkpoint-C2.md`. Branch `stage-04-public-booking`. **C2 complete.**
 * **Stage 3** (roles and access): done locally, 1782 backend tests pass. Report: `docs/master/stage-03.md`. Branch `stage-03-roles-access`.
 * **Stage 2** (branches and menu): done locally, 1768 backend tests pass. Report: `docs/master/stage-02.md`. Branch `stage-02-branches-menu`.

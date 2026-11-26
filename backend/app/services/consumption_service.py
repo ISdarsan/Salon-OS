@@ -23,7 +23,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
-from app.core.errors import ConflictError, NotFoundError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.core.permissions import Perm
 from app.models import (
     Appointment,
@@ -60,6 +60,31 @@ from app.services.inventory_units import ENTRY_UNITS, compatible, to_base
 from app.services.mapping_resolution import ResolvedComponent, resolve_mapping
 
 PENDING_DAYS = 30
+# Master prompt 3.3: usage above the standard plus this tolerance goes to a manager's review queue. The Admin may
+# change the tolerance; until then it is 20 percent.
+DEFAULT_TOLERANCE = Decimal(20)
+
+
+def _may_enter(session: Session, ctx: AuthContext, org: uuid.UUID, t: "_Target") -> None:
+    """Confirm usage: Admin, Manager and anyone switched on for the branch; Staff only for their own appointments."""
+    if ctx.has_permission(Perm.INVENTORY_CONSUME, org, t.branch_id):
+        return
+    if (
+        ctx.has_permission(Perm.INVENTORY_CONSUME_OWN, org, t.branch_id)
+        and t.appointment_service_id is not None
+        and t.staff_id is not None
+        and session.scalar(
+            select(func.count())
+            .select_from(StaffMember)
+            .where(
+                StaffMember.organization_id == org,
+                StaffMember.id == t.staff_id,
+                StaffMember.user_profile_id == ctx.profile_id,
+            )
+        )
+    ):
+        return
+    raise ForbiddenError()
 
 
 class ConsumptionExistsError(ConflictError):
@@ -239,7 +264,7 @@ def preview(
     invoice_line_id: uuid.UUID | None,
 ) -> ConsumptionPreview:
     t = _load_target(session, org, appointment_service_id, invoice_line_id)
-    inv.require(ctx, Perm.INVENTORY_CONSUME, org, t.branch_id)
+    _may_enter(session, ctx, org, t)
     service = session.get(Service, t.service_id)
     variant = session.get(ServiceVariant, t.variant_id) if t.variant_id else None
     comps, lines = _components(session, org, t)
@@ -311,7 +336,7 @@ def confirm(
     session: Session, ctx: AuthContext, org: uuid.UUID, body: ConsumptionConfirm, key: str
 ) -> tuple[ConsumptionRead, bool]:
     t = _load_target(session, org, body.appointment_service_id, body.invoice_line_id)
-    inv.require(ctx, Perm.INVENTORY_CONSUME, org, t.branch_id)
+    _may_enter(session, ctx, org, t)
     request_hash = inv.stable_hash({"body": body.model_dump(mode="json")})
     existing = session.scalars(
         select(ServiceConsumption).where(
@@ -334,7 +359,11 @@ def confirm(
             "An entry refers to a mapping line that does not apply to this service."
         )
     settings = inv.settings_row(session, org)
-    tolerance = settings.overuse_tolerance_percent if settings else None
+    tolerance = (
+        settings.overuse_tolerance_percent
+        if settings and settings.overuse_tolerance_percent is not None
+        else DEFAULT_TOLERANCE
+    )
     partial = settings.kits_may_be_partial if settings else None
     policy = inv.read_settings(session, org).effective_consumption_trigger
     consumption = ServiceConsumption(
@@ -355,30 +384,41 @@ def confirm(
         request_hash=request_hash,
     )
     warnings: list[str] = []
+    over: list[str] = []
     skipped: list[dict[str, str]] = []
+    plan: list[tuple[Any, Any, Any, Decimal, str, str, Decimal, Any]] = []
+    for comp in comps:
+        entry = by_mapping.get(comp.line_id)
+        if entry is not None and entry.skip:
+            skipped.append({"mapping_id": str(comp.line_id), "note": entry.note or ""})
+            continue
+        product_id = _pick_product(session, org, comp, entry.product_id if entry else None)
+        facts = inv.product_facts(session, org, product_id)
+        inv._usable(facts)
+        quantity, unit, source = _component_quantity(comp, entry)
+        if comp.unit is not None and unit != comp.unit and not compatible(unit, comp.unit):
+            raise inv.StockError(f"The mapping is in {comp.unit}; '{unit}' cannot be used for it.")
+        base = to_base(quantity, unit, facts.base_unit, kits_may_be_partial=partial)
+        flag, is_over = _flag(comp, base, facts.base_unit, source, tolerance, partial, entry)
+        if flag:
+            warnings.append(f"{facts.name}: {flag}")
+        if is_over and flag:
+            over.append(f"{facts.name}: {flag}")
+        plan.append((comp, entry, facts, quantity, unit, source, base, product_id))
+    if not plan:
+        raise inv.StockError("Every component was skipped; there is nothing to record.")
+    if (
+        over
+    ):  # decided before the insert: the review columns are never updated by the application role
+        consumption.review_status = "pending"
+        consumption.review_reason = "; ".join(over)[:1000]
     try:
         with session.begin_nested():
             session.add(consumption)
             session.flush()
-            number = 0
-            for comp in comps:
-                entry = by_mapping.get(comp.line_id)
-                if entry is not None and entry.skip:
-                    skipped.append({"mapping_id": str(comp.line_id), "note": entry.note or ""})
-                    continue
-                product_id = _pick_product(session, org, comp, entry.product_id if entry else None)
-                facts = inv.product_facts(session, org, product_id)
-                inv._usable(facts)
-                quantity, unit, source = _component_quantity(comp, entry)
-                if comp.unit is not None and unit != comp.unit and not compatible(unit, comp.unit):
-                    raise inv.StockError(
-                        f"The mapping is in {comp.unit}; '{unit}' cannot be used for it."
-                    )
-                base = to_base(quantity, unit, facts.base_unit, kits_may_be_partial=partial)
-                flag = _flag(comp, base, facts.base_unit, source, tolerance, partial, entry)
-                if flag:
-                    warnings.append(f"{facts.name}: {flag}")
-                number += 1
+            for number, (comp, entry, facts, quantity, unit, source, base, product_id) in enumerate(
+                plan, start=1
+            ):
                 movement = inv.add_movement(
                     session,
                     ctx,
@@ -410,8 +450,6 @@ def confirm(
                         movement_id=movement.id,
                     )
                 )
-            if number == 0:
-                raise inv.StockError("Every component was skipped; there is nothing to record.")
             session.flush()
     except IntegrityError as exc:
         again = session.scalars(
@@ -441,6 +479,7 @@ def confirm(
             "trigger_policy": policy,
             "skipped": skipped,
             "warnings": warnings,
+            "review_needed": bool(over),
         },
     )
     session.expire_all()
@@ -512,17 +551,18 @@ def _flag(
     tolerance: Decimal | None,
     partial: bool | None,
     entry: Any,
-) -> str | None:
+) -> tuple[str | None, bool]:
+    """(message, over the tolerance). Only an over-tolerance amount needs a manager's review."""
     if source == "mapping_fixed":
-        return None
+        return None, False
     standard = _standard_base(comp, base_unit, partial)
     if standard is None or standard <= 0:
-        return None
+        return None, False
     if base > standard * (1 + (tolerance or Decimal(0)) / 100):
         limit = f"standard {standard} {base_unit}" + (
             f" + {tolerance}% tolerance" if tolerance else ""
         )
-        return f"used {base} {base_unit}, above the {limit}; a manager should review"
+        return f"used {base} {base_unit}, above the {limit}; a manager should review", True
     if (
         comp.quantity_mode == "range"
         and comp.quantity_min is not None
@@ -546,8 +586,8 @@ def _flag(
             partial,
         )
         if low is not None and base < low:
-            return f"used {base} {base_unit}, below the usual minimum of {low}"
-    return None
+            return f"used {base} {base_unit}, below the usual minimum of {low}", False
+    return None, False
 
 
 def read_consumption(session: Session, org: uuid.UUID, c: ServiceConsumption) -> ConsumptionRead:
@@ -582,6 +622,11 @@ def read_consumption(session: Session, org: uuid.UUID, c: ServiceConsumption) ->
         confirmed_at=c.confirmed_at,
         reversed_at=c.reversed_at,
         reverse_reason=c.reverse_reason,
+        review_status=c.review_status,
+        review_reason=c.review_reason,
+        reviewed_by=c.reviewed_by,
+        reviewed_at=c.reviewed_at,
+        review_note=c.review_note,
         lines=[
             ConsumptionLineRead(
                 id=ln.id,
@@ -667,6 +712,43 @@ def reverse(
     return read_consumption(session, org, fresh)
 
 
+def review(
+    session: Session, ctx: AuthContext, org: uuid.UUID, consumption_id: uuid.UUID, note: str
+) -> ConsumptionRead:
+    """A manager looks at usage that went over the tolerance and records that it was reviewed (never a stock change)."""
+    c = session.scalars(
+        select(ServiceConsumption)
+        .where(ServiceConsumption.organization_id == org, ServiceConsumption.id == consumption_id)
+        .with_for_update()
+    ).first()
+    if c is None:
+        raise NotFoundError()
+    inv.require(ctx, Perm.INVENTORY_CONSUME_REVIEW, org, c.branch_id)
+    if c.review_status == "reviewed":
+        return read_consumption(session, org, c)
+    if c.review_status != "pending":
+        raise ConflictError("This usage did not need a review.")
+    c.review_status = "reviewed"
+    c.reviewed_by = ctx.profile_id
+    c.reviewed_at = datetime.now(UTC)
+    c.review_note = note
+    session.flush()
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="consumption.reviewed",
+        resource_type="service_consumption",
+        resource_id=c.id,
+        organization_id=org,
+        branch_id=c.branch_id,
+        metadata={"note": note, "reason": c.review_reason},
+    )
+    session.expire_all()
+    fresh = session.get(ServiceConsumption, c.id)
+    assert fresh is not None  # noqa: S101
+    return read_consumption(session, org, fresh)
+
+
 def list_consumptions(
     session: Session,
     org: uuid.UUID,
@@ -675,8 +757,11 @@ def list_consumptions(
     status: str | None,
     limit: int,
     offset: int,
+    review_status: str | None = None,
 ) -> tuple[list[ConsumptionRead], int]:
     query = select(ServiceConsumption).where(ServiceConsumption.organization_id == org)
+    if review_status:
+        query = query.where(ServiceConsumption.review_status == review_status)
     if branch_id:
         query = query.where(ServiceConsumption.branch_id == branch_id)
     if status:
