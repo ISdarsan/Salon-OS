@@ -37,6 +37,7 @@ from app.schemas.billing import (
     RevokeBody,
     TaxSettingsRead,
     TaxSettingsWrite,
+    VerifyClosingBody,
 )
 from app.schemas.common import Page
 from app.services import billing_service as svc
@@ -55,6 +56,7 @@ BranchConfigurer = Annotated[
 ]
 BranchIssuer = Annotated[AuthContext, Depends(require_branch_permission(Perm.MEMBERSHIP_ISSUE))]
 BranchReconciler = Annotated[AuthContext, Depends(require_branch_permission(Perm.CASH_RECONCILE))]
+BranchVerifier = Annotated[AuthContext, Depends(require_branch_permission(Perm.CASH_VERIFY))]
 IdempotencyHeader = Annotated[
     str, Header(alias="Idempotency-Key", description="Unique per attempt; a retry reuses it.")
 ]
@@ -387,6 +389,23 @@ def collection_summary(
     day: Annotated[date | None, Query(alias="date")] = None,
 ) -> CollectionSummary:
     return svc.collection_summary(session, ctx, organization_id, branch_id, day)
+
+
+@router.post(
+    "/branches/{branch_id}/billing/reconciliations/{reconciliation_id}/verify",
+    response_model=ReconciliationRead,
+)
+def verify_closing(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    reconciliation_id: uuid.UUID,
+    body: VerifyClosingBody,
+    ctx: BranchVerifier,
+    session: DbSession,
+) -> ReconciliationRead:
+    return svc.verify_closing(
+        session, ctx, organization_id, branch_id, reconciliation_id, body.note
+    )
 
 
 @router.post(

@@ -64,6 +64,7 @@ class Perm:
     MEMBERSHIP_ISSUE: Final = "membership.issue"
     MEMBERSHIP_MANAGE: Final = "membership.manage"
     CASH_RECONCILE: Final = "cash.reconcile"
+    CASH_VERIFY: Final = "cash.verify"
     REPORT_FINANCIAL: Final = "report.financial"
     BILLING_CONFIGURE: Final = "billing.configure"
     # Phase 7 (inventory)

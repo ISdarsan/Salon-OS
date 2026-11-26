@@ -825,6 +825,18 @@
  },
  {
   "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/billing/reconciliations/{reconciliation_id}/verify",
+  "handler": "verify_closing",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "cash.verify"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
   "path": "/organizations/{organization_id}/branches/{branch_id}/billing/reconciliations",
   "handler": "reconcile",
   "action": "Create",

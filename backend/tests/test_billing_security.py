@@ -184,6 +184,7 @@ def test_every_billing_endpoint_enforces_its_permission(
                 {
                     "business_date": datetime.now(ZoneInfo(TZ_NAME)).date().isoformat(),
                     "counted_cash": "0.00",
+                    "note": "permission probe",  # Stage 6: a difference needs a reason
                 },
             ),
             {"owner", "manager", "accountant"},
@@ -260,7 +261,13 @@ def test_receptionist_billing_rights_are_confirmed_and_data(admin: Connection) -
         )
     }
     # report.export (Phase 10, migration 0013) lets the accountant export the reports they may already view
-    assert accountant == {"invoice.read", "cash.reconcile", "report.financial", "report.export"}
+    assert accountant == {
+        "invoice.read",
+        "cash.reconcile",
+        "cash.verify",  # Stage 6: the Accountant verifies the daily closing
+        "report.financial",
+        "report.export",
+    }
     # Staff and customers have no billing or financial-report right. The only match is Phase 10's report.read_own
     # (staff only): the staff member's own activity counts, no money (migration 0013).
     allowed = {"staff": {"report.read_own"}, "customer": set()}

@@ -220,6 +220,7 @@
  "POST /organizations/{organization_id}/branches": "Y-----",
  "POST /organizations/{organization_id}/branches/{branch_id}/agent-runs": "YY----",
  "POST /organizations/{organization_id}/branches/{branch_id}/billing/reconciliations": "YY-Y--",
+ "POST /organizations/{organization_id}/branches/{branch_id}/billing/reconciliations/{reconciliation_id}/verify": "Y--Y--",
  "POST /organizations/{organization_id}/branches/{branch_id}/closures": "Y-----",
  "POST /organizations/{organization_id}/branches/{branch_id}/closures/{closure_id}/cancel": "Y-----",
  "POST /organizations/{organization_id}/branches/{branch_id}/goods-receipts": "YY----",

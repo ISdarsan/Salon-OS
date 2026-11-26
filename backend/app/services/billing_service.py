@@ -35,6 +35,7 @@ from app.models import (
     BillingSettings,
     Branch,
     BranchTaxSettings,
+    CashClosingCheck,
     CashReconciliation,
     Customer,
     FinanceBranchSettings,
@@ -1864,8 +1865,92 @@ def collection_summary(
         received_total=received,
         refunded_total=refunded,
         net_total=received - refunded,
-        reconciliation=ReconciliationRead.model_validate(latest) if latest else None,
+        reconciliation=_recon_read(session, latest) if latest else None,
     )
+
+
+def _recon_read(session: Session, row: CashReconciliation) -> ReconciliationRead:
+    out = ReconciliationRead.model_validate(row)
+    check = session.scalars(
+        select(CashClosingCheck).where(CashClosingCheck.reconciliation_id == row.id)
+    ).first()
+    if check is not None:
+        out.verified_by = check.verified_by
+        out.verified_at = check.verified_at
+        out.verify_note = check.note
+    return out
+
+
+def verify_closing(
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    branch_id: uuid.UUID,
+    reconciliation_id: uuid.UUID,
+    note: str | None,
+) -> ReconciliationRead:
+    """The Accountant verifies a day's closing: once, never one's own count, never a count a newer one replaced."""
+    require(ctx, Perm.CASH_VERIFY, org, branch_id)
+    row = session.scalars(
+        select(CashReconciliation).where(
+            CashReconciliation.organization_id == org,
+            CashReconciliation.branch_id == branch_id,
+            CashReconciliation.id == reconciliation_id,
+        )
+    ).first()
+    if row is None:
+        raise NotFoundError()
+    if _recon_read(session, row).verified_at is not None:
+        return _recon_read(session, row)
+    if row.recorded_by == ctx.profile_id:
+        raise ForbiddenError()
+    newer = session.scalar(
+        select(func.count())
+        .select_from(CashReconciliation)
+        .where(
+            CashReconciliation.organization_id == org,
+            CashReconciliation.branch_id == branch_id,
+            CashReconciliation.business_date == row.business_date,
+            CashReconciliation.recorded_at > row.recorded_at,
+        )
+    )
+    if newer:
+        raise ConflictError("A newer count replaced this closing; verify the latest one.")
+    try:
+        with session.begin_nested():
+            session.add(
+                CashClosingCheck(
+                    id=uuid.uuid4(),
+                    organization_id=org,
+                    branch_id=branch_id,
+                    reconciliation_id=row.id,
+                    verified_by=ctx.profile_id,
+                    note=note,
+                )
+            )
+            session.flush()
+    except IntegrityError as exc:
+        again = _recon_read(session, row)
+        if (
+            again.verified_at is not None
+        ):  # a concurrent verification won; the unique key keeps it to one
+            return again
+        raise ConflictError("This closing can no longer be verified.") from exc
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="cash.verified",
+        resource_type="cash_reconciliation",
+        resource_id=row.id,
+        organization_id=org,
+        branch_id=branch_id,
+        metadata={
+            "business_date": row.business_date.isoformat(),
+            "variance": str(row.variance),
+            "note": note,
+        },
+    )
+    return _recon_read(session, row)
 
 
 def reconcile_cash(
@@ -1887,6 +1972,10 @@ def reconcile_cash(
     cash = next((r for r in totals["methods"] if r[0] == "cash"), None)
     expected = money(Decimal(cash[1]) - Decimal(cash[2])) if cash else ZERO
     counted = money(counted)
+    if counted != expected and not (note or "").strip():
+        raise UnprocessableError(
+            "The counted cash differs from the expected cash; give the reason in the note."
+        )
     row = CashReconciliation(
         id=uuid.uuid4(),
         organization_id=org,
@@ -1916,4 +2005,4 @@ def reconcile_cash(
             "variance": str(row.variance),
         },
     )
-    return ReconciliationRead.model_validate(row)
+    return _recon_read(session, row)

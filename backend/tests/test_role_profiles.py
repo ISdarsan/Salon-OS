@@ -287,10 +287,11 @@ def test_the_legacy_accountant_is_untouched_and_not_offered_for_conversion(
 
     legacy_permissions, addon = bundle("accountant"), bundle(ACCOUNTANT)
     # Stage 3 (2.1): the Accountant now also views operations in every branch: six read permissions were added
-    assert len(legacy_permissions) == 23
+    assert len(legacy_permissions) == 24  # +cash.verify (Stage 6)
     assert addon <= legacy_permissions | bundle("staff")  # nothing beyond the old Accountant
     assert legacy_permissions - addon - bundle("staff") == {
         "audit.read",  # the one deliberate difference, documented
+        "cash.verify",  # Stage 6: the Accountant verifies the daily cash closing
         "appointment.read",
         "attendance.read",
         "complaint.read",

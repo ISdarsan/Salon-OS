@@ -12,6 +12,7 @@ from app.models.audit_log import AuditLog
 from app.models.billing import (
     BillingSettings,
     BranchTaxSettings,
+    CashClosingCheck,
     CashReconciliation,
     Invoice,
     InvoiceCounter,
@@ -131,6 +132,7 @@ __all__ = [
     "UnitConversion",
     "BillingSettings",
     "BranchTaxSettings",
+    "CashClosingCheck",
     "CashReconciliation",
     "Invoice",
     "InvoiceCounter",
