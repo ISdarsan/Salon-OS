@@ -14,7 +14,15 @@ from app.core.context import AuthContext
 from app.core.permissions import Perm
 from app.repositories.audit import AuditRepository
 from app.schemas.audit import AuditLogRead
-from app.schemas.branch import BranchCreate, BranchRead, BusinessHoursRead, BusinessHoursWrite
+from app.schemas.branch import (
+    BranchCreate,
+    BranchRead,
+    BranchReadiness,
+    BusinessHoursRead,
+    BusinessHoursWrite,
+    ClosureCreate,
+    ClosureRead,
+)
 from app.schemas.common import Page, PageParams, page_params
 from app.services import branch_service
 
@@ -105,3 +113,65 @@ def set_business_hours(
     session: Annotated[Session, Depends(get_session)],
 ) -> BusinessHoursRead:
     return branch_service.set_business_hours(session, ctx, organization_id, branch_id, body)
+
+
+@router.get(
+    "/branches/{branch_id}/readiness",
+    response_model=BranchReadiness,
+    summary="Whether the branch may accept public bookings (staff.read at the branch)",
+)
+def get_readiness(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    ctx: Annotated[AuthContext, Depends(require_org_member)],
+    session: Annotated[Session, Depends(get_session)],
+) -> BranchReadiness:
+    return branch_service.get_readiness(session, ctx, organization_id, branch_id)
+
+
+@router.get(
+    "/branches/{branch_id}/closures",
+    response_model=list[ClosureRead],
+    summary="Holidays and one-off closures (branch.read at the branch)",
+)
+def list_closures(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    ctx: Annotated[AuthContext, Depends(require_org_member)],
+    session: Annotated[Session, Depends(get_session)],
+    include_cancelled: bool = False,
+) -> list[ClosureRead]:
+    return branch_service.list_closures(
+        session, ctx, organization_id, branch_id, include_cancelled=include_cancelled
+    )
+
+
+@router.post(
+    "/branches/{branch_id}/closures",
+    response_model=ClosureRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add a holiday or one-off closure (organization-wide branch.manage)",
+)
+def create_closure(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    body: ClosureCreate,
+    ctx: Annotated[AuthContext, Depends(require_org_member)],
+    session: Annotated[Session, Depends(get_session)],
+) -> ClosureRead:
+    return branch_service.create_closure(session, ctx, organization_id, branch_id, body)
+
+
+@router.post(
+    "/branches/{branch_id}/closures/{closure_id}/cancel",
+    response_model=ClosureRead,
+    summary="Cancel a closure (organization-wide branch.manage)",
+)
+def cancel_closure(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    closure_id: uuid.UUID,
+    ctx: Annotated[AuthContext, Depends(require_org_member)],
+    session: Annotated[Session, Depends(get_session)],
+) -> ClosureRead:
+    return branch_service.cancel_closure(session, ctx, organization_id, branch_id, closure_id)

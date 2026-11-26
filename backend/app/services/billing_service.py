@@ -35,7 +35,6 @@ from app.models import (
     BillingSettings,
     Branch,
     BranchTaxSettings,
-    BranchVariantOverride,
     CashReconciliation,
     Customer,
     FinanceBranchSettings,
@@ -559,24 +558,10 @@ def evaluate(
             )
             if not staff_ok:
                 ev.issue("staff_not_found", "The selected stylist could not be found.", index)
-        override = session.scalars(
-            select(BranchVariantOverride).where(
-                BranchVariantOverride.branch_id == branch_id,
-                BranchVariantOverride.variant_id == variant.id,
-                BranchVariantOverride.status == "active",
-            )
-        ).first()
-        regular = (
-            override.regular_price
-            if override and override.regular_price is not None
-            else variant.regular_price
-        )
-        member = (
-            override.member_price
-            if override and override.member_price is not None
-            else variant.member_price
-        )
-        available = override.is_available if override else True
+        # One menu and one price for every branch (branch overrides are retired, master prompt 3.1).
+        regular = variant.regular_price
+        member = variant.member_price
+        available = True
         base = decide_price(
             regular=regular,
             member=member,
@@ -745,15 +730,6 @@ def pos_catalogue(
     card = active_card(session, org, customer_id) if customer_id is not None else None
     is_member = card_valid_at(session, org, card, branch_id)
     tax = session.get(BranchTaxSettings, branch_id)
-    overrides = {
-        o.variant_id: o
-        for o in session.scalars(
-            select(BranchVariantOverride).where(
-                BranchVariantOverride.branch_id == branch_id,
-                BranchVariantOverride.status == "active",
-            )
-        )
-    }
     rows = session.execute(
         select(Service, ServiceCategory.name)
         .outerjoin(ServiceCategory, ServiceCategory.id == Service.category_id)
@@ -766,12 +742,8 @@ def pos_catalogue(
         for v in service.variants:
             if v.status != "active":
                 continue
-            ov = overrides.get(v.id)
-            regular = ov.regular_price if ov and ov.regular_price is not None else v.regular_price
-            member = ov.member_price if ov and ov.member_price is not None else v.member_price
-            available = ov.is_available if ov else True
-            if not available:
-                continue
+            regular = v.regular_price
+            member = v.member_price
             d = decide_price(
                 regular=regular,
                 member=member,

@@ -76,6 +76,9 @@ class AppointmentCreate(WriteModel):
     override_schedule: bool = Field(
         default=False, description="Knowingly book outside the configured hours"
     )
+    override_reason: Reason | None = Field(
+        default=None, description="Required with override_schedule when the branch is closed"
+    )
 
 
 class AppointmentUpdate(WriteModel):
@@ -103,6 +106,7 @@ class WalkInCreate(WriteModel):
         default=None, description="Defaults to the server's current time"
     )
     override_schedule: bool = False
+    override_reason: Reason | None = None
     customer_note: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")
@@ -129,6 +133,7 @@ class ConfirmBody(WriteModel):
     starts_at: AwareDatetime | None = None
     ends_at: AwareDatetime | None = None
     override_schedule: bool = False
+    override_reason: Reason | None = None
 
 
 class ReasonBody(WriteModel):
@@ -150,6 +155,7 @@ class RescheduleBody(WriteModel):
     staff_id: uuid.UUID | None = None
     reason: Reason | None = None
     override_schedule: bool = False
+    override_reason: Reason | None = None
 
 
 class AssignBody(WriteModel):

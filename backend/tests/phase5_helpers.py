@@ -23,7 +23,7 @@ class P5:
 
 
 @pytest.fixture
-def p5(admin: Connection, world: World, p4: P4) -> P5:
+def p5(admin: Connection, world: World, p4: P4, ready_a1: None) -> P5:
     slug = str(
         admin.execute(
             text("SELECT slug FROM salonos.organizations WHERE id = :o"), {"o": world.org_a}

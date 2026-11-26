@@ -3959,5 +3959,53 @@
     ],
     "level": "org",
     "note": ""
+  },
+  {
+    "method": "GET",
+    "path": "/organizations/{organization_id}/branches/{branch_id}/readiness",
+    "handler": "get_readiness",
+    "action": "View",
+    "enforcement": "service",
+    "permissions": [
+      "staff.read"
+    ],
+    "level": "branch",
+    "note": ""
+  },
+  {
+    "method": "GET",
+    "path": "/organizations/{organization_id}/branches/{branch_id}/closures",
+    "handler": "list_closures",
+    "action": "View",
+    "enforcement": "service",
+    "permissions": [
+      "staff.read"
+    ],
+    "level": "branch",
+    "note": ""
+  },
+  {
+    "method": "POST",
+    "path": "/organizations/{organization_id}/branches/{branch_id}/closures",
+    "handler": "create_closure",
+    "action": "Configure",
+    "enforcement": "service",
+    "permissions": [
+      "branch.manage"
+    ],
+    "level": "org",
+    "note": ""
+  },
+  {
+    "method": "POST",
+    "path": "/organizations/{organization_id}/branches/{branch_id}/closures/{closure_id}/cancel",
+    "handler": "cancel_closure",
+    "action": "Configure",
+    "enforcement": "service",
+    "permissions": [
+      "branch.manage"
+    ],
+    "level": "org",
+    "note": ""
   }
 ]

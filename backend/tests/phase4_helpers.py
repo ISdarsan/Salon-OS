@@ -132,3 +132,35 @@ def p4(admin: Connection, world: World) -> P4:
     )
     admin.commit()
     return result
+
+
+def make_branch_ready(admin: Connection, world: World, p4: "P4") -> None:
+    """Synthetic: make Branch A1 pass the public-booking readiness check (Stage 2 rule, master prompt 3.1).
+
+    Opening hours for every weekday (0 = Monday, 08:00-22:00), the branch manager already in the world seed, and an
+    active schedule for a staff member no test books. The schedule row takes effect only in 2099, so it counts for readiness but changes
+    no availability a test relies on (tests that need working hours set their own with `monday_hours`)."""
+    for weekday in range(7):
+        admin.execute(
+            text(
+                "INSERT INTO salonos.branch_business_hours "
+                "(organization_id, branch_id, weekday, is_open, opens_at, closes_at) "
+                "VALUES (:o, :b, :w, true, '08:00', '22:00')"
+            ),
+            {"o": world.org_a, "b": world.branch_a1, "w": weekday},
+        )
+    admin.execute(
+        text(
+            "INSERT INTO salonos.staff_schedules "
+            "(organization_id, staff_id, branch_id, weekday, start_time, end_time, effective_from) "
+            "VALUES (:o, :s, :b, 1, '10:00', '18:00', '2099-01-01')"
+        ),
+        {"o": world.org_a, "s": p4.other_staff_member, "b": world.branch_a1},
+    )
+    admin.commit()
+
+
+@pytest.fixture
+def ready_a1(admin: Connection, world: World, p4: P4) -> None:
+    """Use in tests where a customer submits an online booking request."""
+    make_branch_ready(admin, world, p4)

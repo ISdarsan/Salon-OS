@@ -24,7 +24,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.db.session import get_database
@@ -37,6 +37,7 @@ from app.services import (
     notification_service,
 )
 from app.services.audit_service import record_audit_event
+from app.services.branch_service import DEFAULT_BRANCH_TIMEZONE
 
 
 def _create_organization(session: Session, name: str, slug: str) -> None:
@@ -55,9 +56,11 @@ def _create_organization(session: Session, name: str, slug: str) -> None:
     print(f"Created organization {slug} ({organization.id})")
 
 
-def _create_branch(session: Session, org_slug: str, name: str, code: str) -> None:
+def _create_branch(
+    session: Session, org_slug: str, name: str, code: str, timezone: str = DEFAULT_BRANCH_TIMEZONE
+) -> None:
     organization = session.scalars(select(Organization).where(Organization.slug == org_slug)).one()
-    branch = Branch(organization_id=organization.id, name=name, branch_code=code)
+    branch = Branch(organization_id=organization.id, name=name, branch_code=code, timezone=timezone)
     session.add(branch)
     session.flush()
     record_audit_event(
@@ -110,6 +113,32 @@ def _grant_role(
         f"Granted {role_key} to {email} in {org_slug}"
         + (f" (branch {branch_code})" if branch_code else "")
     )
+
+
+def _override_report() -> int:
+    """Read-only: list the retired branch price/availability overrides (they are no longer read or written)."""
+    database = get_database()
+    with database.admin_connection() as connection, Session(connection) as session:
+        rows = session.execute(
+            text(
+                "SELECT o.slug, b.branch_code, s.name, v.label, x.regular_price, x.member_price, x.is_available, x.status "
+                "FROM salonos.branch_variant_overrides x "
+                "JOIN salonos.organizations o ON o.id = x.organization_id "
+                "JOIN salonos.branches b ON b.id = x.branch_id "
+                "JOIN salonos.service_variants v ON v.id = x.variant_id "
+                "JOIN salonos.services s ON s.id = v.service_id "
+                "ORDER BY 1, 2, 3, 4"
+            )
+        ).all()
+    print(
+        f"READ ONLY: {len(rows)} retired branch override row(s). Nothing is read or written by the application any more."
+    )
+    for slug, branch, service, variant, regular, member, available, status in rows:
+        print(
+            f"- {slug} / {branch} | {service} ({variant or 'default'}) | regular={regular} member={member} "
+            f"available={available} status={status}"
+        )
+    return 0
 
 
 def _legacy_report(org_slug: str) -> int:
@@ -286,6 +315,11 @@ def main(argv: list[str] | None = None) -> int:
     branch.add_argument("--org", required=True, help="organization slug")
     branch.add_argument("--name", required=True)
     branch.add_argument("--code", required=True)
+    branch.add_argument(
+        "--timezone",
+        default=DEFAULT_BRANCH_TIMEZONE,
+        help=f"IANA time zone (default {DEFAULT_BRANCH_TIMEZONE}; editable later)",
+    )
 
     grant = commands.add_parser("grant-role")
     grant.add_argument("--org", required=True, help="organization slug")
@@ -297,6 +331,9 @@ def main(argv: list[str] | None = None) -> int:
         "--branch-code", help="limit the grant to one branch (omit for organization-wide)"
     )
 
+    commands.add_parser(
+        "override-report", help="list retired branch price/availability overrides (read only)"
+    )
     legacy_report = commands.add_parser(
         "legacy-report", help="dry run of the legacy role migration"
     )
@@ -342,6 +379,8 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     args = parser.parse_args(argv)
+    if args.command == "override-report":
+        return _override_report()
     if args.command == "legacy-report":
         return _legacy_report(args.org)
     if args.command == "legacy-apply":
@@ -363,7 +402,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "create-organization":
             _create_organization(session, args.name, args.slug)
         elif args.command == "create-branch":
-            _create_branch(session, args.org, args.name, args.code)
+            _create_branch(session, args.org, args.name, args.code, args.timezone)
         else:
             _grant_role(session, args.org, args.email, args.role, args.branch_code)
     return 0

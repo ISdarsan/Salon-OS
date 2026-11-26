@@ -20,12 +20,21 @@ from types import ModuleType
 
 import pytest
 from alembic import command
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ProgrammingError
 
 from app.db.session import Database
 from tests.test_phase4_migration import _config
+
+
+def _head() -> str:
+    """The current Alembic head: this file tests 0021, not which revision happens to be newest."""
+    head = ScriptDirectory.from_config(_config("postgresql://unused")).get_current_head()
+    assert head is not None
+    return head
+
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 MIGRATION_FILE = (
@@ -176,7 +185,7 @@ def test_chain_as_a_non_superuser_reproduces_the_defect_and_0021_fixes_it(
     command.upgrade(config, "head")
 
     assert _rows(supabase_like.url, "SELECT version_num FROM salonos_alembic.alembic_version") == [
-        ("0021_app_role_set_option",)
+        (_head(),)
     ]
     assert _has_set(supabase_like.server_url, supabase_like.role) is True
     assert _check_three(supabase_like.url) == "PASS"
@@ -253,9 +262,7 @@ def test_0021_changes_nothing_for_a_superuser_on_a_fresh_database(admin_server_u
             ("0020_branch_business_hours",)
         ]
         command.upgrade(config, "head")
-        assert _rows(url, "SELECT version_num FROM salonos_alembic.alembic_version") == [
-            ("0021_app_role_set_option",)
-        ]
+        assert _rows(url, "SELECT version_num FROM salonos_alembic.alembic_version") == [(_head(),)]
     finally:
         with admin.connect() as connection:
             connection.execute(

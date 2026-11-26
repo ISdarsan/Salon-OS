@@ -1,4 +1,4 @@
-"""Service catalogue API: categories, services with priced variants, visibility, branch overrides."""
+"""Service catalogue API: categories, services with priced variants, visibility, retired branch overrides."""
 
 import uuid
 from typing import Any
@@ -362,8 +362,8 @@ def test_every_mutation_is_audited_with_the_actor(
 
 
 # --------------------------------------------------------------------------- branch overrides
-def test_branch_catalogue_shows_organization_prices_unless_overridden(
-    api: Api, world: World
+def test_branch_catalogue_shows_one_price_and_retired_overrides_are_refused_and_ignored(
+    api: Api, world: World, admin: Connection
 ) -> None:
     service = make_service(api, world.owner_a, "Override Me")
     short = service["variants"][0]
@@ -379,7 +379,17 @@ def test_branch_catalogue_shows_organization_prices_unless_overridden(
         f"/branches/{world.branch_a1}/variants/{short['id']}/override",
         {"regular_price": "1400", "member_price": "1200"},
     )
-    assert put.status_code == 200
+    # Stage 2 rule (3.1): overrides are retired, so setting one is refused with a clear code ...
+    assert put.status_code == 409 and put.json()["error"]["code"] == "branch_overrides_retired"
+    # ... and a legacy row that already exists is kept for the report but never read.
+    admin.execute(
+        text(
+            "INSERT INTO salonos.branch_variant_overrides (organization_id, branch_id, variant_id, regular_price) "
+            "VALUES (:o, :b, :v, 1400.00)"
+        ),
+        {"o": world.org_a, "b": world.branch_a1, "v": short["id"]},
+    )
+    admin.commit()
     at_a1 = next(
         s
         for s in api.get(world.owner_a, f"/branches/{world.branch_a1}/catalogue").json()
@@ -391,8 +401,8 @@ def test_branch_catalogue_shows_organization_prices_unless_overridden(
         if s["service_id"] == service["id"]
     )
     assert (
-        at_a1["variants"][0]["regular_price"] == "1400.00"
-        and at_a1["variants"][0]["price_overridden"] is True
+        at_a1["variants"][0]["regular_price"] == "1500.00"
+        and at_a1["variants"][0]["price_overridden"] is False
     )
     assert (
         at_a2["variants"][0]["regular_price"] == "1500.00"
@@ -400,39 +410,38 @@ def test_branch_catalogue_shows_organization_prices_unless_overridden(
     )
 
 
-def test_an_unavailable_variant_or_service_disappears_at_that_branch_only(
-    api: Api, world: World
+def test_a_legacy_unavailable_row_no_longer_hides_a_service_at_that_branch(
+    api: Api, world: World, admin: Connection
 ) -> None:
     service = make_service(api, world.owner_a, "Not At A1", variants=[{"regular_price": "100"}])
     variant = service["variants"][0]
-    api.put(
-        world.owner_a,
-        f"/branches/{world.branch_a1}/variants/{variant['id']}/override",
-        {"is_available": False},
+    admin.execute(
+        text(
+            "INSERT INTO salonos.branch_variant_overrides (organization_id, branch_id, variant_id, is_available) "
+            "VALUES (:o, :b, :v, false)"
+        ),
+        {"o": world.org_a, "b": world.branch_a1, "v": variant["id"]},
     )
+    admin.commit()
     names_a1 = {
         s["name"] for s in api.get(world.owner_a, f"/branches/{world.branch_a1}/catalogue").json()
     }
     names_a2 = {
         s["name"] for s in api.get(world.owner_a, f"/branches/{world.branch_a2}/catalogue").json()
     }
-    assert "Not At A1" not in names_a1 and "Not At A1" in names_a2
+    assert "Not At A1" in names_a1 and "Not At A1" in names_a2  # one menu for every branch (3.1)
 
 
-def test_override_validation(api: Api, world: World) -> None:
+def test_the_override_route_is_retired_whatever_the_body(api: Api, world: World) -> None:
+    """Stage 2 rule (3.1): one menu and one price for every branch, so no override body is accepted any more."""
     service = make_service(api, world.owner_a, "Validate Override")
     variant = service["variants"][0]
     url = f"/branches/{world.branch_a1}/variants/{variant['id']}/override"
-    assert (
-        api.put(world.owner_a, url, {"is_available": False, "regular_price": "5"}).status_code
-        == 422
-    )
-    assert api.put(world.owner_a, url, {"regular_price": "-1"}).status_code == 422
-    assert (
-        api.put(
-            world.owner_a, f"/branches/{world.branch_a1}/variants/{uuid.uuid4()}/override", {}
-        ).status_code
-        == 404
+    for body in ({"regular_price": "5"}, {"is_available": False}, {"regular_price": "-1"}, {}):
+        refused = api.put(world.owner_a, url, body)
+        assert refused.status_code in (409, 422)
+    assert api.put(world.owner_a, url, {"regular_price": "5"}).json()["error"]["code"] == (
+        "branch_overrides_retired"
     )
 
 
@@ -464,7 +473,7 @@ def test_branch_endpoints_refuse_foreign_branches_and_readers(api: Api, world: W
 def test_branch_scoped_manage_is_pure_configuration_not_code(
     api: Api, world: World, admin: Connection
 ) -> None:
-    """If the owner decides branch admins may set their own prices (open question P3-03), it is just a role."""
+    """Branch-scoped manage stays configuration: the override route is still permission-gated, though retired (3.1)."""
     helper = add_custom_role(
         admin,
         world,
@@ -481,7 +490,7 @@ def test_branch_scoped_manage_is_pure_configuration_not_code(
             f"/branches/{world.branch_a1}/variants/{variant['id']}/override",
             {"regular_price": "999"},
         ).status_code
-        == 200
+        == 409  # allowed by permission, refused because overrides are retired
     )
     assert (
         api.put(

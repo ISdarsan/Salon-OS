@@ -1,22 +1,30 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
 from app.core.permissions import Perm
-from app.models import Branch, BranchBusinessHours
+from app.models import Branch, BranchBusinessHours, BranchClosure
 from app.repositories.branches import BranchRepository
 from app.schemas.branch import (
     BranchCreate,
+    BranchReadiness,
     BusinessHoursDay,
     BusinessHoursRead,
     BusinessHoursWrite,
+    ClosureCreate,
+    ClosureRead,
+    ReadinessCheck,
 )
 from app.services.audit_service import AuditAction, record_audit_event
+from app.services.availability import load_timezone
+
+# Approved starting value (master prompt 3.1, DEFAULT). Admin can change a branch's time zone afterwards.
+DEFAULT_BRANCH_TIMEZONE = "Asia/Kolkata"
 
 
 def list_branches(
@@ -28,6 +36,9 @@ def list_branches(
 def create_branch(
     session: Session, ctx: AuthContext, organization_id: uuid.UUID, data: BranchCreate
 ) -> Branch:
+    timezone = data.timezone or DEFAULT_BRANCH_TIMEZONE
+    if load_timezone(timezone) is None:
+        raise UnprocessableError(f"'{timezone}' is not a known IANA time zone.")
     try:
         # SAVEPOINT: a unique violation must not abort the whole request transaction.
         with session.begin_nested():
@@ -39,6 +50,7 @@ def create_branch(
                 city=data.city,
                 state=data.state,
                 country=data.country,
+                timezone=timezone,
             )
     except IntegrityError as exc:
         raise ConflictError("A branch with this code already exists in the organization.") from exc
@@ -51,7 +63,7 @@ def create_branch(
         resource_id=branch.id,
         organization_id=organization_id,
         branch_id=branch.id,
-        metadata={"branch_code": branch.branch_code, "name": branch.name},
+        metadata={"branch_code": branch.branch_code, "name": branch.name, "timezone": timezone},
     )
     return branch
 
@@ -148,3 +160,172 @@ def set_business_hours(
     )
     session.expire_all()
     return _hours_read(session, _branch(session, organization_id, branch_id))
+
+
+# ----------------------------------------------------------------------------------------- closures
+def list_closures(
+    session: Session,
+    ctx: AuthContext,
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    *,
+    include_cancelled: bool = False,
+) -> list[ClosureRead]:
+    if not ctx.has_permission(Perm.STAFF_READ, organization_id, branch_id):
+        raise ForbiddenError()
+    _branch(session, organization_id, branch_id)
+    stmt = select(BranchClosure).where(
+        BranchClosure.organization_id == organization_id, BranchClosure.branch_id == branch_id
+    )
+    if not include_cancelled:
+        stmt = stmt.where(BranchClosure.status == "active")
+    rows = session.scalars(stmt.order_by(BranchClosure.starts_on, BranchClosure.created_at)).all()
+    return [ClosureRead.model_validate(r) for r in rows]
+
+
+def create_closure(
+    session: Session,
+    ctx: AuthContext,
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    data: ClosureCreate,
+) -> ClosureRead:
+    if not ctx.has_permission(Perm.BRANCH_MANAGE, organization_id, None):
+        raise ForbiddenError()
+    _branch(session, organization_id, branch_id)
+    row = BranchClosure(
+        organization_id=organization_id,
+        branch_id=branch_id,
+        starts_on=data.starts_on,
+        ends_on=data.ends_on,
+        kind=data.kind,
+        reason=data.reason.strip(),
+        created_by=ctx.profile_id,
+    )
+    session.add(row)
+    session.flush()
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="branch.closure_created",
+        resource_type="branch_closure",
+        resource_id=row.id,
+        organization_id=organization_id,
+        branch_id=branch_id,
+        metadata={
+            "starts_on": data.starts_on.isoformat(),
+            "ends_on": data.ends_on.isoformat(),
+            "kind": data.kind,
+        },
+    )
+    return ClosureRead.model_validate(row)
+
+
+def cancel_closure(
+    session: Session,
+    ctx: AuthContext,
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    closure_id: uuid.UUID,
+) -> ClosureRead:
+    if not ctx.has_permission(Perm.BRANCH_MANAGE, organization_id, None):
+        raise ForbiddenError()
+    row = session.scalars(
+        select(BranchClosure).where(
+            BranchClosure.organization_id == organization_id,
+            BranchClosure.branch_id == branch_id,
+            BranchClosure.id == closure_id,
+        )
+    ).first()
+    if row is None:
+        raise NotFoundError()
+    if row.status == "cancelled":
+        raise ConflictError("This closure is already cancelled.")
+    row.status, row.cancelled_by, row.cancelled_at = "cancelled", ctx.profile_id, datetime.now(UTC)
+    session.flush()
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="branch.closure_cancelled",
+        resource_type="branch_closure",
+        resource_id=row.id,
+        organization_id=organization_id,
+        branch_id=branch_id,
+        metadata={"starts_on": row.starts_on.isoformat(), "ends_on": row.ends_on.isoformat()},
+    )
+    return ClosureRead.model_validate(row)
+
+
+# ----------------------------------------------------------------------------------------- readiness
+def readiness_checks(
+    session: Session, organization_id: uuid.UUID, branch_id: uuid.UUID
+) -> BranchReadiness:
+    """A branch's readiness for public booking (master prompt 3.1). Reads only; the caller checks permission.
+
+    Tax configuration is reported but does not block: invoicing is blocked on its own until a rate or an explicit
+    exemption is set (decision D-024). Nothing is guessed."""
+    branch = _branch(session, organization_id, branch_id)
+    hours = session.scalars(
+        select(BranchBusinessHours).where(BranchBusinessHours.branch_id == branch_id)
+    ).all()
+    facts = session.execute(
+        text(
+            "SELECT active_managers, bookable_staff, tax_configured "
+            "FROM salonos_private.branch_readiness_facts(:o, :b)"
+        ),
+        {"o": organization_id, "b": branch_id},
+    ).one_or_none()
+    managers, staff, tax_ok = facts if facts is not None else (0, 0, False)
+    open_days = sum(1 for h in hours if h.is_open)
+    tz_ok = load_timezone(branch.timezone) is not None
+    checks = [
+        ReadinessCheck(
+            code="timezone",
+            ok=tz_ok,
+            required_for_public_booking=True,
+            detail=branch.timezone if tz_ok and branch.timezone else "No valid time zone is set.",
+        ),
+        ReadinessCheck(
+            code="business_hours",
+            ok=len(hours) == 7 and open_days >= 1,
+            required_for_public_booking=True,
+            detail=(
+                f"{len(hours)} of 7 weekdays are set, {open_days} open."
+                if hours
+                else "No business hours are set."
+            ),
+        ),
+        ReadinessCheck(
+            code="active_manager",
+            ok=managers >= 1,
+            required_for_public_booking=True,
+            detail=f"{managers} active branch manager(s).",
+        ),
+        ReadinessCheck(
+            code="bookable_staff",
+            ok=staff >= 1,
+            required_for_public_booking=True,
+            detail=f"{staff} active staff member(s) assigned here with a schedule.",
+        ),
+        ReadinessCheck(
+            code="tax_configuration",
+            ok=bool(tax_ok),
+            required_for_public_booking=False,
+            detail="A GST rate is configured."
+            if tax_ok
+            else "No GST rate is configured (invoicing stays blocked).",
+        ),
+    ]
+    return BranchReadiness(
+        branch_id=branch_id,
+        ready_for_public_booking=all(c.ok for c in checks if c.required_for_public_booking),
+        checks=checks,
+    )
+
+
+def get_readiness(
+    session: Session, ctx: AuthContext, organization_id: uuid.UUID, branch_id: uuid.UUID
+) -> BranchReadiness:
+    if not ctx.has_permission(Perm.STAFF_READ, organization_id, branch_id):
+        raise ForbiddenError()
+    return readiness_checks(session, organization_id, branch_id)

@@ -1,7 +1,7 @@
 import re
 import uuid
-from datetime import datetime, time
-from typing import Self
+from datetime import date, datetime, time
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -15,6 +15,11 @@ class BranchCreate(BaseModel):
     city: str | None = Field(default=None, max_length=120)
     state: str | None = Field(default=None, max_length=120)
     country: str | None = Field(default=None, max_length=120)
+    timezone: str | None = Field(
+        default=None,
+        max_length=64,
+        description="IANA time zone; defaults to Asia/Kolkata and can be changed later",
+    )
 
     @field_validator("name")
     @classmethod
@@ -94,3 +99,47 @@ class BusinessHoursRead(BaseModel):
     timezone: str | None
     configured: bool
     days: list[BusinessHoursDay]
+
+
+class ClosureCreate(BaseModel):
+    """A holiday or one-off closure: the branch takes no bookings from starts_on to ends_on (local dates, inclusive)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    starts_on: date
+    ends_on: date
+    kind: Literal["holiday", "closure"]
+    reason: str = Field(min_length=3, max_length=500)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.starts_on > self.ends_on:
+            raise ValueError("starts_on must not be after ends_on")
+        return self
+
+
+class ClosureRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    branch_id: uuid.UUID
+    starts_on: date
+    ends_on: date
+    kind: str
+    reason: str
+    status: str
+
+
+class ReadinessCheck(BaseModel):
+    code: str
+    ok: bool
+    required_for_public_booking: bool
+    detail: str
+
+
+class BranchReadiness(BaseModel):
+    """Whether a branch may accept public bookings (master prompt 3.1). Nothing here is guessed."""
+
+    branch_id: uuid.UUID
+    ready_for_public_booking: bool
+    checks: list[ReadinessCheck]

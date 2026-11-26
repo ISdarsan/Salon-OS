@@ -242,7 +242,7 @@ def test_changing_a_published_price_needs_the_override_permission(
     assert allowed["lines"][0]["price_basis"] == "manual"
 
 
-def test_branch_price_override_and_unavailable_service(
+def test_retired_branch_overrides_are_ignored_one_price_and_one_menu(
     api: Api, world: World, p4: P4, ready: P6, admin: Connection
 ) -> None:
     admin.execute(
@@ -260,13 +260,12 @@ def test_branch_price_override_and_unavailable_service(
         {"o": world.org_a, "b": world.branch_a1, "v": ready.cheap},
     )
     admin.commit()
+    # Stage 2 rule (3.1): overrides are retired, so legacy rows change neither the price nor the availability.
     assert (
-        _issue_cash(api, world, p4, ready.short, "1400.00")["lines"][0]["unit_price"] == "1400.00"
+        _issue_cash(api, world, p4, ready.short, "1500.00")["lines"][0]["unit_price"] == "1500.00"
     )
-    body = inv_body(p4.customer, [line(ready.cheap)])
-    assert (
-        error_code(issue(api, p4.reception, world.branch_a1, body, expect=422)) == "invoice_blocked"
-    )
+    body = inv_body(p4.customer, [line(ready.cheap)], [pay("cash", "100.00")])
+    assert issue(api, p4.reception, world.branch_a1, body).status_code == 201
 
 
 def test_quantity_and_several_services(api: Api, world: World, p4: P4, ready: P6) -> None:

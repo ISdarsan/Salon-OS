@@ -516,6 +516,7 @@ def test_history_rows_can_only_be_written_by_someone_entitled_to_that_change(
     assert not _history(database, p4.other_staff, world, booking, "status_changed", "IN_PROGRESS")
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_the_phase_5_and_4_customer_flows_still_write_history(
     api: Api, world: World, p4: P4, p6: P6
 ) -> None:

@@ -140,6 +140,7 @@ def test_two_accounts_cannot_both_claim_the_same_record(
     assert {"customer.link_requested", "customer.link_approved"} <= audit
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_concurrent_confirmations_of_one_slot_allow_exactly_one(
     api: Api, client: TestClient, world: World, p4: P4
 ) -> None:
@@ -167,6 +168,7 @@ def test_concurrent_confirmations_of_one_slot_allow_exactly_one(
     assert confirmed["total"] == 1
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_the_portal_cannot_bypass_the_appointment_status_rules(
     api: Api, world: World, p4: P4, database: Database, admin: Connection
 ) -> None:

@@ -45,7 +45,7 @@ from tests.finance_helpers import fapi, fin  # noqa: F401  (registers the fixtur
 from tests.helpers import KeyPair, World, make_verifier, new_key_pair, seed_world
 from tests.llm_sim import sim  # noqa: F401  (autouse: every test gets a simulated model, never a real one)
 from tests.phase3_seed import seed  # noqa: F401  (registers the fixture for the Phase 3 tests)
-from tests.phase4_helpers import p4  # noqa: F401  (registers the fixture for the Phase 4 tests)
+from tests.phase4_helpers import p4, ready_a1  # noqa: F401  (registers the fixture for the Phase 4 tests)
 from tests.phase5_helpers import p5  # noqa: F401  (registers the fixture for the Phase 5 tests)
 from tests.phase6_helpers import api6, p6  # noqa: F401  (registers the fixtures for the Phase 6 tests)
 from tests.phase7_helpers import api7, p7  # noqa: F401  (registers the fixtures for the Phase 7 tests)

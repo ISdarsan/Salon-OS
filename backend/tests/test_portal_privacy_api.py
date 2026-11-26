@@ -276,6 +276,7 @@ def test_a_customer_can_withdraw_only_their_own_unreviewed_request(
     )  # a new one is allowed after
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_my_data_returns_only_the_signed_in_customers_data(api: Api, world: World, p4: P4) -> None:
     api.post(world.customer_a, "/portal/bookings", booking_body(world, p4))
     api.post(

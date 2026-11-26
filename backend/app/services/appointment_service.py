@@ -65,9 +65,12 @@ from app.services.availability import (
     StaffFacts,
     end_from_duration,
     evaluate,
+    evaluate_hours,
     load_timezone,
     total_minutes,
 )
+from app.services.booking_hours import load_hours
+from app.services.branch_service import readiness_checks
 from app.services.customer_identity import ensure_customer
 from app.services.notification_service import Kind, notify
 from app.services.portal_availability import verify_requested_slot
@@ -91,6 +94,16 @@ class AppointmentConflictError(ConflictError):
 class StylistUnavailableError(ConflictError):
     code = "stylist_unavailable"
     message = "The stylist is not available at that time."
+
+
+class OutsideBusinessHoursError(ConflictError):
+    code = "outside_business_hours"
+    message = "The branch is closed at that time."
+
+
+class BranchNotReadyError(ConflictError):
+    code = "branch_not_ready"
+    message = "This branch cannot accept online bookings yet."
 
 
 class SlotUnavailableError(ConflictError):
@@ -222,6 +235,58 @@ def load_facts(
         approved_leave=appointments.approved_leave(org, staff_id, day),
         busy=appointments.busy(org, staff_id, starts_at, ends_at, exclude),
     )
+
+
+def check_hours(
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    branch: Branch,
+    starts_at: datetime,
+    ends_at: datetime | None,
+    *,
+    override_schedule: bool = False,
+    override_reason: str | None = None,
+) -> list[str]:
+    """Refuse a booking outside the branch's opening hours or on a closure (master prompt 3.1).
+
+    A person who may assign stylists (Manager or Admin) can override it knowingly: `override_schedule` plus a reason of
+    at least 3 characters. The override is audited. Returns the unverified reasons (hours or time zone not set)."""
+    zone = load_timezone(branch.timezone)
+    if zone is None:
+        return []
+    hours = load_hours(session, org, branch.id, starts_at.astimezone(zone).date())
+    blocking, unverified = evaluate_hours(hours, starts_at, ends_at, zone)
+    if not blocking:
+        return unverified
+    reason = (override_reason or "").strip()
+    if not (
+        override_schedule
+        and len(reason) >= 3
+        and ctx.has_permission(Perm.APPOINTMENT_ASSIGN, org, branch.id)
+    ):
+        raise OutsideBusinessHoursError(
+            extra={
+                "reasons": blocking,
+                "overridable": True,
+                "override_needs": "override_schedule=true, override_reason (3+ characters) and appointment.assign",
+            }
+        )
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="appointment.hours_override",
+        resource_type="branch",
+        resource_id=branch.id,
+        organization_id=org,
+        branch_id=branch.id,
+        metadata={
+            "reasons": blocking,
+            "reason": reason,
+            "starts_at": starts_at.isoformat(),
+        },
+    )
+    return unverified
 
 
 def check_stylist(
@@ -529,6 +594,16 @@ def create_appointment(
     ends_at = _resolve_end(data.starts_at, data.ends_at, duration_of(lines))
     if data.requested_staff_id is not None:
         _require_bookable(session, org, branch.id, data.requested_staff_id)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        data.starts_at,
+        ends_at,
+        override_schedule=data.override_schedule,
+        override_reason=data.override_reason,
+    )
     if data.staff_id is not None:
         check_stylist(
             session,
@@ -593,6 +668,16 @@ def create_walk_in(
     ends_at = end_from_duration(arrival, duration_of(lines))
     if data.requested_staff_id is not None:
         _require_bookable(session, org, branch.id, data.requested_staff_id)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        arrival,
+        ends_at,
+        override_schedule=data.override_schedule,
+        override_reason=data.override_reason,
+    )
     if data.staff_id is not None:
         check_stylist(
             session,
@@ -636,10 +721,20 @@ def create_booking_request(
     branch = _branch(session, org, data.branch_id)
     if data.starts_at <= _now():
         raise UnprocessableError("A booking request must be for a future time.")
+    if not readiness_checks(session, org, branch.id).ready_for_public_booking:
+        raise BranchNotReadyError()
     customer = ensure_customer(session, ctx, org)
     lines = _load_lines(session, org, data.services)
     if data.requested_staff_id is not None:
         _require_bookable(session, org, branch.id, data.requested_staff_id)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        data.starts_at,
+        end_from_duration(data.starts_at, duration_of(lines)),
+    )
     # Re-check at creation time (the displayed slot may have been taken meanwhile). None = cannot be verified
     # (manual review by the salon); False = verifiably not possible.
     if (
@@ -743,6 +838,16 @@ def confirm(
     staff_id = body.staff_id or appointment.staff_id or appointment.requested_staff_id
     if body.staff_id is not None and body.staff_id != appointment.staff_id:
         require(ctx, Perm.APPOINTMENT_ASSIGN, org, appointment.branch_id)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        starts_at,
+        ends_at,
+        override_schedule=body.override_schedule,
+        override_reason=body.override_reason,
+    )
     if staff_id is not None:
         check_stylist(
             session,
@@ -872,6 +977,16 @@ def reschedule(
         [line.duration_minutes for line in lines], [line.buffer_minutes for line in lines]
     )
     ends_at = _resolve_end(body.starts_at, body.ends_at, minutes)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        body.starts_at,
+        ends_at,
+        override_schedule=body.override_schedule,
+        override_reason=body.override_reason,
+    )
     if staff_id is not None:
         check_stylist(
             session,

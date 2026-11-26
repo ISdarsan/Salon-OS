@@ -389,7 +389,7 @@ def test_catalogue_shows_only_published_customer_safe_data(
     assert shown["duration_minutes"] is None  # unknown stays unknown, never 0
 
 
-def test_unknown_prices_stay_unknown_and_branch_overrides_apply(
+def test_unknown_prices_stay_unknown_and_retired_branch_overrides_are_ignored(
     api: Api, world: World, p4: P4, admin: Connection
 ) -> None:
     service = make_service(api, world.owner_a, "Override Test")
@@ -409,7 +409,8 @@ def test_unknown_prices_stay_unknown_and_branch_overrides_apply(
     data = api.get(world.customer_a, "/portal/catalogue", branch_id=str(world.branch_a1)).json()
     item = next(s for s in data["services"] if s["name"] == "Override Test")
     prices = {v["label"]: v["price"] for v in item["variants"]}
-    assert prices == {"Short": "1111.00", "Long": None}
+    # Stage 2 rule (3.1): retired overrides are ignored, one price for every branch
+    assert prices == {"Short": "1500.00", "Long": None}
     admin.execute(
         text(
             "INSERT INTO salonos.branch_variant_overrides (organization_id, branch_id, variant_id, is_available) VALUES (:o, :b, :v, false)"
@@ -421,7 +422,7 @@ def test_unknown_prices_stay_unknown_and_branch_overrides_apply(
     labels = {
         v["label"] for s in at_a2["services"] if s["name"] == "Override Test" for v in s["variants"]
     }
-    assert labels == {"Long"}  # unavailable at this branch is hidden
+    assert labels == {"Short", "Long"}  # one menu for every branch
 
 
 def test_branches_and_stylists_are_minimal(api: Api, world: World, p4: P4) -> None:

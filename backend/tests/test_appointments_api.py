@@ -171,6 +171,7 @@ def test_create_confirmed_requires_confirm_permission(api: Api, world: World, p4
 
 
 # --------------------------------------------------------------------------- customer booking requests
+@pytest.mark.usefixtures("ready_a1")
 def test_customer_request_is_pending_unassigned_and_notifies_confirmers(
     api: Api, world: World, p4: P4
 ) -> None:
@@ -234,6 +235,7 @@ def test_customer_cannot_self_assign_confirm_or_book_the_past(
     assert api.post(world.staff_a1, "/booking-requests", request).status_code == 403
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_customers_only_ever_see_their_own_bookings(api: Api, world: World, p4: P4) -> None:
     mine = api.post(
         world.customer_a,
@@ -277,6 +279,7 @@ def test_internal_notes_never_reach_customers_or_other_staff(
     ).status_code in (403, 404)
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_customer_can_withdraw_a_pending_request_but_only_ask_to_change_a_confirmed_one(
     api: Api, world: World, p4: P4
 ) -> None:
@@ -615,6 +618,7 @@ def test_assign_and_unassign(api: Api, world: World, p4: P4) -> None:
     )
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_confirm_honours_the_customers_preferred_stylist_but_allows_an_alternative(
     api: Api, world: World, p4: P4
 ) -> None:

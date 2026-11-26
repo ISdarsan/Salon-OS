@@ -20,7 +20,7 @@ from app.models.billing import (
     Payment,
 )
 from app.models.branch import Branch
-from app.models.business_hours import BranchBusinessHours
+from app.models.business_hours import BranchBusinessHours, BranchClosure
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
 from app.models.customer_link import CustomerBranchLink
 from app.models.feedback import (
@@ -177,6 +177,7 @@ __all__ = [
     "AuditLog",
     "Branch",
     "BranchBusinessHours",
+    "BranchClosure",
     "BranchVariantOverride",
     "Membership",
     "Organization",

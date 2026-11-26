@@ -54,11 +54,8 @@ def test_workflow_a_an_owner_provisions_a_branch_with_zone_hours_and_tax_setting
     )
     assert created.status_code == 201, created.text
     branch = uuid.UUID(created.json()["id"])
-    assert created.json()["timezone"] is None
-
-    # hours are refused until the branch's local time is known
-    early = api.put(world.owner_a, url(world, branch), {"days": [day(0)]})
-    assert early.status_code == 409, early.text
+    # Stage 2 rule (3.1): a new branch starts with the approved default zone; Admin can change it afterwards.
+    assert created.json()["timezone"] == "Asia/Kolkata"
 
     set_zone(api, world, branch)
     done = api.put(
