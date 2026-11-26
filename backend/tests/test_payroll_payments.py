@@ -16,6 +16,7 @@ from sqlalchemy import Connection, text
 from sqlalchemy.exc import DBAPIError
 
 from app.db.session import Database
+from tests import payroll_flow
 from tests.access_helpers import run_as
 from tests.api_helpers import Api, add_custom_role, auth
 from tests.finance_helpers import PERIOD, Fin, approve_leave, line_for, one
@@ -23,6 +24,11 @@ from tests.helpers import Person, World
 
 D = Decimal
 TODAY = date.today().isoformat()
+
+
+@pytest.fixture(autouse=True)
+def _bind_payroll_flow(admin: Connection) -> None:
+    payroll_flow.bind(admin)
 
 
 def pay_body(
@@ -37,7 +43,7 @@ def pay_body(
 def finalize_branch(api: Api, world: World, branch: Any, period: str = PERIOD) -> dict[str, Any]:
     run = api.post(world.owner_a, f"/branches/{branch}/payroll/runs", {"period": period}).json()
     for step in ("submit", "approve", "finalize"):
-        response = api.post(world.owner_a, f"/payroll/runs/{run['id']}/{step}")
+        response = payroll_flow.step(api, world, run["id"], step)
         assert response.status_code == 200, response.text
     return dict(api.get(world.owner_a, f"/payroll/runs/{run['id']}").json())
 
@@ -230,15 +236,15 @@ def test_payments_need_a_finalized_payroll_and_the_pay_permission_at_that_branch
     assert (
         pay_line(api, world.owner_a, emp_line["id"], pay_body("100.00")).status_code == 409
     )  # draft
-    api.post(world.owner_a, f"/payroll/runs/{draft['id']}/submit")
+    payroll_flow.step(api, world, draft["id"], "submit")
     assert (
         pay_line(api, world.owner_a, emp_line["id"], pay_body("100.00")).status_code == 409
     )  # reviewed
-    api.post(world.owner_a, f"/payroll/runs/{draft['id']}/approve")
+    payroll_flow.step(api, world, draft["id"], "approve")
     assert (
         pay_line(api, world.owner_a, emp_line["id"], pay_body("100.00")).status_code == 409
     )  # approved
-    api.post(world.owner_a, f"/payroll/runs/{draft['id']}/finalize")
+    payroll_flow.step(api, world, draft["id"], "finalize")
     for blocked in (
         world.manager_a1,  # prepares payroll but cannot pay it
         fin.manager_a2,
@@ -533,7 +539,7 @@ def test_the_database_refuses_excess_early_foreign_and_unauthorized_payments(
     with pytest.raises(DBAPIError, match="only be recorded for a finalized payroll"):
         run_as(database, world.owner_a, INSERT, **args)
     for step in ("submit", "approve", "finalize"):
-        api.post(world.owner_a, f"/payroll/runs/{draft['id']}/{step}")
+        payroll_flow.step(api, world, draft["id"], step)
     # excess over the net payable (25,000), also across several payments
     with pytest.raises(DBAPIError, match="more than the amount still payable"):
         run_as(database, world.owner_a, INSERT, **{**args, "a": "25000.01"})

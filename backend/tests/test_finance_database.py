@@ -309,6 +309,24 @@ def test_advances_cannot_be_self_approved_or_over_recovered(
             "paid_amount = 1000 WHERE id = :a",
             a=adv,
         )
+    # Stage 7: approving an advance HR has not reviewed is refused by the database (only an Admin override reason lifts it)
+    with pytest.raises(DBAPIError, match="HR has not reviewed"):
+        run_as(
+            database,
+            world.manager_a1,
+            "UPDATE salonos.salary_advances SET status = 'APPROVED', amount_approved = 1000, "
+            "decided_by = :p, decided_at = now() WHERE id = :a",
+            p=world.manager_a1.profile_id,
+            a=adv,
+        )
+    run_as(
+        database,
+        world.owner_a,
+        "UPDATE salonos.salary_advances SET status = 'REVIEWED', reviewed_by = :p, reviewed_at = now(), "
+        "review_note = 'HR checked' WHERE id = :a",
+        p=world.owner_a.profile_id,
+        a=adv,
+    )
     run_as(
         database,
         world.manager_a1,

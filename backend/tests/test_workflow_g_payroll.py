@@ -14,15 +14,22 @@ from typing import Any
 import pytest
 from sqlalchemy import Connection, text
 
+from tests import payroll_flow
 from tests.api_helpers import Api
 from tests.finance_helpers import PERIOD, Fin, line_for
 from tests.helpers import World
 
 D = Decimal
 SALARY = D("30000.00")
+RESOLVE_DAY = "2026-01-26"  # the one scheduled Monday with no record
 DAILY = (SALARY / 31).quantize(
     D("0.01")
 )  # 967.74: calendar-day divisor, rounded half-up once per component
+
+
+@pytest.fixture(autouse=True)
+def _bind_payroll_flow(admin: Connection) -> None:
+    payroll_flow.bind(admin)
 
 
 def run_for(api: Api, who: Any, world: World) -> Any:
@@ -89,7 +96,21 @@ def test_attendance_and_leave_to_an_approved_paid_payslip(
     # calculation (deterministic business logic)
     generated = run_for(api, world.manager_a1, world)
     assert generated.status_code == 200, generated.text
-    run = generated.json()
+    assert (
+        line_for(generated.json(), fin.plain_emp)["absence_days"] == 0
+    )  # Stage 7 (F10): unresolved, not absent
+    resolved = api.post(
+        world.owner_a,
+        f"/branches/{world.branch_a1}/payroll/resolve-day",
+        {
+            "staff_id": str(fin.plain_emp),
+            "work_date": RESOLVE_DAY,
+            "resolution": "absent",
+            "reason": "Synthetic: no record, confirmed absent",
+        },
+    )
+    assert resolved.status_code == 204, resolved.text
+    run = run_for(api, world.manager_a1, world).json()
     emp = line_for(run, fin.emp)
     plain = line_for(run, fin.plain_emp)
     assert emp["gross_earnings"] == "25000.00"
@@ -116,14 +137,13 @@ def test_attendance_and_leave_to_an_approved_paid_payslip(
 
     # review, approval and finalization follow the separation of duties already implemented
     run_id = run["id"]
+    payroll_flow.clear(api, world, run_id)
     assert (
         api.post(world.manager_a1, f"/payroll/runs/{run_id}/submit").json()["status"] == "REVIEWED"
     )
     assert api.post(world.manager_a1, f"/payroll/runs/{run_id}/approve").status_code == 403
-    assert api.post(world.owner_a, f"/payroll/runs/{run_id}/approve").json()["status"] == "APPROVED"
-    assert (
-        api.post(world.owner_a, f"/payroll/runs/{run_id}/finalize").json()["status"] == "FINALIZED"
-    )
+    assert payroll_flow.step(api, world, run_id, "approve").json()["status"] == "APPROVED"
+    assert payroll_flow.step(api, world, run_id, "finalize").json()["status"] == "FINALIZED"
     assert (
         run_for(api, world.manager_a1, world).status_code == 409
     )  # no recalculation after finalization
@@ -199,7 +219,7 @@ def test_a_failed_payroll_operation_leaves_no_partial_state(
     )
     assert refused.status_code in (409, 422), refused.text
     # an approval out of order is refused whole too
-    assert api.post(world.owner_a, f"/payroll/runs/{run['id']}/finalize").status_code in (409, 422)
+    assert payroll_flow.step(api, world, run["id"], "finalize").status_code in (409, 422)
     after = rows(
         admin,
         "SELECT (SELECT count(*) FROM salonos.payroll_lines WHERE run_id = :r), (SELECT count(*) FROM salonos.payroll_payments WHERE run_id = :r)",
@@ -261,6 +281,12 @@ def test_advance_request_approval_payment_recovery_and_payslip(
     assert adv.status_code == 201, adv.text
     advance_id = adv.json()["id"]
     assert api.post(fin.emp_login, f"/advances/{advance_id}/approve", {}).status_code == 403
+    assert (
+        api.post(
+            world.owner_a, f"/advances/{advance_id}/review", {"note": "HR checked it"}
+        ).status_code
+        == 200
+    )
     assert api.post(world.manager_a1, f"/advances/{advance_id}/approve", {}).status_code == 200
     unpaid = api.post(world.manager_a1, path, {"period": THIS_MONTH}).json()
     assert line_for(unpaid, fin.emp)["advance_recovery"] == "0.00"  # approved but not paid
@@ -273,9 +299,10 @@ def test_advance_request_approval_payment_recovery_and_payslip(
     assert (line["gross_earnings"], line["advance_recovery"]) == ("25000.00", "2000.00")
     assert D(line["net_payable"]) == D("25000.00") - D("2000.00") - D(line["unpaid_deduction"])
     run_id = run["id"]
+    payroll_flow.clear(api, world, run_id)
     assert api.post(world.manager_a1, f"/payroll/runs/{run_id}/submit").status_code == 200
-    assert api.post(world.owner_a, f"/payroll/runs/{run_id}/approve").status_code == 200
-    assert api.post(world.owner_a, f"/payroll/runs/{run_id}/finalize").status_code == 200
+    assert payroll_flow.step(api, world, run_id, "approve").status_code == 200
+    assert payroll_flow.step(api, world, run_id, "finalize").status_code == 200
 
     stored = rows(
         admin,

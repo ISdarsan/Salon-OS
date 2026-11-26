@@ -105,6 +105,31 @@ class PayrollReject(WriteModel):
     reason: Reason
 
 
+class PayrollOverride(WriteModel):
+    """Only the Admin may approve or finalize a run that someone prepared themself, and only with a reason."""
+
+    override_reason: Reason | None = None
+
+
+class DayResolve(WriteModel):
+    staff_id: uuid.UUID
+    work_date: date
+    resolution: Literal["present", "paid_leave", "unpaid_leave", "absent"]
+    reason: Reason
+
+
+class UnresolvedDay(BaseModel):
+    staff_id: uuid.UUID
+    staff_name: str | None = None
+    work_date: date
+
+
+class BlockingException(BaseModel):
+    staff_id: uuid.UUID
+    staff_name: str | None = None
+    kind: Literal["no_salary_structure", "no_schedule"]
+
+
 class PayrollPay(WriteModel):
     payment_date: date
     payment_method: PaymentMethod
@@ -233,9 +258,15 @@ class PayrollRunRead(BaseModel):
     paid_before_payment_records: bool = False
 
 
+STATUTORY_NOTE = "Statutory deductions (PF, ESI, TDS, professional tax) are NOT calculated until the accountant specifies them."
+
+
 class PayrollRunDetail(PayrollRunRead):
     lines: list[PayrollLineRead]
     warnings: list[str] = []
+    unresolved_days: list[UnresolvedDay] = []
+    blocking_exceptions: list[BlockingException] = []
+    statutory_deductions: str = STATUTORY_NOTE
 
 
 # --------------------------------------------------------------------------- advances
@@ -248,6 +279,12 @@ class AdvanceRequest(WriteModel):
 
 class AdvanceApprove(WriteModel):
     amount_approved: PositiveMoney | None = None
+    # Admin only: approving an advance HR has not reviewed needs a reason (audited)
+    override_reason: Reason | None = None
+
+
+class AdvanceReview(WriteModel):
+    note: Reason
 
 
 class AdvancePay(WriteModel):
@@ -274,6 +311,9 @@ class AdvanceRead(BaseModel):
     status: str
     decided_by: uuid.UUID | None
     decided_at: datetime | None
+    reviewed_by: uuid.UUID | None = None
+    reviewed_at: datetime | None = None
+    review_note: str | None = None
     rejection_reason: str | None
     paid_amount: Decimal | None
     paid_by: uuid.UUID | None

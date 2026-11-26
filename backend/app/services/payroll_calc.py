@@ -97,6 +97,12 @@ class LineResult:
     advance_recovery: Decimal
     net_payable: Decimal
     breakdown: dict[str, Any]
+    unresolved_days: int = 0
+
+
+def is_unresolved(facts: DayFacts) -> bool:
+    """A scheduled day with no attendance and no approved leave: not absent until HR resolves it (F10)."""
+    return facts.scheduled and facts.leave is None and not facts.attendance
 
 
 def _classify(facts: DayFacts) -> str:
@@ -116,7 +122,7 @@ def _classify(facts: DayFacts) -> str:
             return "pending"
         # ABSENT, or ON_LEAVE without an approved leave request: unapproved absence
         return "absence"
-    return "absence" if facts.scheduled else "off"
+    return "unresolved" if facts.scheduled else "off"
 
 
 def calculate(
@@ -181,9 +187,19 @@ def calculate(
     # ---- attendance and leave
     counts = {
         k: 0
-        for k in ("paid_leave", "unpaid_leave", "absence", "half_day", "pending", "present", "off")
+        for k in (
+            "paid_leave",
+            "unpaid_leave",
+            "absence",
+            "half_day",
+            "pending",
+            "present",
+            "off",
+            "unresolved",
+        )
     }
     unpaid_dates: list[dict[str, str]] = []
+    unresolved_dates: list[str] = []
     full_exact = Decimal(0)
     half_exact = Decimal(0)
     not_judged = 0
@@ -193,6 +209,8 @@ def calculate(
             continue
         kind = _classify(facts.get(day, DayFacts()))
         counts[kind] += 1
+        if kind == "unresolved":
+            unresolved_dates.append(day.isoformat())
         if kind in ("unpaid_leave", "absence"):
             rate = structure.monthly_salary / divisor_days
             full_exact += rate
@@ -248,6 +266,11 @@ def calculate(
         )
     if counts["pending"]:
         warnings.append("Some attendance records are pending review and were not deducted.")
+    if counts["unresolved"]:
+        warnings.append(
+            f"{counts['unresolved']} scheduled day(s) have no attendance and no approved leave: HR must resolve them "
+            "(present, paid leave, unpaid leave or absent) before this payroll can leave draft."
+        )
     carried = sum((a.outstanding for a in advances), ZERO) - recovery
     if carried > ZERO:
         warnings.append(f"Advance balance of {carried} is carried to a later payroll.")
@@ -266,6 +289,7 @@ def calculate(
         half_day_deduction=half_deduction,
         advance_recovery=recovery,
         net_payable=net,
+        unresolved_days=counts["unresolved"],
         breakdown={
             "divisor": divisor,
             "divisor_days": divisor_days,
@@ -279,8 +303,9 @@ def calculate(
             "half_day_deduction": str(half_deduction),
             "rounding": "daily rate kept exact; each component rounded half-up to paise once",
             "unpaid_dates": unpaid_dates,
+            "unresolved_dates": unresolved_dates,
             "advance_recoveries": planned,
-            "statutory_deductions": "none (not used by this organization)",
+            "statutory_deductions": "not calculated: PF, ESI, TDS and professional tax are not computed until the accountant specifies them",
             "warnings": warnings,
         },
     )

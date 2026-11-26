@@ -8,6 +8,7 @@ import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
@@ -15,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.context import AuthContext
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
 from app.core.permissions import Perm
-from app.models import SalaryAdvance, SalaryStructure, StaffBranchAssignment, StaffMember
+from app.models import Branch, SalaryAdvance, SalaryStructure, StaffBranchAssignment, StaffMember
 from app.schemas.finance import (
     AdvanceApprove,
     AdvancePay,
@@ -80,13 +81,54 @@ def _current_salary(
     ).first()
 
 
+def _branch_today(session: Session, org: uuid.UUID, branch_id: uuid.UUID) -> date:
+    """Today at the branch (its own time zone, never UTC): the month an advance may target depends on it."""
+    tz = session.scalar(
+        select(Branch.timezone).where(Branch.organization_id == org, Branch.id == branch_id)
+    )
+    try:
+        return datetime.now(ZoneInfo(str(tz))).date() if tz else datetime.now(UTC).date()
+    except ZoneInfoNotFoundError:
+        return datetime.now(UTC).date()
+
+
+def _outstanding_and_pending(session: Session, org: uuid.UUID, staff_id: uuid.UUID) -> Decimal:
+    """What this person already owes or has asked for: unrecovered paid advances plus those still being decided."""
+    rows = session.execute(
+        select(
+            SalaryAdvance.status,
+            SalaryAdvance.amount_requested,
+            SalaryAdvance.amount_approved,
+            SalaryAdvance.paid_amount,
+            SalaryAdvance.recovered_amount,
+        ).where(
+            SalaryAdvance.organization_id == org,
+            SalaryAdvance.staff_id == staff_id,
+            SalaryAdvance.status.in_(
+                ("REQUESTED", "REVIEWED", "APPROVED", "PAID", "PARTIALLY_RECOVERED")
+            ),
+        )
+    ).all()
+    total = Decimal(0)
+    for status, requested, approved, paid, recovered in rows:
+        if status in ("REQUESTED", "REVIEWED"):
+            total += requested
+        elif status == "APPROVED":
+            total += approved or requested
+        else:
+            total += (paid or Decimal(0)) - recovered
+    return calc.money(total)
+
+
 def request_advance(
     session: Session, ctx: AuthContext, org: uuid.UUID, body: AdvanceRequest
 ) -> AdvanceRead:
     if not ctx.has_permission_anywhere_in(Perm.ADVANCE_REQUEST, org):
         raise ForbiddenError()
     staff = _my_staff(session, ctx, org)
-    today = datetime.now(UTC).date()
+    today = datetime.now(
+        UTC
+    ).date()  # replaced below by the branch's own date once the branch is known
     target = (
         calc.month_bounds(body.target_period)[0] if body.target_period else today.replace(day=1)
     )
@@ -114,6 +156,14 @@ def request_advance(
         )
     if branch_id is None:
         raise UnprocessableError("You are not assigned to a branch.")
+    today = _branch_today(session, org, branch_id)
+    target = (
+        calc.month_bounds(body.target_period)[0] if body.target_period else today.replace(day=1)
+    )
+    if target < today.replace(day=1):
+        raise UnprocessableError(
+            "An advance is requested for the current or a future payroll month."
+        )
     limit = org_settings(session, org).advance_limit_percent
     if limit is not None:
         if monthly is None:
@@ -121,9 +171,11 @@ def request_advance(
                 "No salary is configured for you, so the advance limit cannot be applied."
             )
         cap = calc.money(monthly * limit / Decimal(100))
-        if body.amount > cap:
+        taken = _outstanding_and_pending(session, org, staff.id)
+        if taken + body.amount > cap:
             raise UnprocessableError(
-                f"The most you can request is {cap} ({limit}% of your monthly salary)."
+                f"The limit is {cap} ({limit}% of your monthly salary) for what is outstanding plus pending; "
+                f"{taken} is already counted, so at most {max(cap - taken, Decimal(0))} can be requested."
             )
     row = SalaryAdvance(
         organization_id=org,
@@ -195,6 +247,26 @@ def my_advances(session: Session, ctx: AuthContext, org: uuid.UUID) -> list[Adva
     return [_read(r, names) for r in rows]
 
 
+def review(
+    session: Session, ctx: AuthContext, org: uuid.UUID, advance_id: uuid.UUID, note: str
+) -> AdvanceRead:
+    """HR's review (master 3.6): staff request, HR review, Admin approve, Accountant pay."""
+    row = _get(session, org, advance_id)
+    if not ctx.has_permission(Perm.ADVANCE_REVIEW, org, row.branch_id):
+        raise ForbiddenError()
+    if row.requested_by == ctx.profile_id:
+        raise ForbiddenError("You cannot review your own advance.")
+    if row.status == "REVIEWED":
+        return _read(row, staff_names(session, org, [row.staff_id]))
+    if row.status != "REQUESTED":
+        raise ConflictError(f"This advance is {row.status.lower()}.")
+    row.status, row.review_note = "REVIEWED", note
+    row.reviewed_by, row.reviewed_at = ctx.profile_id, _now()
+    flush(session)
+    audit(session, ctx, org, "advance.reviewed", "salary_advance", row.id, row.branch_id, note=note)
+    return _read(row, staff_names(session, org, [row.staff_id]))
+
+
 def approve(
     session: Session, ctx: AuthContext, org: uuid.UUID, advance_id: uuid.UUID, body: AdvanceApprove
 ) -> AdvanceRead:
@@ -203,7 +275,14 @@ def approve(
         raise ForbiddenError()
     if row.requested_by == ctx.profile_id:
         raise ForbiddenError("You cannot decide your own advance.")
-    if row.status != "REQUESTED":
+    if row.status == "REQUESTED":
+        # HR reviews first; only the Admin may skip that step, with a reason (audited)
+        if not (body.override_reason or "").strip() or not ctx.has_permission(
+            Perm.SALARY_MANAGE, org, row.branch_id
+        ):
+            raise ConflictError("This advance has not been reviewed by HR yet.")
+        row.override_reason = body.override_reason.strip()  # type: ignore[union-attr]
+    elif row.status != "REVIEWED":
         raise ConflictError(f"This advance is {row.status.lower()}.")
     amount = body.amount_approved or row.amount_requested
     if amount > row.amount_requested:
@@ -233,7 +312,7 @@ def reject(
         raise ForbiddenError()
     if row.requested_by == ctx.profile_id:
         raise ForbiddenError("You cannot decide your own advance.")
-    if row.status not in ("REQUESTED", "APPROVED"):
+    if row.status not in ("REQUESTED", "REVIEWED", "APPROVED"):
         raise ConflictError(f"This advance is {row.status.lower()}.")
     previous = row.status
     row.status, row.rejection_reason = "REJECTED", reason

@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Connection
 
+from tests import payroll_flow
 from tests.api_helpers import Api, add_custom_role
 from tests.finance_helpers import Fin, line_for
 from tests.helpers import World
@@ -20,6 +21,12 @@ from tests.test_payroll_payments import finalize_branch, make_legacy_paid, pay_b
 
 # Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
 pytestmark = pytest.mark.usefixtures("legacy_seats")
+
+
+@pytest.fixture(autouse=True)
+def _bind_payroll_flow(admin: Connection) -> None:
+    payroll_flow.bind(admin)
+
 
 D = Decimal
 MONTH_START = TODAY.replace(day=1)

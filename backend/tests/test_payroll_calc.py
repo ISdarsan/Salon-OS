@@ -48,7 +48,9 @@ def test_a_full_month_earns_exactly_the_monthly_salary() -> None:
         D("25000.00"),
     )
     assert (r.period_days, r.employed_days) == (31, 31)
-    assert r.breakdown["statutory_deductions"].startswith("none")
+    assert r.breakdown["statutory_deductions"].startswith(
+        "not calculated"
+    )  # Stage 7: shown clearly
 
 
 def test_the_brief_example_salary_minus_a_paid_advance() -> None:
@@ -107,7 +109,9 @@ def test_unapproved_absence_is_unpaid_but_off_days_are_not() -> None:
         date(2026, 1, 9): calc.DayFacts(scheduled=False),  # weekly off
     }
     r = run([structure("31000.00")], facts=facts)
-    assert (r.absence_days, r.unpaid_deduction) == (3, D("3000.00"))
+    # Stage 7 (F10): the scheduled day with no record is UNRESOLVED, not absent; it is not deducted until HR decides
+    assert (r.absence_days, r.unpaid_deduction) == (2, D("2000.00"))
+    assert r.unresolved_days == 1 and r.breakdown["unresolved_dates"] == ["2026-01-05"]
 
 
 def test_an_unpaid_half_day_deducts_half_a_daily_rate_and_pending_is_not_deducted() -> None:
@@ -161,7 +165,9 @@ def test_half_days_combine_with_absences_and_use_the_chosen_divisor_with_one_rou
 
 
 def test_days_after_the_cutoff_are_not_judged() -> None:
-    facts = {date(2026, 1, d): calc.DayFacts(scheduled=True) for d in range(1, 32)}
+    facts = {
+        date(2026, 1, d): calc.DayFacts(scheduled=True, attendance={"ABSENT"}) for d in range(1, 32)
+    }
     r = run([structure("31000.00")], facts=facts, cutoff=date(2026, 1, 10))
     assert r.absence_days == 10 and r.unpaid_deduction == D("10000.00")
     assert any("not judged" in w for w in r.breakdown["warnings"])

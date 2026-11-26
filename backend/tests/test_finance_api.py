@@ -11,6 +11,7 @@ import pytest
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import DBAPIError
 
+from tests import payroll_flow
 from tests.api_helpers import Api, error_code
 from tests.finance_helpers import (
     PERIOD,
@@ -22,6 +23,11 @@ from tests.helpers import World
 
 TODAY = date.today()
 THIS_MONTH = TODAY.strftime("%Y-%m")
+
+
+@pytest.fixture(autouse=True)
+def _bind_payroll_flow(admin: Connection) -> None:
+    payroll_flow.bind(admin)
 
 
 def audit_actions(admin: Connection, org: Any) -> list[str]:
@@ -57,6 +63,12 @@ def test_advance_request_approval_payment_recovery_and_payroll_to_paid(
         TODAY.replace(day=1).isoformat(),
     )
     assert api.post(fin.emp_login, f"/advances/{adv['id']}/approve", {}).status_code == 403
+    assert (
+        api.post(
+            world.owner_a, f"/advances/{adv['id']}/review", {"note": "HR checked the request"}
+        ).status_code
+        == 200
+    )
     approved = api.post(world.manager_a1, f"/advances/{adv['id']}/approve", {})
     assert approved.status_code == 200 and approved.json()["status"] == "APPROVED"
 
@@ -90,14 +102,15 @@ def test_advance_request_approval_payment_recovery_and_payroll_to_paid(
         "20000.00",
     )
     run_id = run["id"]
+    payroll_flow.clear(api, world, run_id)
     assert (
         api.post(world.manager_a1, f"/payroll/runs/{run_id}/submit").json()["status"] == "REVIEWED"
     )
     assert api.post(world.manager_a1, f"/payroll/runs/{run_id}/approve").status_code == 403
-    assert api.post(world.owner_a, f"/payroll/runs/{run_id}/approve").json()["status"] == "APPROVED"
-    assert api.post(world.owner_a, f"/payroll/runs/{run_id}/approve").status_code == 409  # twice
+    assert payroll_flow.step(api, world, run_id, "approve").json()["status"] == "APPROVED"
+    assert payroll_flow.step(api, world, run_id, "approve").status_code == 409  # twice
     assert api.post(world.manager_a1, f"/payroll/runs/{run_id}/finalize").status_code == 403
-    finalized = api.post(world.owner_a, f"/payroll/runs/{run_id}/finalize")
+    finalized = payroll_flow.step(api, world, run_id, "finalize")
     assert finalized.status_code == 200 and finalized.json()["status"] == "FINALIZED"
     assert (
         generate(api, world.manager_a1, world.branch_a1, THIS_MONTH).status_code == 409
@@ -227,7 +240,7 @@ def test_partial_recovery_carries_the_rest_and_self_decisions_are_refused(
     )
     assert any("carried" in w for w in run["warnings"])
     for step in ("submit", "approve", "finalize"):
-        assert api.post(world.owner_a, f"/payroll/runs/{run['id']}/{step}").status_code == 200
+        assert payroll_flow.step(api, world, run["id"], step).status_code == 200
     adv = api.get(world.owner_a, "/advances", staff_id=str(fin.other_emp)).json()[0]
     assert (adv["status"], adv["recovered_amount"], adv["outstanding"]) == (
         "PARTIALLY_RECOVERED",
@@ -322,6 +335,20 @@ def test_unpaid_leave_and_unapproved_absence_reduce_salary_and_reject_returns_to
             },
         )
     admin.commit()
+    # Stage 7 (F10): the Monday with no record is UNRESOLVED (not deducted); HR decides it, then payroll is recalculated
+    first = generate(api, world.manager_a1, world.branch_a1).json()
+    assert line_for(first, fin.plain_emp)["absence_days"] == 0
+    resolved = api.post(
+        world.owner_a,
+        f"/branches/{world.branch_a1}/payroll/resolve-day",
+        {
+            "staff_id": str(fin.plain_emp),
+            "work_date": "2026-01-26",
+            "resolution": "absent",
+            "reason": "Synthetic: no record, confirmed absent",
+        },
+    )
+    assert resolved.status_code == 204, resolved.text
     run = generate(api, world.manager_a1, world.branch_a1).json()
     plain = line_for(run, fin.plain_emp)
     assert (
@@ -344,6 +371,7 @@ def test_unpaid_leave_and_unapproved_absence_reduce_salary_and_reject_returns_to
     }
     assert run["net_total"] == str(Decimal("25000.00") + Decimal("18000.00") + Decimal("26129.03"))
 
+    payroll_flow.clear(api, world, run["id"])
     api.post(world.manager_a1, f"/payroll/runs/{run['id']}/submit")
     assert (
         api.post(world.owner_a, f"/payroll/runs/{run['id']}/reject", {}).status_code == 422
@@ -729,6 +757,7 @@ def test_a_paid_advance_cannot_be_recovered_twice_even_directly(
 ) -> None:
     api = fapi
     adv = api.post(fin.emp_login, "/advances", {"amount": "1000.00", "reason": "test"}).json()
+    api.post(world.owner_a, f"/advances/{adv['id']}/review", {"note": "HR checked the request"})
     api.post(world.manager_a1, f"/advances/{adv['id']}/approve", {})
     api.post(
         world.manager_a1,

@@ -39,6 +39,7 @@ SALARY_DIVISORS = ("calendar_days", "fixed_30")
 PAYROLL_STATES = ("DRAFT", "REVIEWED", "APPROVED", "FINALIZED", "PARTIALLY_PAID", "PAID")
 ADVANCE_STATES = (
     "REQUESTED",
+    "REVIEWED",
     "APPROVED",
     "REJECTED",
     "CANCELLED",
@@ -187,6 +188,11 @@ class PayrollRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         CheckConstraint("status <> 'PAID' OR paid_at IS NOT NULL", name="paid"),
         CheckConstraint(
+            "override_reason IS NOT NULL OR ((approved_by IS NULL OR approved_by <> generated_by) "
+            "AND (finalized_by IS NULL OR finalized_by <> generated_by))",
+            name="separation",
+        ),
+        CheckConstraint(
             "NOT paid_before_payment_records OR status IN ('PARTIALLY_PAID', 'PAID')",
             name="legacy_paid",
         ),
@@ -203,6 +209,7 @@ class PayrollRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="DRAFT")
     salary_divisor: Mapped[str] = mapped_column(String(20), nullable=False)
     processing_date: Mapped[date | None] = mapped_column(Date)
+    override_reason: Mapped[str | None] = mapped_column(Text)
     employee_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     gross_total: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, server_default="0")
     unpaid_deduction_total: Mapped[Decimal] = mapped_column(
@@ -368,6 +375,10 @@ class SalaryAdvance(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "decided_by IS NULL OR decided_by <> requested_by", name="no_self_decision"
         ),
         CheckConstraint(
+            "reviewed_by IS NULL OR reviewed_by <> requested_by", name="no_self_review"
+        ),
+        CheckConstraint("paid_by IS NULL OR paid_by <> requested_by", name="no_self_pay"),
+        CheckConstraint(
             f"payment_method IS NULL OR payment_method IN {_in(PAYMENT_METHODS)}", name="method"
         ),
         Index("ix_salary_advances_staff", "organization_id", "staff_id", "target_period"),
@@ -389,6 +400,10 @@ class SalaryAdvance(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="REQUESTED")
     decided_by: Mapped[uuid.UUID | None] = profile_column()
     decided_at: Mapped[datetime | None] = _tz()
+    reviewed_by: Mapped[uuid.UUID | None] = profile_column()
+    reviewed_at: Mapped[datetime | None] = _tz()
+    review_note: Mapped[str | None] = mapped_column(Text)
+    override_reason: Mapped[str | None] = mapped_column(Text)
     rejection_reason: Mapped[str | None] = mapped_column(Text)
     paid_amount: Mapped[Decimal | None] = _money(nullable=True)
     paid_by: Mapped[uuid.UUID | None] = profile_column()
@@ -491,3 +506,35 @@ class Expense(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     payment_reference: Mapped[str | None] = mapped_column(String(120))
     cancelled_by: Mapped[uuid.UUID | None] = profile_column()
     cancelled_at: Mapped[datetime | None] = _tz()
+
+
+class PayrollDayResolution(UUIDPrimaryKeyMixin, Base):
+    """HR's decision for a scheduled day with no attendance and no approved leave. Append-only; the latest wins."""
+
+    __tablename__ = "payroll_day_resolutions"
+    __table_args__ = (
+        tenant_fk("branch_id", "branches", "fk_payroll_day_resolutions_org_branch_id_branches"),
+        tenant_fk(
+            "staff_id", "staff_members", "fk_payroll_day_resolutions_org_staff_id_staff_members"
+        ),
+        CheckConstraint(
+            "resolution IN ('present','paid_leave','unpaid_leave','absent')", name="resolution"
+        ),
+        CheckConstraint("length(btrim(reason)) > 0", name="reason"),
+        Index(
+            "ix_payroll_day_resolutions_staff_date",
+            "organization_id",
+            "staff_id",
+            "work_date",
+            "resolved_at",
+        ),
+    )
+
+    organization_id: Mapped[uuid.UUID] = organization_column()
+    branch_id: Mapped[uuid.UUID] = uuid_column()
+    staff_id: Mapped[uuid.UUID] = uuid_column()
+    work_date: Mapped[date] = mapped_column(Date, nullable=False)
+    resolution: Mapped[str] = mapped_column(String(12), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    resolved_by: Mapped[uuid.UUID] = profile_column(nullable=False)  # type: ignore[assignment]
+    resolved_at: Mapped[datetime] = _created_at()

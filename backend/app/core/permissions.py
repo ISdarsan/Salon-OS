@@ -93,6 +93,7 @@ class Perm:
     ADVANCE_REQUEST: Final = "advance.request"
     ADVANCE_READ: Final = "advance.read"
     ADVANCE_APPROVE: Final = "advance.approve"
+    ADVANCE_REVIEW: Final = "advance.review"
     ADVANCE_PAY: Final = "advance.pay"
     EXPENSE_CREATE: Final = "expense.create"
     EXPENSE_READ: Final = "expense.read"

@@ -26,6 +26,7 @@ from app.models import (
     LeaveRequest,
     LeaveType,
     PayrollAdjustment,
+    PayrollDayResolution,
     PayrollLine,
     PayrollPayment,
     PayrollRun,
@@ -39,6 +40,8 @@ from app.models import (
 from app.schemas.finance import (
     AdjustmentCreate,
     AdjustmentRead,
+    BlockingException,
+    DayResolve,
     PayrollLinePay,
     PayrollLineRead,
     PayrollPay,
@@ -48,6 +51,7 @@ from app.schemas.finance import (
     SalaryCreate,
     SalaryEnd,
     SalaryRead,
+    UnresolvedDay,
 )
 from app.services import payroll_calc as calc
 from app.services.finance_common import (
@@ -310,6 +314,17 @@ def _day_facts(
         )
     ):
         facts.setdefault(record.attendance_date, calc.DayFacts()).attendance.add(record.status)
+    resolved: dict[date, str] = {}
+    for r in session.scalars(
+        select(PayrollDayResolution)
+        .where(
+            PayrollDayResolution.organization_id == org,
+            PayrollDayResolution.staff_id == staff_id,
+            PayrollDayResolution.work_date.between(start, end),
+        )
+        .order_by(PayrollDayResolution.resolved_at, PayrollDayResolution.id)
+    ):
+        resolved[r.work_date] = r.resolution  # the latest decision of a day wins
     leaves = session.execute(
         select(LeaveRequest.start_date, LeaveRequest.end_date, LeaveType.is_paid)
         .join(
@@ -330,6 +345,15 @@ def _day_facts(
             # unpaid wins if two approved leaves overlap (the stricter reading)
             if f.leave != "unpaid":
                 f.leave = "paid" if is_paid else "unpaid"
+    for day, resolution in resolved.items():
+        f = facts.setdefault(day, calc.DayFacts())
+        if calc.is_unresolved(f):  # HR only decides days the records left open
+            if resolution == "present":
+                f.attendance.add("PRESENT")
+            elif resolution == "absent":
+                f.attendance.add("ABSENT")
+            else:
+                f.leave = "paid" if resolution == "paid_leave" else "unpaid"
     return facts
 
 
@@ -480,6 +504,126 @@ def list_runs(
     return [_run_read(r, names, money) for r in runs]
 
 
+def _open_items(
+    session: Session, org: uuid.UUID, run: PayrollRun
+) -> tuple[list[tuple[uuid.UUID, date]], list[tuple[uuid.UUID, str]]]:
+    """What still blocks a DRAFT payroll: unresolved days (F10) and staff without a salary structure or schedule."""
+    branch = _branch(session, org, run.branch_id)
+    start, end = run.period_start, run.period_end
+    today = _today_at(branch)
+    cutoff = min(end, today - timedelta(days=1)) if today <= end else end
+    unresolved: list[tuple[uuid.UUID, date]] = []
+    line_staff = list(
+        session.scalars(
+            select(PayrollLine.staff_id).where(
+                PayrollLine.organization_id == org,
+                PayrollLine.run_id == run.id,
+                PayrollLine.status == "included",
+            )
+        )
+    )
+    for staff_id in line_staff:
+        facts = _day_facts(session, org, run.branch_id, staff_id, start, end)
+        unresolved.extend(
+            (staff_id, day)
+            for day, f in sorted(facts.items())
+            if day <= cutoff and calc.is_unresolved(f)
+        )
+    exceptions: list[tuple[uuid.UUID, str]] = []
+    assigned = set(
+        session.scalars(
+            select(StaffBranchAssignment.staff_id)
+            .join(StaffMember, StaffMember.id == StaffBranchAssignment.staff_id)
+            .where(
+                StaffBranchAssignment.organization_id == org,
+                StaffBranchAssignment.branch_id == run.branch_id,
+                StaffBranchAssignment.status == "active",
+                StaffMember.status == "active",
+            )
+        )
+    )
+    salaried = set(
+        session.scalars(
+            select(SalaryStructure.staff_id).where(
+                SalaryStructure.organization_id == org,
+                SalaryStructure.status == "active",
+                SalaryStructure.effective_from <= end,
+                or_(SalaryStructure.effective_to.is_(None), SalaryStructure.effective_to >= start),
+            )
+        )
+    )
+    scheduled = set(
+        session.scalars(
+            select(StaffSchedule.staff_id).where(
+                StaffSchedule.organization_id == org,
+                StaffSchedule.branch_id == run.branch_id,
+                StaffSchedule.status == "active",
+                StaffSchedule.effective_from <= end,
+                or_(StaffSchedule.effective_to.is_(None), StaffSchedule.effective_to >= start),
+            )
+        )
+    )
+    exceptions.extend((s, "no_salary_structure") for s in sorted(assigned - salaried, key=str))
+    exceptions.extend((s, "no_schedule") for s in sorted(set(line_staff) - scheduled, key=str))
+    return unresolved, exceptions
+
+
+def resolve_day(
+    session: Session, ctx: AuthContext, org: uuid.UUID, branch_id: uuid.UUID, body: DayResolve
+) -> None:
+    """HR decides a day the records left open. The decision is appended, never edited (the latest wins)."""
+    if not ctx.has_permission(Perm.ATTENDANCE_CORRECT, org, branch_id):
+        raise ForbiddenError()
+    branch = _branch(session, org, branch_id)
+    if body.work_date > _today_at(branch):
+        raise UnprocessableError("A day that has not happened cannot be resolved.")
+    staff = session.scalars(
+        select(StaffMember).where(
+            StaffMember.organization_id == org, StaffMember.id == body.staff_id
+        )
+    ).first()
+    if staff is None:
+        raise NotFoundError()
+    facts = _day_facts(session, org, branch_id, body.staff_id, body.work_date, body.work_date)
+    if not calc.is_unresolved(facts.get(body.work_date, calc.DayFacts())) and not any(
+        True
+        for _ in session.scalars(
+            select(PayrollDayResolution.id).where(
+                PayrollDayResolution.organization_id == org,
+                PayrollDayResolution.staff_id == body.staff_id,
+                PayrollDayResolution.work_date == body.work_date,
+            )
+        )
+    ):
+        raise ConflictError(
+            "That day is not open: it has attendance, approved leave or is not scheduled."
+        )
+    session.add(
+        PayrollDayResolution(
+            organization_id=org,
+            branch_id=branch_id,
+            staff_id=body.staff_id,
+            work_date=body.work_date,
+            resolution=body.resolution,
+            reason=body.reason,
+            resolved_by=ctx.profile_id,
+        )
+    )
+    flush(session)
+    audit(
+        session,
+        ctx,
+        org,
+        "payroll.day_resolved",
+        "staff_member",
+        body.staff_id,
+        branch_id,
+        work_date=body.work_date.isoformat(),
+        resolution=body.resolution,
+        reason=body.reason,
+    )
+
+
 def run_detail(session: Session, org: uuid.UUID, run_id: uuid.UUID) -> PayrollRunDetail:
     run = _get_run(session, org, run_id)
     lines = list(
@@ -518,6 +662,14 @@ def run_detail(session: Session, org: uuid.UUID, run_id: uuid.UUID) -> PayrollRu
             line.breakdown.get("warnings", []) if isinstance(line.breakdown, dict) else []
         )
     detail.warnings = sorted(warnings)
+    if run.status == "DRAFT":
+        unresolved, exceptions = _open_items(session, org, run)
+        detail.unresolved_days = [
+            UnresolvedDay(staff_id=s, staff_name=names.get(s), work_date=d) for s, d in unresolved
+        ]
+        detail.blocking_exceptions = [
+            BlockingException(staff_id=s, staff_name=names.get(s), kind=k) for s, k in exceptions
+        ]
     return detail
 
 
@@ -771,6 +923,12 @@ def submit(
     run = _transition(session, ctx, org, run_id, ("DRAFT",), Perm.PAYROLL_REVIEW)
     if run.employee_count == 0:
         raise UnprocessableError("This payroll has no employees; nothing to submit.")
+    unresolved, exceptions = _open_items(session, org, run)
+    if unresolved or exceptions:
+        raise UnprocessableError(
+            f"{len(unresolved)} unresolved day(s) and {len(exceptions)} blocking exception(s) must be cleared "
+            "before this payroll can leave draft."
+        )
     run.status, run.reviewed_by, run.reviewed_at = "REVIEWED", ctx.profile_id, _now()
     flush(session)
     audit(
@@ -786,10 +944,40 @@ def submit(
     return run_detail(session, org, run.id)
 
 
+def _separate(
+    session: Session, ctx: AuthContext, org: uuid.UUID, run: PayrollRun, override: str | None
+) -> None:
+    """Whoever prepared a payroll cannot approve or finalize it; only the Admin may, with a reason (audited)."""
+    if run.generated_by != ctx.profile_id:
+        return
+    if (
+        override is None
+        or not override.strip()
+        or not ctx.has_permission(Perm.SALARY_MANAGE, org, run.branch_id)
+    ):
+        raise ForbiddenError("The person who prepared a payroll cannot approve or finalize it.")
+    run.override_reason = override.strip()
+    audit(
+        session,
+        ctx,
+        org,
+        "payroll.separation_override",
+        "payroll_run",
+        run.id,
+        run.branch_id,
+        reason=run.override_reason,
+    )
+
+
 def approve(
-    session: Session, ctx: AuthContext, org: uuid.UUID, run_id: uuid.UUID
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    run_id: uuid.UUID,
+    override: str | None = None,
 ) -> PayrollRunDetail:
     run = _transition(session, ctx, org, run_id, ("REVIEWED",), Perm.PAYROLL_APPROVE)
+    _separate(session, ctx, org, run, override)
     run.status, run.approved_by, run.approved_at = "APPROVED", ctx.profile_id, _now()
     flush(session)
     audit(
@@ -813,6 +1001,7 @@ def reject(
     run.status = "DRAFT"
     run.rejected_by, run.rejected_at, run.rejection_reason = ctx.profile_id, _now(), reason
     run.reviewed_by = run.reviewed_at = run.approved_by = run.approved_at = None
+    run.override_reason = None
     flush(session)
     audit(
         session,
@@ -829,10 +1018,15 @@ def reject(
 
 
 def finalize(
-    session: Session, ctx: AuthContext, org: uuid.UUID, run_id: uuid.UUID
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    run_id: uuid.UUID,
+    override: str | None = None,
 ) -> PayrollRunDetail:
     """Lock the payroll and book the planned advance recoveries, exactly once, in one transaction."""
     run = _transition(session, ctx, org, run_id, ("APPROVED",), Perm.PAYROLL_FINALIZE)
+    _separate(session, ctx, org, run, override)
     lines = list(
         session.scalars(
             select(PayrollLine).where(

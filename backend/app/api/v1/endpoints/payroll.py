@@ -19,10 +19,13 @@ from app.schemas.finance import (
     AdvancePay,
     AdvanceRead,
     AdvanceRequest,
+    AdvanceReview,
     AdvanceSummary,
+    DayResolve,
     PayrollGenerate,
     PayrollLinePay,
     PayrollLineRead,
+    PayrollOverride,
     PayrollPay,
     PayrollPaymentRead,
     PayrollReject,
@@ -45,6 +48,8 @@ SalaryManager = Annotated[AuthContext, Depends(require_any_org_permission(Perm.S
 Generator = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_GENERATE))]
 Reviewer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_REVIEW))]
 Approver = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_APPROVE))]
+DayResolver = Annotated[AuthContext, Depends(require_any_org_permission(Perm.ATTENDANCE_CORRECT))]
+AdvanceReviewer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.ADVANCE_REVIEW))]
 Finalizer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_FINALIZE))]
 Payer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_PAY))]
 OwnPayroll = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_READ_OWN))]
@@ -144,6 +149,18 @@ def export_run(
     return _csv(payroll.run_csv(session, organization_id, run_id), f"payroll-{run_id}.csv")
 
 
+@router.post("/branches/{branch_id}/payroll/resolve-day", status_code=204)
+def resolve_day(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    body: DayResolve,
+    ctx: DayResolver,
+    session: DbSession,
+) -> Response:
+    payroll.resolve_day(session, ctx, organization_id, branch_id, body)
+    return Response(status_code=204)
+
+
 @router.post("/payroll/runs/{run_id}/submit", response_model=PayrollRunDetail)
 def submit(
     organization_id: uuid.UUID, run_id: uuid.UUID, ctx: Reviewer, session: DbSession
@@ -153,9 +170,15 @@ def submit(
 
 @router.post("/payroll/runs/{run_id}/approve", response_model=PayrollRunDetail)
 def approve(
-    organization_id: uuid.UUID, run_id: uuid.UUID, ctx: Approver, session: DbSession
+    organization_id: uuid.UUID,
+    run_id: uuid.UUID,
+    ctx: Approver,
+    session: DbSession,
+    body: PayrollOverride | None = None,
 ) -> PayrollRunDetail:
-    return payroll.approve(session, ctx, organization_id, run_id)
+    return payroll.approve(
+        session, ctx, organization_id, run_id, body.override_reason if body else None
+    )
 
 
 @router.post("/payroll/runs/{run_id}/reject", response_model=PayrollRunDetail)
@@ -171,9 +194,15 @@ def reject(
 
 @router.post("/payroll/runs/{run_id}/finalize", response_model=PayrollRunDetail)
 def finalize(
-    organization_id: uuid.UUID, run_id: uuid.UUID, ctx: Finalizer, session: DbSession
+    organization_id: uuid.UUID,
+    run_id: uuid.UUID,
+    ctx: Finalizer,
+    session: DbSession,
+    body: PayrollOverride | None = None,
 ) -> PayrollRunDetail:
-    return payroll.finalize(session, ctx, organization_id, run_id)
+    return payroll.finalize(
+        session, ctx, organization_id, run_id, body.override_reason if body else None
+    )
 
 
 @router.post(
@@ -287,6 +316,17 @@ def export_advances(
     status: str | None = Query(default=None, max_length=30),
 ) -> Response:
     return _csv(advances.advances_csv(session, organization_id, branch_id, status), "advances.csv")
+
+
+@router.post("/advances/{advance_id}/review", response_model=AdvanceRead)
+def review_advance(
+    organization_id: uuid.UUID,
+    advance_id: uuid.UUID,
+    body: AdvanceReview,
+    ctx: AdvanceReviewer,
+    session: DbSession,
+) -> AdvanceRead:
+    return advances.review(session, ctx, organization_id, advance_id, body.note)
 
 
 @router.post("/advances/{advance_id}/approve", response_model=AdvanceRead)

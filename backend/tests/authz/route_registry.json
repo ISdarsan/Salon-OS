@@ -378,6 +378,18 @@
  },
  {
   "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/review",
+  "handler": "review_advance",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "advance.review"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
   "path": "/organizations/{organization_id}/advances/{advance_id}/approve",
   "handler": "approve_advance",
   "action": "Approve/Execute",
@@ -2038,6 +2050,18 @@
   "enforcement": "route",
   "permissions": [
    "payroll.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/payroll/resolve-day",
+  "handler": "resolve_day",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "attendance.correct"
   ],
   "level": "any",
   "note": ""
