@@ -158,7 +158,11 @@ def test_concurrent_confirmations_of_one_slot_allow_exactly_one(
     def confirm(appointment_id: str) -> int:
         barrier.wait()
         return int(
-            api.post(p4.reception, f"/appointments/{appointment_id}/confirm", {}).status_code
+            api.post(
+                p4.reception,
+                f"/appointments/{appointment_id}/confirm",
+                {"staff_id": str(p4.stylist1)},
+            ).status_code
         )
 
     with ThreadPoolExecutor(max_workers=len(ids)) as pool:
@@ -191,7 +195,7 @@ def test_the_portal_cannot_bypass_the_appointment_status_rules(
         == 403
     )
     # direct database writes as the customer cannot change the status of a confirmed or finished booking
-    api.post(p4.reception, f"/appointments/{mine['id']}/confirm", {})
+    api.post(p4.reception, f"/appointments/{mine['id']}/confirm", {"staff_id": str(p4.stylist1)})
     assert _denied(
         database,
         world.customer_a,

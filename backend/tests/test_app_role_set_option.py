@@ -91,6 +91,13 @@ def supabase_like(admin_server_url: str) -> Iterator[SupabaseLike]:
         connection.execute(
             text(f"GRANT {APP_ROLE} TO {role} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE")
         )
+        # the anonymous role (migration 0025) is created the same way by whoever ran migrations first in this cluster
+        connection.execute(
+            text(
+                "DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'salonos_public') THEN "
+                f"GRANT salonos_public TO {role} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE; END IF; END $$"
+            )
+        )
         connection.execute(text(f'CREATE DATABASE "{database}" OWNER {role}'))
     owner_url = server.set(username=role, password=password, database=database).render_as_string(
         hide_password=False

@@ -7,6 +7,7 @@ check-in step (documented in WORKFLOW_TRACEABILITY.md)."""
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -30,6 +31,11 @@ def api(api6: Api) -> Api:
 def ready(api: Api, world: World, p6: P6) -> P6:
     configure_tax(api, world)
     return p6
+
+
+def end_of(appointment: dict[str, Any]) -> str:
+    """One hour after the start (Stage 4: confirming needs a known end; these services have no duration)."""
+    return (datetime.fromisoformat(appointment["starts_at"]) + timedelta(hours=1)).isoformat()
 
 
 def book(api: Api, world: World, p4: P4, p6: P6, hour: int = 11) -> dict[str, Any]:
@@ -63,7 +69,12 @@ def test_a_complete_visit_from_booking_to_customer_history(
     appointment = book(api, world, p4, ready)
     assert appointment["status"] == "PENDING"
     assert (
-        api.post(p4.reception, f"/appointments/{appointment['id']}/confirm", {}).status_code == 200
+        api.post(
+            p4.reception,
+            f"/appointments/{appointment['id']}/confirm",
+            {"staff_id": str(p4.stylist1), "ends_at": end_of(appointment)},
+        ).status_code
+        == 200
     )
     move(api, p4.reception, appointment, "IN_PROGRESS")
     move(api, p4.reception, appointment, "COMPLETED")
@@ -140,7 +151,11 @@ def test_a_failed_billing_attempt_leaves_the_visit_and_ledger_untouched(
     api: Api, world: World, p4: P4, ready: P6, admin: Connection
 ) -> None:
     appointment = book(api, world, p4, ready, hour=12)
-    api.post(p4.reception, f"/appointments/{appointment['id']}/confirm", {})
+    api.post(
+        p4.reception,
+        f"/appointments/{appointment['id']}/confirm",
+        {"staff_id": str(p4.stylist1), "ends_at": end_of(appointment)},
+    )
     move(api, p4.reception, appointment, "IN_PROGRESS")
     move(api, p4.reception, appointment, "COMPLETED")
     before = rows(
@@ -203,7 +218,11 @@ def test_authorization_and_tenant_scope_along_the_visit(
     api: Api, world: World, p4: P4, ready: P6, admin: Connection
 ) -> None:
     appointment = book(api, world, p4, ready, hour=14)
-    api.post(p4.reception, f"/appointments/{appointment['id']}/confirm", {})
+    api.post(
+        p4.reception,
+        f"/appointments/{appointment['id']}/confirm",
+        {"staff_id": str(p4.stylist1), "ends_at": end_of(appointment)},
+    )
     move(api, p4.reception, appointment, "IN_PROGRESS")
     move(api, p4.reception, appointment, "COMPLETED")
     body = {"appointment_id": appointment["id"], "payments": [pay("cash", "1500.00")]}

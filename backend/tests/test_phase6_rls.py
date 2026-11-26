@@ -540,7 +540,9 @@ def test_the_phase_5_and_4_customer_flows_still_write_history(
         200,
         204,
     )
-    assert api.post(p4.reception, f"/appointments/{ident}/confirm", {}).status_code in (200, 409)
+    assert api.post(
+        p4.reception, f"/appointments/{ident}/confirm", {"staff_id": str(p4.stylist1)}
+    ).status_code in (200, 409)
 
 
 def test_product_sale_lines_are_constrained_and_the_sellable_check_is_scoped(

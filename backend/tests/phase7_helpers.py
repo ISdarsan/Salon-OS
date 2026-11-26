@@ -229,7 +229,15 @@ def appointment_service(
     appointment = dict(created.json())
     path = f"/appointments/{appointment['id']}"
     if appointment["status"] == "PENDING":
-        assert api.post(p4.reception, f"{path}/confirm", {}).status_code == 200
+        assert (
+            api.post(
+                p4.reception,
+                f"{path}/confirm",
+                # Stage 4: confirming needs a known end; some of these services have no duration
+                {"staff_id": str(p4.stylist1), "ends_at": at(DAY, min(h % 24 + 1, 23))},
+            ).status_code
+            == 200
+        )
     if status in ("IN_PROGRESS", "COMPLETED"):
         assert (
             api.post(p4.reception, f"{path}/status", {"status": "IN_PROGRESS"}).status_code == 200
