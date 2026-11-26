@@ -26,7 +26,7 @@ Branch `stage-04-public-booking` (from `stage-03-roles-access`). Local only, not
 * `tests/test_public_booking.py` (26): off by default; catalogue shows only ids and names; slot rules (15 min, notice, 30 days); full flow (code, booking holds the slot, salon notified, outbox, manage link view/change/cancel, slot released); one customer per phone across bookings; existing duplicates flagged not merged; unverified, unknown, other-phone and reused verifications refused; 5 wrong codes lock; expiry and resend; codes hashed and never stored, returned or logged; known and unknown numbers answer alike; cooldown, per-phone and per-address limits; forged, expired and malformed links answer alike; **8 racing people for one stylist book exactly 1, and for "any available" with two stylists exactly 2**; the anonymous role cannot read or write any table, can execute only `public_*` functions, role flags pinned; public functions leak no staff contact data; expiry formula; expiry job frees the slot, notifies, and the old link shows EXPIRED; lapsed request cannot be confirmed; confirm needs a stylist; invalid transitions fail; production guard; fake provider logs nothing; migration 0025 round trip.
 
 ## Results
-RESULTS_PLACEHOLDER
+Full backend suite: **1821 passed, 8 skipped, 0 failed** (1057 s). `ruff check`, `ruff format --check`, `mypy app`, `scripts/check_secrets.py` clean. Independent review: no high-severity findings; medium and low findings fixed (see checkpoint-C2.md).
 
 ## Not verified / not built
 * **No booking page in the frontend.** Stage 4 here is the API and database. A customer-facing screen is part of Stage 13.
