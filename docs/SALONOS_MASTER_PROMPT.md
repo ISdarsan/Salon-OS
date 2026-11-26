@@ -290,3 +290,24 @@ Demo KPIs, measured not claimed: count error, detection precision and recall, co
 
 ## 9. Start now
 Reply with a short statement of your understanding, any contradiction you see in this file, and the commands you plan to run for **Stage 0**. Then wait for my approval.
+---
+
+## 10. Checkpoint mode
+
+Added by the owner on 2026-11-26. It overrides rule 1 of section 1 ("one stage at a time") and the per-stage approval stops of section 7. Every other safeguard in this file stays in force.
+
+**Checkpoints:** C1 = Stage 1. C2 = Stages 2-4. C3 = Stages 5-9. C4 = Stages 10-11. C5 = Stage 12. C6 = Stage 13.
+
+1. **Inside an approved checkpoint** continue from stage to stage without asking, once that stage's "Done when" checks pass. Use one branch per stage (`stage-NN-name`), each starting from the previous stage's branch, with small local commits.
+2. **Stop early only for:**
+   * any hosted database action;
+   * push, merge or deploy;
+   * deleting data or files you did not create;
+   * anything needing secrets or paid services;
+   * applying a role or data migration to real data;
+   * a missing business or legal value that blocks the work;
+   * a conflict with this file;
+   * a failure you cannot fix without weakening a safeguard.
+3. **Other questions:** choose the simplest secure option, record it in `docs/master/DECISIONS.md` and list it at the checkpoint. If one item is blocked, finish the unrelated work first, then ask all questions together.
+4. **Progress file:** maintain `docs/master/PROGRESS.md` (done, in progress, next, blockers) so a new session can resume when the owner says "continue".
+5. **At each checkpoint:** a separate review agent compares the diff with this file's rules; fix confirmed problems; then give the owner a report of at most one page: what works, real test results, what is not verified, exact steps for the owner to check it, and decisions needed. Then stop. The report also repeats the credential-rotation reminder (DECISIONS.md D-017).
