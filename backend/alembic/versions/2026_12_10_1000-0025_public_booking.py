@@ -116,6 +116,24 @@ def upgrade() -> None:
         END $$
     """)
     _x(f"REVOKE ALL ON FUNCTION {PRIV}.customers_set_phone_e164() FROM PUBLIC")
+    _x(f"""
+        CREATE FUNCTION {PRIV}.customers_flag_identity_conflict() RETURNS trigger
+        LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+        BEGIN
+            IF NEW.phone_e164 IS NOT NULL AND (SELECT count(*) FROM salonos.customers c
+                WHERE c.organization_id = NEW.organization_id AND c.phone_e164 = NEW.phone_e164) > 1 THEN
+                UPDATE salonos.customers SET identity_conflict = true
+                 WHERE organization_id = NEW.organization_id AND phone_e164 = NEW.phone_e164
+                   AND NOT identity_conflict;
+            END IF;
+            RETURN NULL;
+        END $$
+    """)
+    _x(f"REVOKE ALL ON FUNCTION {PRIV}.customers_flag_identity_conflict() FROM PUBLIC")
+    _x(
+        f"CREATE TRIGGER trg_customers_flag_identity_conflict AFTER INSERT OR UPDATE OF phone ON salonos.customers "
+        f"FOR EACH ROW EXECUTE FUNCTION {PRIV}.customers_flag_identity_conflict()"
+    )
     _x(
         f"CREATE TRIGGER trg_customers_phone_e164 BEFORE INSERT OR UPDATE OF phone ON salonos.customers "
         f"FOR EACH ROW EXECUTE FUNCTION {PRIV}.customers_set_phone_e164()"
@@ -331,6 +349,7 @@ def upgrade() -> None:
             SELECT a.starts_at, a.ends_at FROM salonos.appointments a
              WHERE a.organization_id = p_org AND a.staff_id = p_staff
                AND a.status NOT IN ('CANCELLED', 'NO_SHOW', 'REJECTED', 'EXPIRED')
+               AND NOT (a.status = 'PENDING' AND a.expires_at IS NOT NULL AND a.expires_at <= now())
                AND a.starts_at < p_to AND a.starts_at >= p_from
         $$
     """)
@@ -446,15 +465,18 @@ def upgrade() -> None:
                 RETURN QUERY SELECT 'slot_unavailable'::text, NULL::uuid, NULL::uuid; RETURN;
             END IF;
             -- one customer per phone number; several existing records with the number are flagged, never merged
-            SELECT count(*), (array_agg(c.id ORDER BY c.created_at, c.id))[1] INTO v_count, v_customer
+            PERFORM pg_advisory_xact_lock(hashtextextended('customer-phone:' || p_org::text || p_phone, 0));
+            SELECT count(*), (array_agg(c.id ORDER BY c.created_at, c.id) FILTER (WHERE c.status = 'active'))[1]
+              INTO v_count, v_customer
               FROM salonos.customers c
-             WHERE c.organization_id = p_org AND c.phone_e164 = p_phone AND c.status = 'active';
-            IF v_count = 0 THEN
+             WHERE c.organization_id = p_org AND c.phone_e164 = p_phone;
+            IF v_customer IS NULL THEN
+                -- nobody active holds the number (an archived record may): create one; the trigger flags the duplicates
                 INSERT INTO salonos.customers (organization_id, full_name, phone, status)
                 VALUES (p_org, left(p_name, 200), p_phone, 'active') RETURNING id INTO v_customer;
             ELSIF v_count > 1 THEN
                 UPDATE salonos.customers SET identity_conflict = true
-                 WHERE organization_id = p_org AND phone_e164 = p_phone AND status = 'active';
+                 WHERE organization_id = p_org AND phone_e164 = p_phone;
             END IF;
             INSERT INTO salonos.customer_branch_links (customer_id, branch_id, organization_id)
             VALUES (v_customer, p_branch, p_org) ON CONFLICT DO NOTHING;
@@ -604,6 +626,8 @@ def downgrade() -> None:
     _x(f"DROP FUNCTION IF EXISTS {PRIV}.public_branch_ready(uuid, uuid)")
     for table in NEW_TABLES:
         _x(f"DROP TABLE IF EXISTS salonos.{table}")
+    _x("DROP TRIGGER IF EXISTS trg_customers_flag_identity_conflict ON salonos.customers")
+    _x(f"DROP FUNCTION IF EXISTS {PRIV}.customers_flag_identity_conflict()")
     _x("DROP TRIGGER IF EXISTS trg_customers_phone_e164 ON salonos.customers")
     _x(f"DROP FUNCTION IF EXISTS {PRIV}.customers_set_phone_e164()")
     _x("DROP INDEX IF EXISTS salonos.ix_customers_org_phone_e164")

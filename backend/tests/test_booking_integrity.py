@@ -280,3 +280,30 @@ def test_0024_round_trip_and_downgrade_refuses_new_states(scratch_url: str) -> N
         )
     command.upgrade(config, "0024_booking_integrity")
     engine.dispose()
+
+
+def test_a_lapsed_pending_hold_no_longer_blocks_the_slot_before_the_job_runs(
+    admin: Connection, world: World, p4: P4
+) -> None:
+    start = monday(47).replace(hour=10, minute=0, second=0, microsecond=0)
+    held = _insert(admin, world, p4, p4.stylist1, start, status="PENDING")
+    admin.execute(
+        text(
+            "UPDATE salonos.appointments SET expires_at = now() + interval '1 hour' WHERE id = :i"
+        ),
+        {"i": held},
+    )
+    admin.commit()
+    with pytest.raises(DBAPIError):  # the hold is live: overlap refused
+        _insert(admin, world, p4, p4.stylist1, start + timedelta(minutes=15))
+    admin.rollback()
+    admin.execute(
+        text(
+            "UPDATE salonos.appointments SET expires_at = now() - interval '1 minute' WHERE id = :i"
+        ),
+        {"i": held},
+    )
+    _insert(
+        admin, world, p4, p4.stylist1, start + timedelta(minutes=15)
+    )  # lapsed: free, job or not
+    admin.commit()

@@ -19,7 +19,7 @@ from app.core.config import Settings
 from app.core.errors import UnprocessableError
 
 _E164 = re.compile(r"^\+[1-9][0-9]{7,14}$")
-_DEV_SECRET = "salonos-local-development-link-secret-not-for-production"  # noqa: S105 - local/test only; Settings requires a real secret elsewhere
+_DEV_SECRET = "salonos-local-development-link-secret-not-for-production"  # noqa: S105 - used only when ENVIRONMENT=test
 
 
 class InvalidLinkError(Exception):
@@ -36,7 +36,7 @@ def normalize_phone(raw: str) -> str:
 def _secret(settings: Settings) -> bytes:
     if settings.public_link_secret is not None:
         return settings.public_link_secret.get_secret_value().encode()
-    if settings.environment in ("local", "test"):
+    if settings.environment == "test":
         return _DEV_SECRET.encode()
     raise RuntimeError(
         "PUBLIC_LINK_SECRET is not set"

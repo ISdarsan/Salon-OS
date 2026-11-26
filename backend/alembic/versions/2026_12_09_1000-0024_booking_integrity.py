@@ -11,7 +11,8 @@ Create Date: 2026-12-09
   stylist. It takes the SAME per-stylist advisory lock as the application (`staff-booking:<id>`), so the two layers
   serialize together. Rows without a stylist or an end time are not checked (an unknown end holds no range).
   It only checks rows being written: overlaps that already exist are never touched; the migration reports how many.
-* `staff_busy_intervals` ignores REJECTED and EXPIRED bookings too.
+* `staff_busy_intervals` ignores REJECTED and EXPIRED bookings too, and a PENDING request whose hold has lapsed
+  (`expires_at` in the past) even before the expiry job has run, so a late job never keeps a slot blocked.
 
 Why a trigger and not an exclusion constraint: `btree_gist` is not installed in the embedded PostgreSQL used for local tests
 (probed, D-037), and migration 0003 had avoided creating the extension on a hosted project. The trigger is the tested
@@ -74,6 +75,7 @@ def upgrade() -> None:
             WHERE salonos_private.can_check_availability(p_org)
               AND a.organization_id = p_org AND a.staff_id = p_staff
               AND a.status NOT IN ({INACTIVE})
+              AND NOT (a.status = 'PENDING' AND a.expires_at IS NOT NULL AND a.expires_at <= now())
               AND a.starts_at < p_to AND a.starts_at >= p_from
               AND (p_exclude IS NULL OR a.id <> p_exclude)
         $$
@@ -95,6 +97,7 @@ def upgrade() -> None:
                 SELECT 1 FROM salonos.appointments a
                  WHERE a.staff_id = NEW.staff_id AND a.id <> NEW.id AND a.ends_at IS NOT NULL
                    AND a.status NOT IN ({INACTIVE})
+                   AND NOT (a.status = 'PENDING' AND a.expires_at IS NOT NULL AND a.expires_at <= now())
                    AND a.starts_at < NEW.ends_at AND a.ends_at > NEW.starts_at) THEN
                 RAISE EXCEPTION 'this stylist already has a booking at that time' USING ERRCODE = 'exclusion_violation';
             END IF;

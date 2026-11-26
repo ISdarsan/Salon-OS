@@ -105,7 +105,7 @@ class Settings(BaseSettings):
     # kept in memory for tests). Enabling public booking with it in production is refused at startup (D-038).
     public_booking_enabled: bool = False
     notification_provider: Literal["fake"] = "fake"
-    # Signs manage links and keys the OTP / address hashes. Required when public booking is enabled outside local/test.
+    # Signs manage links and keys the OTP / address hashes. Required whenever public booking is enabled (only the automated tests may use a built-in value).
     public_link_secret: SecretStr | None = None
     db_public_role: str = "salonos_public"
     public_otp_cooldown_seconds: int = Field(default=30, ge=0, le=3600)
@@ -157,7 +157,7 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "public booking cannot be enabled in production with the fake notification provider"
                 )
-            if self.public_link_secret is None and self.environment not in ("local", "test"):
+            if self.public_link_secret is None and self.environment != "test":
                 raise ValueError("PUBLIC_LINK_SECRET is required when public booking is enabled")
         return self
 

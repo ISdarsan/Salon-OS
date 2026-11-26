@@ -1047,3 +1047,37 @@ def test_0025_round_trip(scratch_url: str) -> None:  # noqa: F811
 
 
 from tests.test_phase4_migration import scratch_url  # noqa: E402, F401
+
+
+def test_enabling_public_booking_always_needs_a_secret_outside_tests() -> None:
+    for env in ("local", "staging"):
+        with pytest.raises(ValueError, match="PUBLIC_LINK_SECRET"):
+            Settings(_env_file=None, environment=env, public_booking_enabled=True)  # type: ignore[call-arg]
+
+
+def test_duplicate_numbers_are_flagged_in_the_database_whoever_writes_them(
+    admin: Connection, world: World
+) -> None:
+    for name in ("Desk Entry One", "Desk Entry Two"):
+        admin.execute(
+            text(
+                "INSERT INTO salonos.customers (organization_id, full_name, phone) VALUES (:o, :n, '+44 20 7946 0958')"
+            ),
+            {"o": world.org_a, "n": name},
+        )
+    admin.commit()
+    flags = (
+        admin.execute(
+            text(
+                "SELECT identity_conflict FROM salonos.customers "
+                "WHERE organization_id = :o AND phone_e164 = '+442079460958'"
+            ),
+            {"o": world.org_a},
+        )
+        .scalars()
+        .all()
+    )
+    assert flags == [
+        True,
+        True,
+    ]  # flagged for review at the moment of the second record, never merged
