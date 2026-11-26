@@ -2,15 +2,17 @@
 
 Resume rule: when the owner says "continue", read this file, `docs/master/DECISIONS.md` and `docs/SALONOS_MASTER_PROMPT.md` (section 10), then continue with "Next". Update this file at every stage end and checkpoint.
 
-Last updated: 2026-11-26.
+Last updated: 2026-11-27.
 
 ## Done
 * **Stage 0** (safety and baseline): branch `stage-00-baseline`; secret scans clean; 8 commits; baseline 1756 passed / 8 skipped, frontend 335 passed. Report: `docs/master/stage-00.md`.
 * **Hosted setup** (separate task): hosted project `kszkfcmhjslstkphizia` migrated to head 0021 once, RLS/grants verified, no data. DECISIONS D-012 to D-016. Note: **no further hosted connection until credentials are rotated (D-017).**
 * **Stage 1 / Checkpoint C1** (verify and plan): audit completed (`docs/audit/00`-`07`), F1-F19 verified, `docs/master/GAP_REPORT.md` written. Report: `docs/master/stage-01.md`. Branch `stage-01-verify-plan` (from `stage-00-baseline`).
 
+* **Stage 2** (branches and menu): done locally, 1768 backend tests pass. Report: `docs/master/stage-02.md`. Branch `stage-02-branches-menu`.
+
 ## In progress
-* Checkpoint C1 review and one-page report to the owner (waiting for owner approval of C2).
+* C2: Stage 3 (roles and access) next.
 
 ## Next
 * **C2 = Stages 2-4**: branches and menu (stage-02-branches-menu), roles and access (stage-03-roles-access), public booking (stage-04-public-booking). Each from the previous stage's branch.
@@ -22,7 +24,7 @@ Last updated: 2026-11-26.
 * Not pushed: all branches are local only.
 
 ## Branches (local, none pushed)
-`ui/premium-redesign` (f03b368) -> `stage-00-baseline` -> `stage-01-verify-plan`.
+`ui/premium-redesign` (f03b368) -> `stage-00-baseline` -> `stage-01-verify-plan` -> `stage-02-branches-menu`.
 
 ## Stop conditions to remember (section 10)
 Hosted database action; push/merge/deploy; deleting data or files not created by me; secrets or paid services; role or data migration on real data; missing business or legal value that blocks work; conflict with the master prompt; a failure that can only be fixed by weakening a safeguard.
