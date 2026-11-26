@@ -4,12 +4,17 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_session, require_any_org_permission, require_org_permission
+from app.api.deps import (
+    get_session,
+    require_any_org_permission,
+    require_org_member,
+    require_org_permission,
+)
 from app.core.context import AuthContext
 from app.core.permissions import Perm
 from app.repositories.audit import AuditRepository
 from app.schemas.audit import AuditLogRead
-from app.schemas.branch import BranchCreate, BranchRead
+from app.schemas.branch import BranchCreate, BranchRead, BusinessHoursRead, BusinessHoursWrite
 from app.schemas.common import Page, PageParams, page_params
 from app.services import branch_service
 
@@ -71,3 +76,32 @@ def list_audit_logs(
         limit=page.limit,
         offset=page.offset,
     )
+
+
+@router.get(
+    "/branches/{branch_id}/business-hours",
+    response_model=BusinessHoursRead,
+    summary="Branch business hours (branch.read at the branch)",
+)
+def get_business_hours(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    ctx: Annotated[AuthContext, Depends(require_org_member)],
+    session: Annotated[Session, Depends(get_session)],
+) -> BusinessHoursRead:
+    return branch_service.get_business_hours(session, ctx, organization_id, branch_id)
+
+
+@router.put(
+    "/branches/{branch_id}/business-hours",
+    response_model=BusinessHoursRead,
+    summary="Set business hours for the listed weekdays (organization-wide branch.manage)",
+)
+def set_business_hours(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    body: BusinessHoursWrite,
+    ctx: Annotated[AuthContext, Depends(require_org_member)],
+    session: Annotated[Session, Depends(get_session)],
+) -> BusinessHoursRead:
+    return branch_service.set_business_hours(session, ctx, organization_id, branch_id, body)

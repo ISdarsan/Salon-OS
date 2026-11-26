@@ -3,6 +3,7 @@
 from app.models.agent import (
     AgentOrganizationSetting,
     AgentProposal,
+    AgentProposalExecution,
     AgentRun,
     AgentToolCall,
     LlmUsage,
@@ -19,6 +20,7 @@ from app.models.billing import (
     Payment,
 )
 from app.models.branch import Branch
+from app.models.business_hours import BranchBusinessHours
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
 from app.models.customer_link import CustomerBranchLink
 from app.models.feedback import (
@@ -100,6 +102,7 @@ from app.models.user_profile import UserProfile
 __all__ = [
     "AgentOrganizationSetting",
     "AgentProposal",
+    "AgentProposalExecution",
     "AgentRun",
     "AgentToolCall",
     "LlmUsage",
@@ -173,6 +176,7 @@ __all__ = [
     "StaffScheduleOverride",
     "AuditLog",
     "Branch",
+    "BranchBusinessHours",
     "BranchVariantOverride",
     "Membership",
     "Organization",
