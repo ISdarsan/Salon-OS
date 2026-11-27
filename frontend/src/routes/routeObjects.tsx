@@ -140,6 +140,27 @@ function anyPermissionRoute(
   }
 }
 
+const EMPLOYEE_ROLES: readonly RoleKey[] = ['staff', 'branch_manager', 'hr', 'accountant']
+
+function employeePermissionRoute(
+  path: string,
+  permission: string,
+  crumb: NonNullable<RouteHandle['crumb']>,
+  element: ReactElement,
+): RouteObject {
+  return {
+    path,
+    element: <RequireRole roles={EMPLOYEE_ROLES} />,
+    handle: handle(crumb),
+    children: [
+      {
+        element: <RequirePermission permission={permission} />,
+        children: [{ index: true, element }],
+      },
+    ],
+  }
+}
+
 export const routeObjects: RouteObject[] = [
   {
     errorElement: <ErrorScreen />,
@@ -188,6 +209,7 @@ export const routeObjects: RouteObject[] = [
                 children: [
                   portalRoute('owner', 'nav.portal.owner'),
                   portalRoute('branch_manager', 'nav.portal.branch_manager'),
+                  portalRoute('hr', 'nav.portal.hr'),
                   ...LEGACY_PORTAL_REDIRECTS.map((from) => ({
                     path: from,
                     element: <Navigate to={paths.branches} replace />,
@@ -236,9 +258,14 @@ export const routeObjects: RouteObject[] = [
                   ),
                   permissionRoute(paths.attendance, Perm.ATTENDANCE_READ, 'nav.attendance', <AttendanceOverviewPage />),
                   permissionRoute(paths.leaveApprovals, Perm.LEAVE_READ, 'nav.leaveApprovals', <LeaveApprovalsPage />),
-                  permissionRoute(paths.myDay, Perm.APPOINTMENT_PROGRESS, 'nav.myDay', <MyDayPage />),
-                  permissionRoute(paths.myAttendance, Perm.ATTENDANCE_PUNCH, 'nav.myAttendance', <MyAttendancePage />),
-                  permissionRoute(paths.myLeave, Perm.LEAVE_REQUEST, 'nav.myLeave', <MyLeavePage />),
+                  employeePermissionRoute(paths.myDay, Perm.APPOINTMENT_PROGRESS, 'nav.myDay', <MyDayPage />),
+                  employeePermissionRoute(
+                    paths.myAttendance,
+                    Perm.ATTENDANCE_PUNCH,
+                    'nav.myAttendance',
+                    <MyAttendancePage />,
+                  ),
+                  employeePermissionRoute(paths.myLeave, Perm.LEAVE_REQUEST, 'nav.myLeave', <MyLeavePage />),
                   permissionRoute(paths.customerPortal, Perm.CUSTOMER_LINK, 'nav.customerPortal', <PortalAdminPage />),
                   permissionRoute(paths.access, Perm.USER_MANAGE_STAFF, 'access.nav.title', <UsersAccessPage />),
                   permissionRoute(paths.accessLegacy, Perm.USER_MANAGE, 'access.nav.legacy', <LegacyAccountsPage />),
@@ -264,8 +291,18 @@ export const routeObjects: RouteObject[] = [
                     <SalariesPage />,
                   ),
                   permissionRoute(paths.advances, Perm.ADVANCE_READ, 'finance.nav.advances', <AdvancesPage />),
-                  permissionRoute(paths.myAdvances, Perm.ADVANCE_REQUEST, 'finance.nav.myAdvances', <MyAdvancesPage />),
-                  permissionRoute(paths.myPayroll, Perm.PAYROLL_READ_OWN, 'finance.nav.myPayroll', <MyPayslipsPage />),
+                  employeePermissionRoute(
+                    paths.myAdvances,
+                    Perm.ADVANCE_REQUEST,
+                    'finance.nav.myAdvances',
+                    <MyAdvancesPage />,
+                  ),
+                  employeePermissionRoute(
+                    paths.myPayroll,
+                    Perm.PAYROLL_READ_OWN,
+                    'finance.nav.myPayroll',
+                    <MyPayslipsPage />,
+                  ),
                   anyPermissionRoute(
                     paths.expenses,
                     [Perm.EXPENSE_READ, Perm.EXPENSE_CREATE, Perm.EXPENSE_APPROVE, Perm.EXPENSE_APPROVE_ANY],
@@ -341,7 +378,12 @@ export const routeObjects: RouteObject[] = [
                     'reports.nav.experience',
                     <ExperienceReportRoute />,
                   ),
-                  permissionRoute(paths.reportsMine, Perm.REPORT_READ_OWN, 'reports.nav.mine', <MyPerformanceRoute />),
+                  employeePermissionRoute(
+                    paths.reportsMine,
+                    Perm.REPORT_READ_OWN,
+                    'reports.nav.mine',
+                    <MyPerformanceRoute />,
+                  ),
                   permissionRoute(
                     paths.reportsInsights,
                     Perm.REPORT_INSIGHTS,

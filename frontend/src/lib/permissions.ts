@@ -126,6 +126,7 @@ export const Perm = {
 export const ROLE_KEYS = [
   'owner',
   'branch_manager',
+  'hr',
   'front_desk',
   'receptionist',
   'accountant',
@@ -147,6 +148,7 @@ export function isRoleKey(value: string): value is RoleKey {
 export const PORTAL_PATHS: Record<RoleKey, string> = {
   owner: '/owner',
   branch_manager: '/branch',
+  hr: '/today',
   front_desk: '/branches',
   receptionist: '/branches',
   accountant: '/branches',
@@ -158,7 +160,7 @@ export const PORTAL_PATHS: Record<RoleKey, string> = {
 export const LEGACY_PORTAL_REDIRECTS = ['/front-desk', '/reception', '/accountant'] as const
 
 /** Retired roles: shown as such, never offered for assignment. */
-export const LEGACY_ROLE_KEYS: readonly RoleKey[] = ['front_desk', 'receptionist', 'accountant']
+export const LEGACY_ROLE_KEYS: readonly RoleKey[] = ['front_desk', 'receptionist']
 
 function inOrganization(memberships: readonly Membership[], organizationId: string) {
   return memberships.filter((membership) => membership.organization_id === organizationId)

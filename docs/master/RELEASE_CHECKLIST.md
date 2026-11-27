@@ -16,6 +16,8 @@ Nothing is pushed, merged or deployed. The hosted database was not touched.
 | Hardening, local parts | `phase4-hardening.md`: dependency audits clean, backup and restore drill 8 of 8, load p95 234 ms (small data, 8 clients) |
 
 ## Known gaps
+* Customer portal pages and Task 1 browser audit: public and role specs exist, but a new manual defect list has not yet been produced.
+* Today view API/UI built and focused-tested; the complete desktop/mobile role walkthrough is not yet clean.
 * `mypy`: 48 errors remain in older test files (present before this run). Application code was not the source of any.
 * `scripts/endpoint_coverage.py` reports 0 gaps but matches loosely: it had marked the review-link endpoint as having a screen when none existed (now added). **A person should not rely on its "0 gaps"; screens were not re-audited one by one.**
 * The walkthrough checks which screens open and key refusals; it does not click through every action. Follow `TEST_GUIDE.md` for that.

@@ -7,6 +7,7 @@ export const paths = {
   register: '/register',
   unauthorized: '/unauthorized',
   noAccess: '/no-access',
+  today: '/today',
   branches: '/branches',
   catalogue: '/catalogue',
   team: '/team',

@@ -105,15 +105,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: CalendarOff,
     permission: Perm.LEAVE_READ,
   },
-  { id: 'my-day', labelKey: 'nav.myDay', to: '/my/day', icon: CalendarCheck, roles: ['staff'] },
+  { id: 'my-day', labelKey: 'nav.myDay', to: '/my/day', icon: CalendarCheck, roles: ['staff', 'branch_manager', 'hr', 'accountant'] },
   {
     id: 'my-attendance',
     labelKey: 'nav.myAttendance',
     to: '/my/attendance',
     icon: Clock,
+    roles: ['staff', 'branch_manager', 'hr', 'accountant'],
     permission: Perm.ATTENDANCE_PUNCH,
   },
-  { id: 'my-leave', labelKey: 'nav.myLeave', to: '/my/leave', icon: CalendarOff, permission: Perm.LEAVE_REQUEST },
+  { id: 'my-leave', labelKey: 'nav.myLeave', to: '/my/leave', icon: CalendarOff, roles: ['staff', 'branch_manager', 'hr', 'accountant'], permission: Perm.LEAVE_REQUEST },
   { id: 'pos', labelKey: 'billing.nav.newBill', to: '/billing/new', icon: Receipt, permission: Perm.INVOICE_CREATE },
   {
     id: 'invoices',
@@ -269,6 +270,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'finance.nav.myAdvances',
     to: '/my/advances',
     icon: HandCoins,
+    roles: ['staff', 'branch_manager', 'hr', 'accountant'],
     permission: Perm.ADVANCE_REQUEST,
   },
   {
@@ -276,6 +278,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'finance.nav.myPayroll',
     to: '/my/payslips',
     icon: ReceiptText,
+    roles: ['staff', 'branch_manager', 'hr', 'accountant'],
     permission: Perm.PAYROLL_READ_OWN,
   },
   {

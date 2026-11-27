@@ -39,6 +39,10 @@ Resume rule: if the owner types `continue`, read this file and the final prompt,
 ## Next
 * Owner: final test with `TEST_GUIDE.md`, then the owner items in `RELEASE_CHECKLIST.md`.
 
+## 2026-11-27 final task run
+* **Phase 0:** fresh local-only branch backup created and verified at `D:\SalonOS-backups\salonos-final-build-20261127.bundle`. Existing uncommitted permission edits remain intact and are being completed in Task 1.3.
+* **Task 1:** Owner personal menu/routes are role-gated; existing HR and Accountant role edits are preserved; HR lands on `/today`; Owner-only branch create/edit, business-hours and closures UI/server support was added; demo seed/front-desk account labels were removed. Today summary API/UI uses branch local dates and never labels unmarked scheduled staff as absent.
+
 ## Blockers / open items
 * **Credential rotation (D-017):** hard blocker before real data, any push, deployment, staging or other users. Do not connect to the hosted database.
 * **Owner values still missing:** reorder limit amount (D-080); upload quota numbers (D-082); approval and provider registration of every message template (D-083); whether a Manager may see a margin view without payroll cost (D-079); a stronger model for case drafts (D-077).

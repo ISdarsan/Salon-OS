@@ -17,6 +17,7 @@ from app.schemas.audit import AuditLogRead
 from app.schemas.branch import (
     BranchCreate,
     BranchRead,
+    BranchUpdate,
     BranchReadiness,
     BusinessHoursRead,
     BusinessHoursWrite,
@@ -62,6 +63,22 @@ def create_branch(
     session: Annotated[Session, Depends(get_session)],
 ) -> BranchRead:
     branch = branch_service.create_branch(session, ctx, organization_id, body)
+    return BranchRead.model_validate(branch)
+
+
+@router.patch(
+    "/branches/{branch_id}",
+    response_model=BranchRead,
+    summary="Edit a branch (organization-wide branch.manage)",
+)
+def update_branch(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    body: BranchUpdate,
+    ctx: Annotated[AuthContext, Depends(require_org_permission(Perm.BRANCH_MANAGE))],
+    session: Annotated[Session, Depends(get_session)],
+) -> BranchRead:
+    branch = branch_service.update_branch(session, ctx, organization_id, branch_id, body)
     return BranchRead.model_validate(branch)
 
 

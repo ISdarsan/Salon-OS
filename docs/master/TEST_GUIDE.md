@@ -28,7 +28,6 @@ The account list is in `.devdata/test-accounts.md` (git-ignored). There are no p
 | HR | 1. Leave approvals. 2. Payroll: pick a branch, month, **Calculate payroll**. 3. Resolve any open days, add missing salary or schedule, **Recalculate**, **Submit for approval**. 4. Advances: **Review** with a note. | Submit is refused, with the reason, until nothing is open. HR has no Approve button. |
 | Admin (again) | 1. Open that payroll: **Approve payroll**, then finalize. 2. **Record payment** per employee. 3. Advances: filter Reviewed, **Approve**. | Part paid shows Partially paid; all paid shows Paid. |
 | Staff (plain) | 1. My day, My leave, My advances, My payslips. 2. Type `/finance`, `/expenses`, `/access`, `/inventory`. | Own records only. The typed addresses show no access. |
-| Staff + front desk | Bookings, Walk-ins, New bill. | These open; money and payroll pages do not. |
 | Customer | Own visits, reviews, complaints; type `/payroll`. | Own data only; no access to staff pages. |
 
 ## Public pages

@@ -71,9 +71,7 @@ def seed_people(url: str) -> dict[str, Any]:
         for code, names in STAFF_NAMES.items():
             for n, full in enumerate(names, start=1):
                 key = f"staff_{code.lower()}_{n}"
-                # the first Staff member of each branch also works the front desk (Staff plus the booking and billing add-ons)
-                addons = ("addon_booking_desk", "addon_billing_desk") if n == 1 else ()
-                person = account(key, full.lower().replace(" ", "_"), "staff", branch_ids[code], *addons)
+                person = account(key, full.lower().replace(" ", "_"), "staff", branch_ids[code])
                 staff_id = c.execute(
                     text(
                         "INSERT INTO salonos.staff_members (organization_id, full_name, user_profile_id, phone, "

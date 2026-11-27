@@ -7,7 +7,7 @@ import { usePermissions } from '@/features/permissions/usePermissions'
 import { useResource, type ResourceState } from '@/hooks/useResource'
 import { addDays, dateKey, dayStart, deviceTimeZone } from '@/lib/datetime'
 import { Perm } from '@/lib/permissions'
-import { appointmentApi, attendanceApi } from '@/services/phase4Service'
+import { appointmentApi, attendanceApi, todayApi, type TodaySummary } from '@/services/phase4Service'
 import { reportsApi } from '@/services/reportsService'
 import type { Appointment, Attendance } from '@/types/api'
 import type { ReportKey, ReportMetric, ReportPeriod, ReportResult } from '@/types/reports'
@@ -132,6 +132,12 @@ export function useDashboardData() {
     canAttendance && !!org,
   )
 
+  const todaySummary = useResource<TodaySummary>(
+    (signal) => todayApi.list(org, branch, signal),
+    [org, branch ?? ''],
+    (canAttendance || canSchedule) && !!org,
+  )
+
   // The signed-in person's own open punch (for Staff without the branch-wide attendance view).
   const ownShift = useResource<Attendance | null>(
     (signal) => attendanceApi.open(org, signal),
@@ -171,6 +177,7 @@ export function useDashboardData() {
     canOwnDay,
     canPunch,
     personal,
+    today: todaySummary,
     ownShift,
     attendance,
     pendingBookings,

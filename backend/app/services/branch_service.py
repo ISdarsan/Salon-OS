@@ -12,6 +12,7 @@ from app.models import Branch, BranchBusinessHours, BranchClosure
 from app.repositories.branches import BranchRepository
 from app.schemas.branch import (
     BranchCreate,
+    BranchUpdate,
     BranchReadiness,
     BusinessHoursDay,
     BusinessHoursRead,
@@ -64,6 +65,40 @@ def create_branch(
         organization_id=organization_id,
         branch_id=branch.id,
         metadata={"branch_code": branch.branch_code, "name": branch.name, "timezone": timezone},
+    )
+    return branch
+
+
+def update_branch(
+    session: Session,
+    ctx: AuthContext,
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    data: BranchUpdate,
+) -> Branch:
+    if not ctx.has_permission(Perm.BRANCH_MANAGE, organization_id, None):
+        raise ForbiddenError()
+    branch = _branch(session, organization_id, branch_id)
+    changes = data.model_dump(exclude_unset=True)
+    if "timezone" in changes and changes["timezone"] is not None:
+        if load_timezone(changes["timezone"]) is None:
+            raise UnprocessableError(f"'{changes['timezone']}' is not a known IANA time zone.")
+    try:
+        with session.begin_nested():
+            for field, value in changes.items():
+                setattr(branch, field, value)
+            session.flush()
+    except IntegrityError as exc:
+        raise ConflictError("A branch with this code or status already exists.") from exc
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="branch.updated",
+        resource_type="branch",
+        resource_id=branch.id,
+        organization_id=organization_id,
+        branch_id=branch.id,
+        metadata={"changed": sorted(changes)},
     )
     return branch
 

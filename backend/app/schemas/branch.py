@@ -34,6 +34,33 @@ class BranchCreate(BaseModel):
     def _validate_code(cls, value: str) -> str:
         if not _CODE.match(value):
             raise ValueError("branch_code may contain letters, digits, '-' and '_' only")
+
+
+class BranchUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    branch_code: str | None = Field(default=None, min_length=1, max_length=40)
+    address: str | None = Field(default=None, max_length=500)
+    city: str | None = Field(default=None, max_length=120)
+    state: str | None = Field(default=None, max_length=120)
+    country: str | None = Field(default=None, max_length=120)
+    status: Literal["active", "inactive", "archived"] | None = None
+    timezone: str | None = Field(default=None, max_length=64)
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("name must not be blank")
+        return stripped
+
+    @field_validator("branch_code")
+    @classmethod
+    def _validate_code(cls, value: str | None) -> str | None:
+        if value is not None and not _CODE.match(value):
+            raise ValueError("branch_code may contain letters, digits, '-' and '_' only")
         return value
 
 

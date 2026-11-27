@@ -115,6 +115,35 @@ export const attendanceApi = {
   ) => apiPost<Attendance>(`${base(org)}/attendance`, body),
 }
 
+export interface TodaySummary {
+  date: string
+  timezone: string
+  counts: {
+    scheduled: number
+    present: number
+    approved_leave: number
+    not_marked_yet: number
+  }
+  people: Array<{
+    branch_id: string
+    branch_name: string
+    staff_id: string
+    name: string
+    state: 'present' | 'approved_leave' | 'not_marked_yet'
+    scheduled: boolean
+    present: boolean
+    approved_leave: boolean
+  }>
+}
+
+export const todayApi = {
+  list: (org: string, branchId: string | undefined, signal?: AbortSignal) =>
+    apiGet<TodaySummary>(
+      `${base(org)}/today`,
+      opts(branchId ? { branch_id: branchId } : {}, signal),
+    ),
+}
+
 // --------------------------------------------------------------------------- leave and notifications
 export const leaveApi = {
   types: (org: string, signal?: AbortSignal) =>

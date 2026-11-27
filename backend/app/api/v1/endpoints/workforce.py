@@ -1,8 +1,9 @@
 """Staff schedules, attendance, leave and notifications."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
@@ -91,6 +92,114 @@ def my_staff(organization_id: uuid.UUID, ctx: Member, session: DbSession) -> MyS
 
 
 # --------------------------------------------------------------------------- schedules
+@router.get(
+    "/today",
+    summary="Today view: scheduled, present, approved leave and not-marked-yet staff",
+)
+def today_view(
+    organization_id: uuid.UUID,
+    ctx: Member,
+    session: DbSession,
+    branch_id: uuid.UUID | None = None,
+) -> dict[str, object]:
+    """Use the branch's IANA timezone and local calendar date; no record is inferred as absence."""
+    if branch_id is not None:
+        branch = BranchRepository(session).get_visible(branch_id)
+        if branch is None:
+            raise NotFoundError()
+        if not ctx.has_permission(Perm.SCHEDULE_READ, organization_id, branch_id) and not ctx.has_permission(
+            Perm.ATTENDANCE_READ, organization_id, branch_id
+        ) and not ctx.has_permission(Perm.LEAVE_READ, organization_id, branch_id):
+            raise ForbiddenError()
+        branches = [branch]
+    else:
+        branches = BranchRepository(session).list_page(organization_id, limit=200, offset=0)[0]
+        branches = [
+            b
+            for b in branches
+            if ctx.has_permission(Perm.SCHEDULE_READ, organization_id, b.id)
+            or ctx.has_permission(Perm.ATTENDANCE_READ, organization_id, b.id)
+            or ctx.has_permission(Perm.LEAVE_READ, organization_id, b.id)
+        ]
+
+    out: list[dict[str, object]] = []
+    scheduled_count = present_count = leave_count = not_marked_count = 0
+    local_today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    return_timezone = "Asia/Kolkata"
+    for branch in branches:
+        zone = ZoneInfo(branch.timezone or "Asia/Kolkata")
+        local_today = datetime.now(zone).date()
+        return_timezone = branch.timezone or "Asia/Kolkata"
+        schedule_weekday = local_today.isoweekday()  # 1 Monday ... 7 Sunday
+        overview = sched.overview(session, organization_id, branch.id, None)
+        attendance_rows, _ = AttendanceRepository(session).list_page(
+            organization_id, staff_id=None, branch_id=branch.id, start=local_today, end=local_today, limit=200, offset=0
+        )
+        by_staff_attendance = {row.staff_id: row for row in attendance_rows}
+        for person in overview:
+            on_leave = bool(
+                LeaveRepository(session).overlapping_open(
+                    organization_id, person.staff_id, local_today, local_today
+                )
+            )
+            scheduled = any(
+                row.weekday == schedule_weekday
+                and row.status == "active"
+                and (row.effective_from is None or row.effective_from <= local_today)
+                and (row.effective_to is None or row.effective_to >= local_today)
+                for row in person.rows
+            )
+            override = next(
+                (
+                    item
+                    for item in person.overrides
+                    if item.on_date == local_today and item.status == "active"
+                ),
+                None,
+            )
+            if override is not None:
+                scheduled = override.kind != "day_off"
+            attendance = by_staff_attendance.get(person.staff_id)
+            present = bool(attendance and attendance.status in ("PRESENT", "LATE") and attendance.punched_out_at is None)
+            if on_leave:
+                state = "approved_leave"
+            elif present:
+                state = "present"
+            elif scheduled:
+                state = "not_marked_yet"
+            else:
+                continue
+            if scheduled:
+                scheduled_count += 1
+            if present:
+                present_count += 1
+            if on_leave:
+                leave_count += 1
+            if scheduled and not present and not on_leave:
+                not_marked_count += 1
+            out.append(
+                {
+                    "branch_id": str(branch.id),
+                    "branch_name": branch.name,
+                    "staff_id": str(person.staff_id),
+                    "name": person.name,
+                    "state": state,
+                    "scheduled": scheduled,
+                    "present": present,
+                    "approved_leave": on_leave,
+                }
+            )
+    return {
+        "date": local_today.isoformat(),
+        "timezone": return_timezone,
+        "counts": {
+            "scheduled": scheduled_count,
+            "present": present_count,
+            "approved_leave": leave_count,
+            "not_marked_yet": not_marked_count,
+        },
+        "people": out,
+    }
 @router.get(
     "/branches/{branch_id}/schedules",
     response_model=list[StaffScheduleOverview],

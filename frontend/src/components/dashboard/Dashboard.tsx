@@ -198,12 +198,39 @@ export function Dashboard({ role }: { role: RoleKey }) {
               ) : (
                 <Section resource={team}>
                   {() => (
-                    <TeamList
-                      attendance={data.attendance.data ?? []}
-                      appointments={data.todays.data ?? []}
-                      showPresence={data.canAttendance}
-                      showWorkload={data.canSchedule}
-                    />
+                    <div className="space-y-3">
+                      {data.today.data ? (
+                        <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                          <p><strong>{data.today.data.counts.scheduled}</strong> {t('dashboard.todayScheduled')}</p>
+                          <p><strong>{data.today.data.counts.present}</strong> {t('dashboard.todayPresent')}</p>
+                          <p><strong>{data.today.data.counts.approved_leave}</strong> {t('dashboard.todayLeave')}</p>
+                          <p><strong>{data.today.data.counts.not_marked_yet}</strong> {t('dashboard.todayNotMarked')}</p>
+                        </div>
+                      ) : null}
+                      {data.today.data?.people?.length ? (
+                        <ul className="space-y-1 text-sm">
+                          {data.today.data.people.map((person) => (
+                            <li key={`${person.branch_id}-${person.staff_id}`} className="flex justify-between gap-2">
+                              <span>{person.name}</span>
+                              <span className="text-muted-foreground">
+                                {person.state === 'present'
+                                  ? t('dashboard.todayState.present')
+                                  : person.state === 'approved_leave'
+                                    ? t('dashboard.todayState.approved_leave')
+                                    : t('dashboard.todayState.not_marked_yet')}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <TeamList
+                          attendance={data.attendance.data ?? []}
+                          appointments={data.todays.data ?? []}
+                          showPresence={data.canAttendance}
+                          showWorkload={data.canSchedule}
+                        />
+                      )}
+                    </div>
                   )}
                 </Section>
               )}
