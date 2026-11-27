@@ -35,7 +35,8 @@ export interface State {
     | 'manager_reports'
     | 'hr_staff'
     | 'accountant_staff'
-    | 'customer_login',
+    | 'customer_login'
+    | 'hr_role',
     Person
   >
   import_file: string

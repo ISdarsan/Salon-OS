@@ -29,14 +29,14 @@ export default defineConfig({
     {
       name: 'desktop',
       testMatch:
-        /flow\.spec\.ts|layout\.spec\.ts|access\.spec\.ts|finance\.spec\.ts|feedback\.spec\.ts|reports\.spec\.ts/,
+        /flow\.spec\.ts|layout\.spec\.ts|access\.spec\.ts|finance\.spec\.ts|feedback\.spec\.ts|reports\.spec\.ts|public\.spec\.ts|roles\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
     },
     // The same screens on a phone-sized viewport. Run it after the desktop project so the data exists
     // (`--project=desktop --project=mobile`; projects run in order with one worker).
     {
       name: 'mobile',
-      testMatch: /layout\.spec\.ts|mobile\.spec\.ts/,
+      testMatch: /layout\.spec\.ts|mobile\.spec\.ts|public-mobile\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
   ],
