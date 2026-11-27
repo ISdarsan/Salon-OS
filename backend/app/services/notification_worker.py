@@ -198,6 +198,6 @@ def run_cycle(
         try:
             setattr(report, attribute, step())
         except Exception as error:  # one failing step must not stop the others; log the class only
-            logger.exception("worker step failed", extra={"step": name})
+            logger.error("worker step failed: %s (%s)", name, type(error).__name__)
             report.errors.append(f"{name}: {type(error).__name__}")
     return report

@@ -277,6 +277,61 @@ def test_hr_prepares_the_accountant_checks_finalizes_and_pays(
     assert paid.status_code in (200, 201), paid.text
 
 
+def test_a_day_resolved_after_the_lines_were_calculated_blocks_the_submit_until_recalculated(
+    fapi: Api, world: World, fin: Fin, hr: Person, admin: Connection
+) -> None:
+    all_ready_except_one_day(admin, world, fin)
+    run = generate(fapi, hr, world)  # the 26th is still open: no deduction in the lines
+    assert resolve(fapi, hr, world, fin.emp, "2026-01-26", "unpaid_leave").status_code == 204
+    stale = fapi.post(hr, f"/payroll/runs/{run['id']}/submit")
+    assert stale.status_code == 409 and "Recalculate" in stale.text
+    run = generate(fapi, hr, world)
+    assert line_for(run, fin.emp)["unpaid_deduction"] == "806.45"
+    assert fapi.post(hr, f"/payroll/runs/{run['id']}/submit").json()["status"] == "REVIEWED"
+
+
+def test_nobody_decides_a_day_for_an_employee_of_another_branch(
+    fapi: Api, world: World, fin: Fin, hr: Person, admin: Connection, p4: Any
+) -> None:
+    all_ready_except_one_day(admin, world, fin)
+    assert resolve(fapi, hr, world, p4.stylist_a2, "2026-01-26", "absent").status_code == 404
+
+
+def test_nobody_records_the_payment_of_their_own_salary(
+    fapi: Api, world: World, fin: Fin, hr: Person, admin: Connection
+) -> None:
+    all_ready_except_one_day(admin, world, fin)
+    resolve(fapi, hr, world, fin.emp, "2026-01-26", "present")
+    run = generate(fapi, hr, world)
+    fapi.post(hr, f"/payroll/runs/{run['id']}/submit")
+    accountant = world.accountant_a_all
+    fapi.post(accountant, f"/payroll/runs/{run['id']}/approve")
+    fapi.post(accountant, f"/payroll/runs/{run['id']}/finalize")
+    admin.execute(
+        text("UPDATE salonos.staff_members SET user_profile_id = :p WHERE id = :s"),
+        {"p": accountant.profile_id, "s": fin.emp},
+    )
+    admin.commit()
+    body = {
+        "amount": "25000.00",
+        "payment_date": "2026-02-01",
+        "payment_method": "bank_transfer",
+        "payment_reference": "SYN-OWN",
+    }
+    emp_line = line_for(run, fin.emp)
+    assert (
+        fapi.post(accountant, f"/payroll/lines/{emp_line['id']}/payments", body).status_code == 403
+    )
+    assert (
+        fapi.post(
+            accountant,
+            f"/payroll/runs/{run['id']}/pay",
+            {k: v for k, v in body.items() if k != "amount"},
+        ).status_code
+        == 403
+    )
+
+
 def test_whoever_prepared_a_payroll_cannot_approve_or_finalize_it_without_an_admin_reason(
     fapi: Api,
     world: World,

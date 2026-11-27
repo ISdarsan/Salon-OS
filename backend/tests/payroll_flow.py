@@ -62,6 +62,12 @@ def clear(api: Api, world: World, run_id: str) -> None:
                 },
             )
         admin.commit()
+        if unresolved:  # a day decided after the lines were calculated needs a recalculation (the rule since review C3)
+            api.post(
+                world.owner_a,
+                f"/branches/{detail['branch_id']}/payroll/runs",
+                {"period": str(detail["period_start"])[:7]},
+            )
 
 
 def step(api: Api, world: World, run_id: str, name: str, who: Any = None) -> Any:

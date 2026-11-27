@@ -7,7 +7,7 @@ import random
 import threading
 import uuid
 from collections import Counter
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -72,8 +72,9 @@ def visit(
     days_ago: int,
     status: str = "COMPLETED",
     branch: uuid.UUID | None = None,
+    base: date = TODAY,
 ) -> uuid.UUID:
-    day = (TODAY - timedelta(days=days_ago)).isoformat()
+    day = (base - timedelta(days=days_ago)).isoformat()
     appt = appointment(
         admin, world, branch or world.branch_a1, customer, None, p4.svc_known, status, day
     )
@@ -595,13 +596,13 @@ def test_winback_goes_only_to_consenting_at_risk_customers_once_per_lapse(
     no = new_customer(admin, world, "Silent Sheela")
     out = new_customer(admin, world, "Opted Out Om")
     fine = new_customer(admin, world, "Recent Rekha")
+    real = datetime.now(UTC).date()  # queueing refreshes churn with the real clock
     for c in (yes, no, out):
-        visit(admin, world, p4, c, 100)
-    visit(admin, world, p4, fine, 5)
+        visit(admin, world, p4, c, 100, base=real)
+    visit(admin, world, p4, fine, 5, base=real)
     consent(admin, world, yes, version, "granted")
     consent(admin, world, out, version, "granted")
     consent(admin, world, out, version, "withdrawn")
-    refresh(admin, world)  # the controlled clock: three lapsed, one recent
     ids = [str(x) for x in (yes, no, out, fine)]
     assert fapi.post(world.manager_a1, "/churn/queue-winback", {}).status_code == 403
     assert fapi.post(world.owner_b, "/churn/queue-winback", {}).status_code in (403, 404)
@@ -883,3 +884,36 @@ def test_0031_round_trip_keeps_old_messages(scratch_url: str) -> None:
         assert c.execute(text("SELECT count(*) FROM salonos.notification_outbox")).scalar_one() == 1
     command.upgrade(config, "head")
     engine.dispose()
+
+
+def test_winback_uses_fresh_verdicts_and_a_suppressed_message_gets_another_chance(
+    fapi: Api, database: Database, admin: Connection, world: World, p4: P4
+) -> None:
+    version = publish_marketing_text(admin, world)
+    real = datetime.now(UTC).date()
+    booked, late = (
+        new_customer(admin, world, "Booked Since"),
+        new_customer(admin, world, "Late Consent"),
+    )
+    for c in (booked, late):
+        visit(admin, world, p4, c, 100, base=real)
+        consent(admin, world, c, version, "granted") if c == booked else None
+    fapi.post(world.owner_a, "/churn/refresh")  # both at risk
+    visit(
+        admin, world, p4, booked, -3, status="CONFIRMED", base=real
+    )  # she books AFTER the refresh
+    r = fapi.post(
+        world.owner_a, "/churn/queue-winback", {"customer_ids": [str(booked), str(late)]}
+    ).json()
+    assert r == {
+        "queued": 0,
+        "suppressed": 1,
+        "duplicate": 0,
+        "skipped": 1,
+    }  # booked is excluded, late has no consent
+    consent(admin, world, late, version, "granted")
+    again = fapi.post(world.owner_a, "/churn/queue-winback", {"customer_ids": [str(late)]}).json()
+    assert again == {"queued": 1, "suppressed": 0, "duplicate": 0, "skipped": 0}
+    provider = Watching()
+    process_outbox(database, provider, limit=BIG, now=datetime.now(UTC) + timedelta(minutes=1))
+    assert any(m.idempotency_key.startswith(f"winback:{late}:") for m in provider.inner.messages)

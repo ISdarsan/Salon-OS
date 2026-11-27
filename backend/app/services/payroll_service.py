@@ -582,8 +582,18 @@ def resolve_day(
             StaffMember.organization_id == org, StaffMember.id == body.staff_id
         )
     ).first()
-    if staff is None:
-        raise NotFoundError()
+    if (
+        staff is None
+        or session.scalar(
+            select(StaffBranchAssignment.id).where(
+                StaffBranchAssignment.organization_id == org,
+                StaffBranchAssignment.staff_id == body.staff_id,
+                StaffBranchAssignment.branch_id == branch_id,
+            )
+        )
+        is None
+    ):
+        raise NotFoundError()  # not an employee of this branch: no cross-branch decisions
     facts = _day_facts(session, org, branch_id, body.staff_id, body.work_date, body.work_date)
     if not calc.is_unresolved(facts.get(body.work_date, calc.DayFacts())) and not any(
         True
@@ -923,6 +933,27 @@ def submit(
     run = _transition(session, ctx, org, run_id, ("DRAFT",), Perm.PAYROLL_REVIEW)
     if run.employee_count == 0:
         raise UnprocessableError("This payroll has no employees; nothing to submit.")
+    stale = session.scalars(
+        select(PayrollDayResolution.id)
+        .where(
+            PayrollDayResolution.organization_id == org,
+            PayrollDayResolution.staff_id.in_(
+                select(PayrollLine.staff_id).where(
+                    PayrollLine.organization_id == org, PayrollLine.run_id == run.id
+                )
+            ),
+            PayrollDayResolution.work_date >= run.period_start,
+            PayrollDayResolution.work_date <= run.period_end,
+            PayrollDayResolution.resolved_at > run.generated_at,
+        )
+        .limit(1)
+    ).first()
+    if (
+        stale is not None
+    ):  # a day was decided after the lines were calculated: they may be out of date
+        raise ConflictError(
+            "A day was resolved after this payroll was calculated. Recalculate it first."
+        )
     unresolved, exceptions = _open_items(session, org, run)
     if unresolved or exceptions:
         raise UnprocessableError(
@@ -1204,6 +1235,13 @@ def _record_payment(
     amount: Decimal,
     body: PayrollPay | PayrollLinePay,
 ) -> None:
+    own = session.scalar(
+        select(StaffMember.user_profile_id).where(
+            StaffMember.organization_id == org, StaffMember.id == line.staff_id
+        )
+    )
+    if own is not None and own == ctx.profile_id:
+        raise ForbiddenError("Nobody records the payment of their own salary.")
     session.add(
         PayrollPayment(
             organization_id=org,

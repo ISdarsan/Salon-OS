@@ -115,7 +115,7 @@ def upgrade() -> None:
             p_payload jsonb, p_key text, p_appointment uuid DEFAULT NULL, p_not_before timestamptz DEFAULT NULL)
         RETURNS TABLE (o_id uuid, o_outcome text)
         LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-        DECLARE v_id uuid; v_phone text := p_phone; v_status text := 'pending'; v_reason text;
+        DECLARE v_id uuid; v_phone text := p_phone; v_status text := 'pending'; v_reason text; v_old text;
         BEGIN
             IF p_category NOT IN ('transactional', 'marketing') THEN
                 RAISE EXCEPTION 'unknown message category' USING ERRCODE = 'check_violation';
@@ -123,14 +123,6 @@ def upgrade() -> None:
             IF {PRIV}.auth_user_id() IS NOT NULL THEN
                 IF p_category <> 'marketing' OR NOT {PRIV}.has_permission(p_org, NULL, 'marketing.send') THEN
                     RAISE EXCEPTION 'not allowed to queue this message' USING ERRCODE = 'insufficient_privilege';
-                END IF;
-            END IF;
-            IF p_key IS NOT NULL THEN
-                SELECT n.id INTO v_id FROM salonos.notification_outbox n
-                 WHERE n.organization_id = p_org AND n.idempotency_key = p_key;
-                IF FOUND THEN
-                    RETURN QUERY SELECT v_id, 'duplicate'::text;
-                    RETURN;
                 END IF;
             END IF;
             IF p_category = 'marketing' THEN
@@ -151,6 +143,23 @@ def upgrade() -> None:
                          WHERE cc.organization_id = p_org AND cc.customer_id = p_customer AND cv.purpose = 'marketing'
                          ORDER BY cc.recorded_at DESC, cc.id DESC LIMIT 1), false) THEN
                     v_status := 'suppressed'; v_reason := 'no_consent';
+                END IF;
+            END IF;
+            IF p_key IS NOT NULL THEN
+                SELECT n.id, n.status INTO v_id, v_old FROM salonos.notification_outbox n
+                 WHERE n.organization_id = p_org AND n.idempotency_key = p_key;
+                IF FOUND THEN
+                    -- a message that was only suppressed (no consent yet) is given another chance once it would pass
+                    IF v_old = 'suppressed' AND p_category = 'marketing' AND v_status = 'pending' THEN
+                        UPDATE salonos.notification_outbox
+                           SET status = 'pending', suppressed_reason = NULL, recipient_phone = v_phone,
+                               available_at = coalesce(p_not_before, now())
+                         WHERE id = v_id;
+                        RETURN QUERY SELECT v_id, 'queued'::text;
+                        RETURN;
+                    END IF;
+                    RETURN QUERY SELECT v_id, 'duplicate'::text;
+                    RETURN;
                 END IF;
             END IF;
             INSERT INTO salonos.notification_outbox

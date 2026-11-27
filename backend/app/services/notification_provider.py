@@ -183,7 +183,7 @@ def process_outbox(
                     {"t": now, "i": row_id},
                 )
             except Exception as error:
-                logger.exception("outbox delivery failed", extra={"kind": kind})
+                logger.error("outbox delivery failed: %s (%s)", kind, type(error).__name__)
                 failed = attempts + 1 >= MAX_ATTEMPTS
                 delay = BACKOFF[min(attempts, len(BACKOFF) - 1)]
                 connection.execute(

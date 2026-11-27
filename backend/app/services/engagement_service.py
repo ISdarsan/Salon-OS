@@ -114,7 +114,15 @@ def queue_winback(
     """Queue one marketing 'we miss you' message per at-risk customer and lapse (the key holds the last visit date)."""
     if not ctx.has_permission(Perm.MARKETING_SEND, org, None):
         raise ForbiddenError()
-    query = select(ChurnStatus).where(ChurnStatus.organization_id == org)
+    # the verdicts are recomputed first: a booking made since the last refresh must exclude the customer
+    session.execute(
+        text("SELECT salonos_private.refresh_churn(:o, :n)"), {"o": org, "n": datetime.now(UTC)}
+    )
+    query = (
+        select(ChurnStatus)
+        .where(ChurnStatus.organization_id == org)
+        .execution_options(populate_existing=True)
+    )
     if customer_ids is not None:
         query = query.where(ChurnStatus.customer_id.in_(customer_ids))
     rows = list(session.scalars(query.order_by(ChurnStatus.customer_id)))
