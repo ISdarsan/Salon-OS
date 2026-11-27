@@ -254,12 +254,12 @@ def test_s3_low_rating_end_to_end_and_free_text_never_enters_a_case(ag: AG, p4: 
     assert "hunter2" not in json.dumps(detail)
     prop = next(p for p in detail["proposals"] if p["action_key"] == "cx.complaint_followup")
     assert (
-        ag.api.post(ag.world.owner_a, f"/agent-proposals/{prop['id']}/approve", {}).status_code
+        ag.api.post(ag.world.manager_a1, f"/agent-proposals/{prop['id']}/approve", {}).status_code
         == 200
     )
     # a customer without a phone number cannot be messaged: refused, nothing queued, and it can be retried later
     refused = ag.api.post(
-        ag.world.owner_a, f"/agent-proposals/{prop['id']}/execute", {"parameters": {}}
+        ag.world.manager_a1, f"/agent-proposals/{prop['id']}/execute", {"parameters": {}}
     )
     assert refused.status_code == 422
     ag.admin.execute(
@@ -268,9 +268,19 @@ def test_s3_low_rating_end_to_end_and_free_text_never_enters_a_case(ag: AG, p4: 
     )
     ag.admin.commit()
     done = ag.api.post(
-        ag.world.owner_a, f"/agent-proposals/{prop['id']}/execute", {"parameters": {}}
+        ag.world.manager_a1, f"/agent-proposals/{prop['id']}/execute", {"parameters": {}}
     )
     assert done.status_code == 201, done.text
+    audit = ag.admin.execute(
+        text(
+            "SELECT metadata FROM salonos.audit_logs WHERE action = 'agent.proposal.approved' AND resource_id = :r"
+        ),
+        {"r": prop["id"]},
+    ).one()[0]
+    assert (audit["self_decided"], audit["risk"]) == (
+        True,
+        "consequential",
+    )  # audited as a self-decision
     queued = ag.admin.execute(
         text(
             "SELECT count(*) FROM salonos.notification_outbox WHERE organization_id = :o "
@@ -295,7 +305,7 @@ def _shortfall(ag: AG, p4: P4, name: str, on_hand: str, per_service: str) -> uui
             "s": p4.svc_known,
             "p": product,
             "q": per_service,
-            "u": ag.world.owner_a.profile_id,
+            "u": ag.world.manager_a1.profile_id,
         },
     )
     for days in (2, 3):
@@ -585,12 +595,13 @@ def test_s2_stylist_on_leave_end_to_end_only_a_named_free_stylist_can_take_the_b
     ]
     prop = next(p for p in detail["proposals"] if p["action_key"] == "scheduling.reassign_booking")
     assert (
-        ag.api.post(ag.world.owner_a, f"/agent-proposals/{prop['id']}/approve", {}).status_code
+        ag.api.post(ag.world.manager_a1, f"/agent-proposals/{prop['id']}/approve", {}).status_code
         == 200
     )
+    # C4 fixes item 3: the Manager who started this case decides and executes it (audited as a self-decision)
     # a stylist the proposal did not name cannot be chosen
     wrong = ag.api.post(
-        ag.world.owner_a,
+        ag.world.manager_a1,
         f"/agent-proposals/{prop['id']}/execute",
         {"parameters": {"staff_id": str(away)}},
     )
@@ -600,7 +611,7 @@ def test_s2_stylist_on_leave_end_to_end_only_a_named_free_stylist_can_take_the_b
     ).scalar_one()
     assert staff_of() == away
     done = ag.api.post(
-        ag.world.owner_a,
+        ag.world.manager_a1,
         f"/agent-proposals/{prop['id']}/execute",
         {"parameters": {"staff_id": str(free)}},
     )
@@ -808,3 +819,35 @@ def test_s4_agents_use_the_model_on_the_case_findings_and_the_orchestrator_trace
     events = [t["event"] for t in oversight["trace"]]
     assert events[0] == "case_read" and events[-1] == "handed_over" and "routed" in events
     assert [t["n"] for t in oversight["trace"]] == list(range(1, len(events) + 1))
+
+
+def test_the_manager_may_decide_their_own_s2_and_s3_proposals_but_not_other_consequential_ones(
+    ag: AG,
+) -> None:
+    """C4 fixes item 3: S1 (stock) keeps the separation rule at service level AND in the database; S2/S3 are exempt only
+    by name, in the constraint and the row-level-security policy (migration 0034), and the decision is audited."""
+    import uuid as _uuid
+
+    from sqlalchemy.exc import DBAPIError
+
+    _product, pid, _detail = _s1_proposal(ag, "Self Decision Product")
+    refused = ag.api.post(ag.world.manager_a1, f"/agent-proposals/{pid}/approve", {})
+    assert refused.status_code in (403, 409, 422), (
+        refused.text
+    )  # the stock proposal still needs another person
+    row = ag.admin.execute(
+        text("SELECT status FROM salonos.agent_proposals WHERE id = :p"), {"p": pid}
+    ).scalar_one()
+    assert row == "pending"
+    with pytest.raises(DBAPIError, match="ck_agent_proposals_self_decision"):
+        ag.admin.execute(
+            text(
+                "UPDATE salonos.agent_proposals SET status = 'approved', decided_by = requested_by, "
+                "decided_at = now() WHERE id = :p"
+            ),
+            {"p": _uuid.UUID(str(pid))},
+        )
+    ag.admin.rollback()
+    from app.services.agents.approval_service import SELF_DECIDABLE
+
+    assert {"scheduling.reassign_booking", "cx.complaint_followup"} == SELF_DECIDABLE

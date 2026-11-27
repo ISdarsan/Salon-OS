@@ -6,7 +6,9 @@ into a business action, and a future executor must be a separate, explicitly ver
 Rules (each also enforced by row-level security or a constraint, so a missed check here still fails closed):
   * only a human with `agent.approve` AT THE PROPOSAL'S BRANCH may decide (the agent is not a user and has no grants);
   * if the proposal names a required permission, the approver must hold it at that branch too;
-  * the approver must not be the person who started the run (separation of duties);
+  * the approver must not be the person who started the run (separation of duties), EXCEPT for the two scenario actions
+    in SELF_DECIDABLE (the branch Manager decides the S2 and S3 proposals of a case they started; audited, also enforced
+    by the database, migration 0034);
   * a decided proposal is final.
 """
 
@@ -30,6 +32,9 @@ from app.services.agents.errors import (
     RunNotCompletedError,
 )
 from app.services.agents.registry import ADVISORY, normalize_risk
+
+# Mirrors the constraint and policy of migration 0034. Everything else keeps the separation rule.
+SELF_DECIDABLE = frozenset({"scheduling.reassign_booking", "cx.complaint_followup"})
 
 
 def get_proposal(
@@ -80,7 +85,7 @@ def decide_proposal(
         raise RunNotCompletedError()
     risk = normalize_risk(proposal.risk)  # fail closed: anything unknown is consequential
     self_decision = proposal.requested_by == ctx.profile_id
-    if self_decision and risk != ADVISORY:
+    if self_decision and risk != ADVISORY and proposal.action_key not in SELF_DECIDABLE:
         raise ProposalDecisionError(
             "A consequential proposal must be decided by someone other than the person who started the run."
         )
