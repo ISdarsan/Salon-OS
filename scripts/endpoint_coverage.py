@@ -32,11 +32,42 @@ NOT_A_SCREEN = {
 }
 
 NL = chr(10)
-STRING = re.compile(r"[`'\"]([^`'\"\n]*?/[^`'\"\n]*)[`'\"]")
+STRING = re.compile(r"(?P<quote>[`'\"])(?P<value>[^`'\"]*[/?][^`'\"]*)(?P=quote)")
+CALL = re.compile(
+    r"\bapi(?P<method>Get|Post|Put|Patch|Delete)\s*(?:<[^\n;]+?>)?\s*\(\s*"
+    r"(?:`(?P<backtick>[^`]*)`|'(?P<single>[^']*)'|\"(?P<double>[^\"]*)\")",
+    re.IGNORECASE,
+)
 
 
 def segs(path: str) -> list[str]:
     return ["{}" if s.startswith("{") else s for s in path.strip("/").split("/") if s]
+
+
+def normalize(path: str) -> list[str]:
+    path = path.split("?", 1)[0]
+    path = re.sub(r"^/api/v1", "", path)
+    def placeholder(match: re.Match[str]) -> str:
+        value = match.group(0)
+        if value.startswith("${base(") or value.startswith("${org("):
+            return "/organizations/{organization_id}"
+        if value.startswith("${salon("):
+            return "/public/{slug}"
+        return "{}"
+
+    path = re.sub(r"\$\{[^}]+\}", placeholder, path)
+    path = re.sub(r"\{[^}/]+\}", "{}", path)
+    parts = segs(path)
+    # Service helpers sometimes include a display prefix such as /o/{org}; registry uses organizations/{organization_id}.
+    if parts[:1] == ["o"] and parts[1:] and parts[1] != "{}":
+        parts = ["organizations", "{}", *parts[2:]]
+    return parts
+
+
+def exact_match(method: str, backend_path: str, frontend_path: str) -> bool:
+    want = normalize(backend_path)
+    got = normalize(frontend_path)
+    return len(want) == len(got) and all(a == b or "{}" in (a, b) for a, b in zip(want, got))
 
 
 def main(out: Path) -> None:
@@ -51,22 +82,15 @@ def main(out: Path) -> None:
     report_keys = set(re.findall(r"'((?:financial|appointments|customers|inventory|staff|experience|insights)[a-z-]*)'", files[SRC / "types" / "reports.ts"]))
 
     def service_for(method: str, path: str) -> tuple[str, str] | None:
-        want = segs(path)
         for file, text in service_files.items():
-            for m in STRING.finditer(text):
-                s = re.sub(r"\$\{[^}]*\}", "{}", m.group(1)).split("?")[0].rstrip("/")
-                got = segs(s)
-                if not got or got == ["{}"] or len(got) > len(want):
-                    continue
-                tail = want[-len(got) :]
-                if len(got) >= min(2, len(want)) and all(a == b or "{}" in (a, b) for a, b in zip(got, tail)):
-                    # the object (`export const xApi = {`) and the property defined on this or the line above
-                    head = text[: m.start()]
-                    objects = re.findall(r"^export const ([A-Za-z0-9_]+)\s*=\s*\{", head, re.M)
-                    begin = m.start()
-                    for _ in range(4):  # a few lines up: the definition can start above the URL
-                        begin = max(0, text.rfind(NL, 0, begin - 1)) if begin > 0 else 0
-                    window = text[begin : m.end()]
+            for m in CALL.finditer(text):
+                url = m.group("backtick") or m.group("single") or m.group("double") or ""
+                http = m.group("method").upper()
+                http = {"GET": "GET", "POST": "POST", "PUT": "PUT", "PATCH": "PATCH", "DELETE": "DELETE"}[http]
+                if http == method and exact_match(method, path, url):
+                    objects = re.findall(r"^export const ([A-Za-z0-9_]+)\s*=\s*\{", text[: m.start()], re.M)
+                    begin = max(0, text.rfind(NL, 0, m.start()))
+                    window = text[begin:m.end()]
                     names = re.findall(r"^\s{2}(?:async )?([A-Za-z0-9_]+)\s*[:(<]", window, re.M)
                     return file.name, f"{objects[-1] if objects else '?'}.{names[-1] if names else '?'}"
         return None
@@ -79,6 +103,23 @@ def main(out: Path) -> None:
             if re.search(rf"\b{re.escape(name)}\b", text):
                 pages.append(str(file.relative_to(SRC)).replace("\\", "/"))
         return sorted(pages)[:4]
+
+    backend_keys = {(r["method"], tuple(normalize(r["path"]))) for r in registry}
+    frontend_calls: list[tuple[str, str, str]] = []
+    for file, text in service_files.items():
+        for m in CALL.finditer(text):
+            url = m.group("backtick") or m.group("single") or m.group("double") or ""
+            if not url:
+                continue
+            method = m.group("method").upper()
+            method = {"GET": "GET", "POST": "POST", "PUT": "PUT", "PATCH": "PATCH", "DELETE": "DELETE"}[method]
+            frontend_calls.append((method, url, str(file.relative_to(SRC)).replace("\\", "/")))
+    reverse_gaps = [
+        (method, url, file)
+        for method, url, file in frontend_calls
+        if (method, tuple(normalize(url))) not in backend_keys
+        and "reportPath" not in url
+    ]
 
     rows, gaps = [], []
     for r in registry:
@@ -121,10 +162,26 @@ def main(out: Path) -> None:
         lines.append(
             f"| {method} | `{path.replace('/organizations/{organization_id}', '/o/{org}')}` | {', '.join(perms) or '-'} | {service} | {', '.join(screens) or '-'} | {note} |"
         )
+    lines.extend(
+        [
+            "",
+            "## Reverse check: frontend calls without a real backend route",
+            "",
+            "| Method | Frontend URL template | Service file |",
+            "|---|---|---|",
+        ]
+    )
+    if reverse_gaps:
+        for method, url, file in sorted(set(reverse_gaps)):
+            lines.append(f"| {method} | `{url}` | {file} |")
+    else:
+        lines.append("| - | None | - |")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"routes={len(rows)} gaps={len(gaps)}")
+    print(f"routes={len(rows)} backend_gaps={len(gaps)} reverse_gaps={len(reverse_gaps)}")
     for g in gaps:
         print("GAP", *g)
+    for g in reverse_gaps:
+        print("REVERSE_GAP", *g)
 
 
 if __name__ == "__main__":
