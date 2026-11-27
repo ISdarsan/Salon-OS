@@ -36,7 +36,7 @@ Last updated: 2026-11-27 (after "C4 fixes"). Everything is local; **nothing is p
 
 ## Test results (C4 fixes)
 * Backend, full suite: **1978 passed, 18 skipped** (the skips are the opt-in live-model tests). Two tests that need pytest's log capture errored only because the run disabled that plugin; they pass when run normally (2 passed). Ruff, ruff format, mypy (220 files) and the secret scan are clean.
-* Frontend: lint 0 errors, type check clean, build succeeds, **350 tests passed** in 22 files (run from `D:\SalonOSrontend`; a lowercase drive letter breaks Vitest), plus one browser test (`e2e/demo-flow.spec.ts`, stubbed API) passed.
+* Frontend: lint 0 errors, type check clean, build succeeds, **350 tests passed** in 22 files (run from `D:/SalonOS/frontend`; a lowercase drive letter breaks Vitest), plus one browser test (`e2e/demo-flow.spec.ts`, stubbed API) passed.
 
 ## Stop conditions to remember (section 10)
 Hosted database action; push/merge/deploy; deleting data or files not created by me; secrets or paid services; role or data migration on real data; missing business or legal value that blocks work; conflict with the master prompt; a failure that can only be fixed by weakening a safeguard.
