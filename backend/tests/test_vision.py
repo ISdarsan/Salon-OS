@@ -85,7 +85,7 @@ def box(cx: float, cy: float, score: float = 0.9, half: float = 20) -> Detection
 
 @pytest.fixture
 def settings(ag: AG, tmp_path: Path) -> Iterator[Settings]:
-    s = Settings(_env_file=None, environment="test", vision_storage_dir=str(tmp_path))  # type: ignore[call-arg]
+    s = Settings(_env_file=None, environment="test", vision_storage_dir=str(tmp_path))
     ag.api.client.app.dependency_overrides[get_settings] = lambda: s  # type: ignore[attr-defined]
     yield s
     ag.api.client.app.dependency_overrides.pop(get_settings, None)  # type: ignore[attr-defined]
@@ -224,7 +224,7 @@ def test_upload_refuses_non_images_huge_files_and_people_without_the_right(
         environment="test",
         vision_storage_dir=settings.vision_storage_dir,
         vision_max_upload_bytes=100_000,
-    )  # type: ignore[call-arg]
+    )
     ag.api.client.app.dependency_overrides[get_settings] = lambda: tiny  # type: ignore[attr-defined]
     assert _upload(ag, ag.world.manager_a1, sharp_jpeg(size=(4000, 4000))).status_code == 413
     ag.api.client.app.dependency_overrides[get_settings] = lambda: settings  # type: ignore[attr-defined]
@@ -240,7 +240,7 @@ def test_an_oversized_body_is_refused_before_it_is_read_and_a_chunked_one_while_
         environment="test",
         vision_storage_dir=settings.vision_storage_dir,
         vision_max_upload_bytes=100_000,
-    )  # type: ignore[call-arg]
+    )
     ag.api.client.app.dependency_overrides[get_settings] = lambda: tiny  # type: ignore[attr-defined]
     big = b"x" * 150_000
     before = ag.admin.execute(text("SELECT count(*) FROM salonos.shelf_photos")).scalar_one()
@@ -267,7 +267,7 @@ def test_a_person_has_a_daily_upload_quota_counted_from_stored_photos(
         environment="test",
         vision_storage_dir=settings.vision_storage_dir,
         vision_user_daily_photos=2,
-    )  # type: ignore[call-arg]
+    )
     ag.api.client.app.dependency_overrides[get_settings] = lambda: limited  # type: ignore[attr-defined]
     ag.admin.execute(  # photos other tests uploaded today must not count here
         text("UPDATE salonos.shelf_photos SET uploaded_at = uploaded_at - interval '25 hours'")
@@ -698,6 +698,6 @@ def test_a_hung_detector_is_killed_and_the_next_photo_gets_a_fresh_process(tmp_p
 
 def test_photo_retention_stays_at_thirty_days_by_default() -> None:
     """C4 fixes, item 8: the default and the documented example both say 30 days; the owner may change it later."""
-    assert Settings(_env_file=None, environment="test").vision_retention_days == 30  # type: ignore[call-arg]
+    assert Settings(_env_file=None, environment="test").vision_retention_days == 30
     example = (Path(__file__).resolve().parents[1] / ".env.example").read_text(encoding="utf-8")
     assert "VISION_RETENTION_DAYS=30" in example

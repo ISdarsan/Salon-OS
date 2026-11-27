@@ -44,6 +44,7 @@ Resume rule: if the owner types `continue`, read this file and the final prompt,
 * **Task 1:** Owner personal menu/routes are role-gated; existing HR and Accountant role edits are preserved; HR lands on `/today`; Owner-only branch create/edit, business-hours and closures UI/server support was added; demo seed/front-desk account labels were removed. Today summary API/UI uses branch local dates and never labels unmarked scheduled staff as absent.
 * **Task 2:** `docs/master/ROLE_FEATURE_AUDIT.md` added from navigation, route guards, FastAPI authz registry, role bundles and matrix. It includes per-role feature tables, suggested missing/unneeded items, priorities and owner questions. Live-screen checks are marked where not run.
 * **Task 3:** `scripts/endpoint_coverage.py` now matches HTTP method and normalized full path, and adds a reverse frontend-to-backend check. The generated report must be reviewed as a real gap report; dynamic URL helpers still need parser follow-up and are not accepted as “0 gaps”.
+* **Task 4:** backend `mypy app tests` passes with no issues in 378 source files. Fixes were type annotations/test typing only; no assertions or safeguards were weakened.
 
 ## Blockers / open items
 * **Credential rotation (D-017):** hard blocker before real data, any push, deployment, staging or other users. Do not connect to the hosted database.

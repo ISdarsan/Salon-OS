@@ -47,7 +47,7 @@ def _settings(**overrides: Any) -> Settings:
         "rate_limit_trusted_proxy_hops": 1,  # tests choose the client address through X-Forwarded-For
     }
     base.update(overrides)
-    return Settings(_env_file=None, **base)  # type: ignore[call-arg]
+    return Settings(_env_file=None, **base)
 
 
 @pytest.fixture
@@ -217,6 +217,7 @@ def test_slots_follow_the_rules_of_the_master_prompt(
 # --------------------------------------------------------------------------- the whole flow
 def test_full_flow_holds_the_slot_and_the_manage_link_works(
     web: TestClient,
+    database: Database,
     admin: Connection,
     salon: dict[str, Any],
     world: World,
@@ -280,7 +281,6 @@ def test_full_flow_holds_the_slot_and_the_manage_link_works(
         ).scalar_one()
         == token
     )
-    database = web.app.dependency_overrides[get_database]()
     assert process_outbox(database, provider) >= 1
     assert any(m.phone == PHONE and m.kind == "booking_requested" for m in provider.messages)
 
@@ -533,9 +533,12 @@ def test_resend_cooldown_and_per_phone_and_per_address_limits(
         public_otp_cooldown_seconds=30, public_otp_phone_per_hour=3, public_otp_ip_per_hour=4
     )
     with TestClient(app) as limited:
-        ask = lambda phone, ip="198.51.100.1": limited.post(  # noqa: E731
-            _url(salon, "/otp/request"), json={"phone": phone}, headers={"X-Forwarded-For": ip}
-        )
+        def ask(phone: str, ip: str = "198.51.100.1") -> Any:
+            return limited.post(
+                _url(salon, "/otp/request"),
+                json={"phone": phone},
+                headers={"X-Forwarded-For": ip},
+            )
         assert ask("+14155550201").status_code == 202
         assert ask("+14155550201").status_code == 429  # cooldown: resend too soon
         assert "retry-after" in {k.lower() for k in ask("+14155550201").headers}
@@ -996,15 +999,15 @@ def test_public_booking_with_the_fake_provider_cannot_start_in_production() -> N
         Settings(
             _env_file=None,
             environment="production",
-            public_booking_enabled=True,  # type: ignore[call-arg]
+            public_booking_enabled=True,
             public_link_secret="x" * 40,
         )
     # disabled in production it is fine; a secret is required elsewhere when enabled
-    Settings(_env_file=None, environment="production", public_booking_enabled=False)  # type: ignore[call-arg]
+    Settings(_env_file=None, environment="production", public_booking_enabled=False)
     with pytest.raises(ValueError, match="PUBLIC_LINK_SECRET"):
-        Settings(_env_file=None, environment="staging", public_booking_enabled=True)  # type: ignore[call-arg]
+        Settings(_env_file=None, environment="staging", public_booking_enabled=True)
     with pytest.raises(RuntimeError):
-        get_provider(Settings(_env_file=None, environment="production"))  # type: ignore[call-arg]
+        get_provider(Settings(_env_file=None, environment="production"))
 
 
 def test_the_fake_provider_logs_neither_codes_nor_numbers(caplog: pytest.LogCaptureFixture) -> None:
@@ -1052,7 +1055,7 @@ from tests.test_phase4_migration import scratch_url  # noqa: E402, F401
 def test_enabling_public_booking_always_needs_a_secret_outside_tests() -> None:
     for env in ("local", "staging"):
         with pytest.raises(ValueError, match="PUBLIC_LINK_SECRET"):
-            Settings(_env_file=None, environment=env, public_booking_enabled=True)  # type: ignore[call-arg]
+            Settings(_env_file=None, environment=env, public_booking_enabled=True)
 
 
 def test_duplicate_numbers_are_flagged_in_the_database_whoever_writes_them(

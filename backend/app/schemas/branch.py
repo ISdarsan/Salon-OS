@@ -34,6 +34,7 @@ class BranchCreate(BaseModel):
     def _validate_code(cls, value: str) -> str:
         if not _CODE.match(value):
             raise ValueError("branch_code may contain letters, digits, '-' and '_' only")
+        return value
 
 
 class BranchUpdate(BaseModel):
@@ -61,6 +62,7 @@ class BranchUpdate(BaseModel):
     def _validate_code(cls, value: str | None) -> str | None:
         if value is not None and not _CODE.match(value):
             raise ValueError("branch_code may contain letters, digits, '-' and '_' only")
+        return value
         return value
 
 

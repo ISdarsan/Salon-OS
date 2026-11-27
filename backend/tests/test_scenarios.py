@@ -170,10 +170,11 @@ def test_s1_shelf_discrepancy_end_to_end(ag: AG) -> None:
     assert len(proposals) == 1 and proposals[0]["status"] == "pending"
 
     # nothing changed in the ledger until a person decides
-    level = lambda: ag.admin.execute(  # noqa: E731
-        text("SELECT quantity FROM salonos.stock_levels WHERE product_id = :p AND branch_id = :b"),
-        {"p": product, "b": ag.world.branch_a1},
-    ).scalar_one()
+    def level() -> Any:
+        return ag.admin.execute(
+            text("SELECT quantity FROM salonos.stock_levels WHERE product_id = :p AND branch_id = :b"),
+            {"p": product, "b": ag.world.branch_a1},
+        ).scalar_one()
     assert level() == 10
     pid = proposals[0]["id"]
     assert ag.api.post(ag.world.owner_a, f"/agent-proposals/{pid}/approve", {}).status_code == 200
@@ -369,7 +370,9 @@ def test_a_person_without_agent_run_cannot_start_a_case(ag: AG) -> None:
     assert case is not None
     response = _start(ag, ag.world.customer_a, case["id"])
     assert response.status_code in (403, 404)
-    assert _case_for(ag, "S1", "observation_id", str(obs))["status"] == "open"  # type: ignore[index]
+    after_refusal = _case_for(ag, "S1", "observation_id", str(obs))
+    assert after_refusal is not None
+    assert after_refusal["status"] == "open"
     # a manager of ANOTHER branch cannot see or start it either
     other = _start(ag, ag.manager_a2, case["id"])
     assert other.status_code in (403, 404)
@@ -518,13 +521,14 @@ def test_s5_churn_winback_end_to_end_consent_decides_who_is_messaged(ag: AG, p4:
         ag.api.post(ag.world.owner_a, f"/agent-proposals/{prop['id']}/approve", {}).status_code
         == 200
     )
-    sent = lambda c: ag.admin.execute(  # noqa: E731
-        text(
-            "SELECT count(*) FROM salonos.notification_outbox WHERE organization_id = :o AND customer_id = :c "
-            "AND category = 'marketing' AND status <> 'suppressed'"
-        ),
-        {"o": ag.world.org_a, "c": c},
-    ).scalar_one()
+    def sent(customer_id: uuid.UUID) -> Any:
+        return ag.admin.execute(
+            text(
+                "SELECT count(*) FROM salonos.notification_outbox WHERE organization_id = :o AND customer_id = :c "
+                "AND category = 'marketing' AND status <> 'suppressed'"
+            ),
+            {"o": ag.world.org_a, "c": customer_id},
+        ).scalar_one()
     assert sent(yes) == 0  # approval alone queues nothing
     done = ag.api.post(
         ag.world.owner_a, f"/agent-proposals/{prop['id']}/execute", {"parameters": {}}
@@ -606,9 +610,10 @@ def test_s2_stylist_on_leave_end_to_end_only_a_named_free_stylist_can_take_the_b
         {"parameters": {"staff_id": str(away)}},
     )
     assert wrong.status_code >= 400
-    staff_of = lambda: ag.admin.execute(  # noqa: E731
-        text("SELECT staff_id FROM salonos.appointments WHERE id = :a"), {"a": appt[0]}
-    ).scalar_one()
+    def staff_of() -> Any:
+        return ag.admin.execute(
+            text("SELECT staff_id FROM salonos.appointments WHERE id = :a"), {"a": appt[0]}
+        ).scalar_one()
     assert staff_of() == away
     done = ag.api.post(
         ag.world.manager_a1,
@@ -1015,7 +1020,8 @@ def test_s4_reorder_against_the_manager_limit_is_flagged_for_the_admin(ag: AG, p
 def test_reorder_conflict_rules_over_the_limit_and_the_estimated_value() -> None:
     from app.services.agents.business.orchestrator import _reorder_conflicts
 
-    kinds = lambda **f: [c.kind for c in _reorder_conflicts(f)]  # noqa: E731
+    def kinds(**facts: Any) -> list[str]:
+        return [c.kind for c in _reorder_conflicts(facts)]
     assert kinds(reorder_manager_limit=None, order_value_estimate="10.00") == [
         "reorder_limit_not_set"
     ]

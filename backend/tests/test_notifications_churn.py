@@ -45,7 +45,7 @@ BIG = 1000  # leftovers of other tests may share the outbox; never starve our ro
 
 
 def _settings() -> Settings:
-    return Settings(_env_file=None, environment="test", public_booking_enabled=True)  # type: ignore[call-arg]
+    return Settings(_env_file=None, environment="test", public_booking_enabled=True)
 
 
 def phone() -> str:
@@ -305,6 +305,7 @@ class Watching:
 
     def __init__(self, fail: dict[str, int] | None = None, lose_ack: bool = False) -> None:
         self.inner = FakeProvider()
+        self.requires_approved_templates = False
         self.calls: Counter[str] = Counter()
         self.fail = dict(fail or {})
         self.lose_ack = lose_ack
