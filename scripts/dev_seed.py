@@ -170,6 +170,11 @@ def seed_domain(url: str, api_base: str, tokens: dict[str, str], people: dict[st
     hr = ApiClient(api_base, org, tokens["hr"])
     result: dict[str, Any] = {}
 
+    # --- the owner opts the agents in (the demo does what an owner would do on the Agents screen). Until this is done no agent
+    # runs and the worker starts no case by itself (final build Phase 3). Proposals still wait for a person to approve.
+    for agent_key in ("orchestrator", "inventory", "scheduling", "quality", "customer_experience"):
+        admin.put(f"/agents/{agent_key}/enablement", {"enabled": True})
+
     # --- billing prerequisites: a synthetic seller identity (an invented GST number, shown as such) --------------------
     for bid in (d1, d2):
         admin.put(

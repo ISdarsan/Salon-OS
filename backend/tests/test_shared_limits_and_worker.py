@@ -203,6 +203,9 @@ def test_alerts_report_a_missing_or_stale_worker_and_clear_after_a_cycle(
 ) -> None:
     with database.admin_connection() as connection:
         connection.execute(text("DELETE FROM salonos_private.worker_runs"))
+        connection.execute(
+            text("DELETE FROM salonos.notification_outbox")
+        )  # other tests share this database
         connection.commit()
     assert [a.code for a in check_alerts(database)] == ["worker_never_ran"]
     assert run_guarded_cycle(database, _settings(), FakeProvider()) is not None

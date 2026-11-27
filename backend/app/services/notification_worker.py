@@ -32,7 +32,7 @@ from app.services.audit_service import record_audit_event
 from app.services.notification_provider import Provider, process_outbox
 from app.services.scenarios.cases import dispatch_events
 from app.services.scenarios.detectors import detect_all
-from app.services.scenarios.engine import run_queued_cases
+from app.services.scenarios.engine import auto_start_cases, run_queued_cases
 from app.services.vision.detector import Detector
 from app.services.vision.pipeline import process_photos, purge_expired
 
@@ -52,6 +52,7 @@ class CycleReport:
     messages_handled: int = 0
     events_detected: int = 0
     cases_created: int = 0
+    cases_auto_started: int = 0
     cases_run: int = 0
     photos_processed: int = 0
     photos_purged: int = 0
@@ -218,6 +219,11 @@ def run_cycle(
         ("photo_retention", lambda: purge_expired(database, settings, now), "photos_purged"),
         ("detect", lambda: detect_all(database, now), "events_detected"),
         ("dispatch", lambda: dispatch_events(database, now), "cases_created"),
+        (
+            "auto_start",
+            lambda: auto_start_cases(database),
+            "cases_auto_started",
+        ),
         (
             "cases",
             lambda: run_queued_cases(database, registry or build_default_registry()),

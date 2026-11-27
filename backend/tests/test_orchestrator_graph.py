@@ -96,15 +96,15 @@ def test_the_graph_never_pauses_for_an_approval(ag: AG, monkeypatch: pytest.Monk
     from app.services.agents.business import orchestrator_graph as g
 
     assert not g.compiled().interrupt_before_nodes and not g.compiled().interrupt_after_nodes
+    decided = "SELECT count(*) FROM salonos.agent_proposals WHERE lower(status) NOT IN ('pending')"
+    before = ag.admin.execute(text(decided)).scalar_one()
+    ag.admin.rollback()
     result = _run(ag, "graph", monkeypatch, {"goal": "branch_briefing"})
-    # it ends with the proposals written and waiting; nothing was approved or executed by the graph
-    waiting = ag.admin.execute(
-        text(
-            "SELECT count(*) FROM salonos.agent_proposals WHERE status NOT IN ('PENDING','pending')"
-        )
-    ).scalar_one()
+    after = ag.admin.execute(text(decided)).scalar_one()
+    ag.admin.rollback()
+    # it ends with the proposals written and waiting; the graph decided and executed nothing
     assert result["outcome"] in {"complete", "partial"}
-    assert waiting == 0
+    assert after == before
 
 
 def test_tracing_is_forced_off_whatever_the_environment_says() -> None:

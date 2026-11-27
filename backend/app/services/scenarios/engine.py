@@ -7,6 +7,11 @@
   stop the run exactly as they would a live request. There is no system identity that can run an agent.
 * Each step stores its status and timestamps (queued, running, completed, failed), so progress is visible per agent.
 * Deterministic findings already exist on the case before the first step starts.
+* AUTOMATIC START (`auto_start_cases`, final build Phase 3): a case an event opened is started by the worker as the branch's
+  active Manager, through the same start function and permission check a person's click uses, only when the owner enabled the
+  Orchestrator for the organization and the kill switch is off. It is audited as `scenario.auto_started` (as that Manager, with the
+  reason). Agents still only analyse and PROPOSE: nothing is approved or executed here, and the separation rule (D-078) is unchanged,
+  so for S1, S4 and S5 someone other than that Manager must approve. With no eligible Manager the case stays open for a person.
 """
 
 from __future__ import annotations
@@ -60,6 +65,86 @@ def start_case(session: Session, ctx: AuthContext, org: uuid.UUID, case_id: uuid
         branch_id=case.branch_id,
         metadata={"scenario": case.scenario},
     )
+
+
+AUTO_START_LIMIT = 20
+
+
+def _branch_managers(conn: Any, org: uuid.UUID, branch: uuid.UUID) -> list[uuid.UUID]:
+    """Auth ids of the branch's active Managers (one per branch by D-079), oldest membership first."""
+    rows = conn.execute(
+        text(
+            "SELECT up.auth_user_id FROM salonos.memberships m "
+            "JOIN salonos.roles r ON r.id = m.role_id AND r.key = 'branch_manager' "
+            "JOIN salonos.user_profiles up ON up.id = m.user_id AND up.status = 'active' "
+            "WHERE m.organization_id = :o AND m.branch_id = :b AND m.status = 'active' "
+            "ORDER BY m.created_at, m.id"
+        ),
+        {"o": org, "b": branch},
+    )
+    return [r[0] for r in rows]
+
+
+def auto_start_cases(database: Database, *, limit: int = AUTO_START_LIMIT) -> int:
+    """Start the open cases the worker may start by itself (see the module note). Returns how many were queued."""
+    from app.services.agents.availability import enabled_keys, kill_switch_on
+
+    if kill_switch_on():
+        return 0
+    with database.admin_connection() as conn:
+        open_cases = conn.execute(
+            text(
+                "SELECT id, organization_id, branch_id FROM salonos.scenario_cases WHERE status = 'open' "
+                "ORDER BY detected_at LIMIT :n"
+            ),
+            {"n": limit},
+        ).all()
+        plan: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID, list[uuid.UUID]]] = []
+        for case_id, org, branch in open_cases:
+            plan.append((case_id, org, branch, _branch_managers(conn, org, branch)))
+        conn.rollback()
+    started = 0
+    allowed: dict[uuid.UUID, bool] = {}
+    for case_id, org, branch, managers in plan:
+        if not managers:
+            continue
+        try:
+            if org not in allowed:
+                with database.admin_connection() as conn, Session(conn) as admin:
+                    allowed[org] = "orchestrator" in enabled_keys(admin, org)
+                    conn.rollback()
+            if not allowed[org]:
+                continue
+            auth_user = managers[0]
+            with database.transaction(auth_user) as session:
+                ctx = resolve_auth_context(
+                    session,
+                    TokenClaims(
+                        sub=auth_user, email=None, full_name=None, phone=None, expires_at=0
+                    ),
+                )
+                start_case(session, ctx, org, case_id)
+                record_audit_event(
+                    session,
+                    actor_user_id=ctx.profile_id,
+                    action="scenario.auto_started",
+                    resource_type="scenario_case",
+                    resource_id=case_id,
+                    organization_id=org,
+                    branch_id=branch,
+                    metadata={
+                        "by": "worker",
+                        "reason": "event opened the case; the branch Manager is the requester",
+                    },
+                )
+            started += 1
+        except (
+            Exception
+        ) as error:  # a Manager who lost the right, or a case another worker just started
+            logger.warning(
+                "case not auto-started: %s", getattr(error, "code", type(error).__name__)
+            )
+    return started
 
 
 def case_progress(session: Session, org: uuid.UUID, case: ScenarioCase) -> dict[str, Any]:
