@@ -133,7 +133,7 @@ class UnresolvedDay(BaseModel):
 class BlockingException(BaseModel):
     staff_id: uuid.UUID
     staff_name: str | None = None
-    kind: Literal["no_salary_structure", "no_schedule"]
+    kind: Literal["no_salary_structure", "no_schedule", "salary_end_date_missing"]
 
 
 class PayrollPay(WriteModel):

@@ -6,6 +6,7 @@ makes the person unavailable for booking (via the availability facts); it does n
 
 import uuid
 from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -13,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.context import AuthContext
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
 from app.core.permissions import Perm
-from app.models import LeaveRequest, LeaveType, StaffBranchAssignment, StaffMember
+from app.models import Branch, LeaveRequest, LeaveType, StaffBranchAssignment, StaffMember
 from app.repositories.scheduling import (
     AppointmentRepository,
     LeaveRepository,
@@ -276,6 +277,25 @@ def cancel_own(
         raise NotFoundError()
     if request.status not in ("PENDING", "MANAGER_APPROVED", "APPROVED"):
         raise LeaveNotDecidableError("Only a pending or approved request can be cancelled.")
+    if request.status == "APPROVED":
+        assignment = session.scalars(
+            select(StaffBranchAssignment)
+            .where(
+                StaffBranchAssignment.organization_id == org,
+                StaffBranchAssignment.staff_id == staff.id,
+                StaffBranchAssignment.status == "active",
+            )
+            .limit(1)
+        ).first()
+        branch = session.get(Branch, assignment.branch_id) if assignment else None
+        try:
+            zone = ZoneInfo(branch.timezone) if branch and branch.timezone else UTC
+        except ZoneInfoNotFoundError:
+            zone = UTC
+        if request.start_date <= datetime.now(zone).date():
+            raise LeaveNotDecidableError(
+                "Approved leave can only be cancelled before it starts at the branch."
+            )
     request.status = "CANCELLED"
     session.flush()
     record_audit_event(

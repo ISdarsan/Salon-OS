@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
-from app.core.permissions import Perm
+from app.core.permissions import Perm, RoleKey
 from app.models import (
     AdvanceRecovery,
     AttendanceRecord,
@@ -177,6 +177,15 @@ def create_salary(
             StaffMember.organization_id == org, StaffMember.id == body.staff_id
         )
     ).first()
+    if staff is not None and staff.user_profile_id == ctx.profile_id:
+        is_admin = any(
+            grant.organization_id == org
+            and grant.branch_id is None
+            and grant.role_key == RoleKey.OWNER
+            for grant in ctx.grants
+        )
+        if not is_admin:
+            raise ForbiddenError("You cannot resolve your own pay day.")
     if staff is None:
         raise NotFoundError("That employee does not exist.")
     assigned = session.scalar(
@@ -623,6 +632,21 @@ def _open_items(
     )
     exceptions.extend((s, "no_salary_structure") for s in sorted(assigned - salaried, key=str))
     exceptions.extend((s, "no_schedule") for s in sorted(set(line_staff) - scheduled, key=str))
+    inactive_open_salary = set(
+        session.scalars(
+            select(SalaryStructure.staff_id)
+            .join(StaffMember, StaffMember.id == SalaryStructure.staff_id)
+            .where(
+                SalaryStructure.organization_id == org,
+                SalaryStructure.status == "active",
+                SalaryStructure.effective_to.is_(None),
+                StaffMember.status == "inactive",
+            )
+        )
+    )
+    exceptions.extend(
+        (staff_id, "salary_end_date_missing") for staff_id in sorted(inactive_open_salary, key=str)
+    )
     return unresolved, exceptions
 
 
@@ -969,6 +993,92 @@ def _refresh_totals(session: Session, org: uuid.UUID, run: PayrollRun) -> None:
     run.net_total = sum((x.net_payable for x in lines), ZERO)
 
 
+def _recalculate_diff(session: Session, org: uuid.UUID, run: PayrollRun) -> list[str]:
+    """Compare current records to stored lines without writing any payroll values."""
+    start, end = run.period_start, run.period_end
+    structures = list(
+        session.scalars(
+            select(SalaryStructure).where(
+                SalaryStructure.organization_id == org,
+                SalaryStructure.status == "active",
+                SalaryStructure.effective_from <= end,
+                or_(SalaryStructure.effective_to.is_(None), SalaryStructure.effective_to >= start),
+            )
+        )
+    )
+    by_staff: dict[uuid.UUID, list[SalaryStructure]] = {}
+    for row in structures:
+        by_staff.setdefault(row.staff_id, []).append(row)
+    lines = {
+        line.staff_id: line
+        for line in session.scalars(
+            select(PayrollLine).where(
+                PayrollLine.organization_id == org,
+                PayrollLine.run_id == run.id,
+                PayrollLine.status == "included",
+            )
+        )
+    }
+    settings = org_settings(session, org)
+    differed: list[str] = []
+    current_ids: set[uuid.UUID] = set()
+    for staff_id, rows in by_staff.items():
+        member = session.get(StaffMember, staff_id)
+        if member is None or member.organization_id != org:
+            continue
+        if max(rows, key=lambda r: r.effective_from).branch_id != run.branch_id:
+            continue
+        result = calc.calculate(
+            period_start=start,
+            period_end=end,
+            divisor=run.salary_divisor or settings.salary_divisor,
+            structures=[
+                calc.Structure(
+                    r.id, r.branch_id, r.monthly_salary, r.effective_from, r.effective_to
+                )
+                for r in sorted(rows, key=lambda r: r.effective_from)
+            ],
+            employed_from=member.joined_on,
+            facts=_day_facts(session, org, run.branch_id, staff_id, start, end),
+            cutoff=end,
+            advances=_eligible_advances(session, org, staff_id, start),
+        )
+        if result.employed_days == 0:
+            continue
+        current_ids.add(staff_id)
+        line = lines.get(staff_id)
+        if line is None:
+            differed.append(member.full_name or str(staff_id))
+            continue
+        stored = (
+            line.period_days,
+            line.employed_days,
+            line.gross_earnings,
+            line.unpaid_deduction,
+            line.advance_recovery,
+            line.net_payable,
+        )
+        current = (
+            result.period_days,
+            result.employed_days,
+            result.gross_earnings,
+            result.unpaid_deduction,
+            result.advance_recovery,
+            result.net_payable,
+        )
+        if stored != current:
+            differed.append(member.full_name or str(staff_id))
+    differed.extend(
+        (
+            session.get(StaffMember, staff_id).full_name
+            if session.get(StaffMember, staff_id)
+            else str(staff_id)
+        )
+        for staff_id in set(lines) - current_ids
+    )
+    return differed
+
+
 def _transition(
     session: Session,
     ctx: AuthContext,
@@ -989,6 +1099,11 @@ def submit(
     session: Session, ctx: AuthContext, org: uuid.UUID, run_id: uuid.UUID
 ) -> PayrollRunDetail:
     run = _transition(session, ctx, org, run_id, ("DRAFT",), Perm.PAYROLL_REVIEW)
+    branch = _branch(session, org, run.branch_id)
+    if _today_at(branch) <= run.period_end:
+        raise ConflictError(
+            f"This payroll period ends on {run.period_end.isoformat()} at this branch. Submit only after the period end."
+        )
     if run.employee_count == 0:
         raise UnprocessableError("This payroll has no employees; nothing to submit.")
     stale = session.scalars(
@@ -1011,6 +1126,12 @@ def submit(
     ):  # a day was decided after the lines were calculated: they may be out of date
         raise ConflictError(
             "A day was resolved after this payroll was calculated. Recalculate it first."
+        )
+    differed = _recalculate_diff(session, org, run)
+    if differed:
+        raise ConflictError(
+            "Payroll figures changed; recalculate before this step. Differs: "
+            + ", ".join(sorted(set(differed)))
         )
     unresolved, exceptions = _open_items(session, org, run)
     if unresolved or exceptions:
@@ -1066,6 +1187,17 @@ def approve(
     override: str | None = None,
 ) -> PayrollRunDetail:
     run = _transition(session, ctx, org, run_id, ("REVIEWED",), Perm.PAYROLL_APPROVE)
+    branch = _branch(session, org, run.branch_id)
+    if _today_at(branch) <= run.period_end:
+        raise ConflictError(
+            f"This payroll period ends on {run.period_end.isoformat()} at this branch. Approve only after the period end."
+        )
+    differed = _recalculate_diff(session, org, run)
+    if differed:
+        raise ConflictError(
+            "Payroll figures changed; recalculate before this step. Differs: "
+            + ", ".join(sorted(set(differed)))
+        )
     _separate(session, ctx, org, run, override)
     run.status, run.approved_by, run.approved_at = "APPROVED", ctx.profile_id, _now()
     flush(session)
@@ -1115,6 +1247,17 @@ def finalize(
 ) -> PayrollRunDetail:
     """Lock the payroll and book the planned advance recoveries, exactly once, in one transaction."""
     run = _transition(session, ctx, org, run_id, ("APPROVED",), Perm.PAYROLL_FINALIZE)
+    branch = _branch(session, org, run.branch_id)
+    if _today_at(branch) <= run.period_end:
+        raise ConflictError(
+            f"This payroll period ends on {run.period_end.isoformat()} at this branch. Finalize only after the period end."
+        )
+    differed = _recalculate_diff(session, org, run)
+    if differed:
+        raise ConflictError(
+            "Payroll figures changed; recalculate before this step. Differs: "
+            + ", ".join(sorted(set(differed)))
+        )
     _separate(session, ctx, org, run, override)
     lines = list(
         session.scalars(
