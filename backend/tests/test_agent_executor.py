@@ -63,9 +63,11 @@ def _register(ag: AG, product_id: str) -> None:
     ag.enable("reorder_proposer")
 
 
-def _proposal(ag: AG, product_id: str, *, approve: bool | None = True) -> str:
+def _proposal(
+    ag: AG, product_id: str, *, approve: bool | None = True, starter: Person | None = None
+) -> str:
     _register(ag, product_id)
-    run = ag.start(ag.world.manager_a1, "reorder_proposer")
+    run = ag.start(starter or ag.world.manager_a1, "reorder_proposer")
     proposal_id = str(run["result"]["proposal_id"])
     if approve is not None:
         verb = "approve" if approve else "reject"
@@ -300,3 +302,73 @@ def test_the_database_protects_the_approved_payload_and_the_execution_trail(
         with pytest.raises(DBAPIError):
             ag.admin.execute(text(sql), {"i": pid})
         ag.admin.rollback()
+
+
+# ------------------------------------------------------------------------------------------ reorder limit (C4 fixes 5)
+def _set_reorder_limit(ag: AG, value: str | None) -> None:
+    ag.admin.execute(
+        text(
+            "UPDATE salonos.finance_settings SET reorder_manager_limit = :v WHERE organization_id = :o"
+        ),
+        {"v": value, "o": ag.world.org_a},
+    )
+    ag.admin.commit()
+
+
+def test_with_no_reorder_limit_set_only_the_admin_approves_and_the_manager_is_refused(
+    ag: AG, product: dict[str, Any], supplier: str
+) -> None:
+    from tests.api_helpers import add_custom_role
+
+    _set_reorder_limit(ag, None)
+    # a second non-Admin approver at the branch (a branch has one Manager, so a custom role stands in)
+    other_manager = add_custom_role(
+        ag.admin,
+        ag.world,
+        key="reorder_second_approver",
+        permissions=[
+            "agent.approve",
+            "agent.read",
+            "inventory.purchase.create",
+            "organization.read",
+        ],
+        branch=ag.world.branch_a1,
+        label="reorder_second_approver",
+    )
+    pid = _proposal(ag, product["id"], approve=None)  # started by the first Manager
+    refused = ag.api.post(other_manager, f"/agent-proposals/{pid}/approve", {})
+    assert refused.status_code == 403 and error_code(refused) == "proposal_decision_denied"
+    assert "reorder limit" in refused.json()["error"]["message"]
+    assert ag.api.post(ag.world.owner_a, f"/agent-proposals/{pid}/approve", {}).status_code == 200
+
+
+def test_the_admin_can_set_the_reorder_limit_and_a_manager_then_stays_inside_it(
+    ag: AG, product: dict[str, Any], supplier: str
+) -> None:
+    settings = ag.api.get(ag.world.owner_a, "/finance/settings").json()["organization"]
+    assert settings["reorder_manager_limit"] is None  # nothing is invented
+    body = {
+        "payroll_processing_day": settings["payroll_processing_day"],
+        "salary_divisor": settings["salary_divisor"],
+        "manager_expense_limit": settings["manager_expense_limit"],
+        "advance_limit_percent": settings["advance_limit_percent"],
+        "reorder_manager_limit": "1000.00",
+    }
+    assert ag.api.put(ag.world.manager_a1, "/finance/settings", body).status_code == 403
+    assert ag.api.put(ag.world.owner_a, "/finance/settings", body).status_code == 200
+    pid = _proposal(ag, product["id"], approve=None, starter=ag.world.owner_a)
+    # the Manager may now approve it (the Admin started the run) and execute inside the limit only
+    assert (
+        ag.api.post(ag.world.manager_a1, f"/agent-proposals/{pid}/approve", {}).status_code == 200
+    )
+    too_big = _execute(
+        ag, ag.world.manager_a1, pid, good(supplier, quantity="5000")
+    )  # 5000 x 0.4 = 2000
+    assert too_big.status_code in (403, 422) or too_big.json().get("status") == "failed"
+    assert count(ag, "purchase_orders") == 0
+    no_cost = _execute(ag, ag.world.manager_a1, pid, good(supplier, unit_cost=None))
+    assert no_cost.status_code in (403, 422) or no_cost.json().get("status") == "failed"
+    assert count(ag, "purchase_orders") == 0
+    inside = _execute(ag, ag.world.manager_a1, pid, good(supplier))  # 500 x 0.4 = 200
+    assert inside.status_code == 201, inside.text
+    assert count(ag, "purchase_orders") == 1

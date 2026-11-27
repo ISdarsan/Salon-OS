@@ -29,6 +29,9 @@ class FinanceSettingsRead(BaseModel):
         False  # always false: the switch was removed (D-035); kept so older screens still read
     )
     advance_limit_percent: Decimal | None
+    reorder_manager_limit: Decimal | None = (
+        None  # None = not set: only the Admin approves a reorder
+    )
     # existing Phase 6 billing limits (organization level), shown together for the owner
     discount_limit_percent: Decimal | None
     refund_limit_amount: Decimal | None
@@ -40,6 +43,7 @@ class FinanceSettingsWrite(WriteModel):
     manager_expense_limit: Money | None = None
     allow_self_approval: bool = False
     advance_limit_percent: Percent | None = None
+    reorder_manager_limit: Money | None = None
 
 
 class BranchFinanceRead(BaseModel):

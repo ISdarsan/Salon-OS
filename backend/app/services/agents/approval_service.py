@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -23,7 +24,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.context import AuthContext
 from app.core.permissions import Perm
-from app.models import AgentProposal, AgentRun
+from app.models import AgentProposal, AgentRun, FinanceSettings
 from app.services.agents import audit
 from app.services.agents.errors import (
     ProposalAlreadyDecidedError,
@@ -32,6 +33,24 @@ from app.services.agents.errors import (
     RunNotCompletedError,
 )
 from app.services.agents.registry import ADVISORY, normalize_risk
+
+REORDER_ACTION = "inventory.reorder_review"
+
+
+def reorder_limit_for(
+    session: Session, ctx: AuthContext, organization_id: uuid.UUID
+) -> Decimal | None:
+    """The order value this person may approve for a reorder. None = no ceiling (the Admin). A non-Admin gets the limit the
+    Admin set; when none is set, only the Admin approves (the business has not decided an amount)."""
+    if ctx.has_permission(Perm.FINANCE_CONFIGURE, organization_id, None):
+        return None
+    row = session.get(FinanceSettings, organization_id)
+    if row is None or row.reorder_manager_limit is None:
+        raise ProposalDecisionError(
+            "No reorder limit has been set: only the Admin can approve a reorder."
+        )
+    return Decimal(row.reorder_manager_limit)
+
 
 # Mirrors the constraint and policy of migration 0034. Everything else keeps the separation rule.
 SELF_DECIDABLE = frozenset({"scheduling.reassign_booking", "cx.complaint_followup"})
@@ -91,6 +110,10 @@ def decide_proposal(
         )
     if not ctx.has_permission(Perm.AGENT_APPROVE, proposal.organization_id, proposal.branch_id):
         raise ProposalDecisionError()
+    if proposal.action_key == REORDER_ACTION and approve:
+        reorder_limit_for(
+            session, ctx, proposal.organization_id
+        )  # raises for a non-Admin when no limit is set
     if proposal.required_permission is not None and not ctx.has_permission(
         proposal.required_permission, proposal.organization_id, proposal.branch_id
     ):

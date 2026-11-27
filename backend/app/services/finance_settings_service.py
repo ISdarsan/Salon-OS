@@ -32,6 +32,7 @@ def _org_read(session: Session, org: uuid.UUID) -> FinanceSettingsRead:
         manager_expense_limit=s.manager_expense_limit,
         allow_self_approval=False,
         advance_limit_percent=s.advance_limit_percent,
+        reorder_manager_limit=s.reorder_manager_limit,
         discount_limit_percent=billing.discount_limit_percent if billing else None,
         refund_limit_amount=billing.refund_limit_amount if billing else None,
     )
@@ -101,6 +102,7 @@ def update_settings(
     row.salary_divisor = body.salary_divisor
     row.manager_expense_limit = body.manager_expense_limit
     row.advance_limit_percent = body.advance_limit_percent
+    row.reorder_manager_limit = body.reorder_manager_limit
     row.updated_by = ctx.profile_id
     flush(session)
     after = _org_read(session, org).model_dump(mode="json")

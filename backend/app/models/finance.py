@@ -80,6 +80,9 @@ class FinanceSettings(TimestampMixin, Base):
             "advance_limit_percent IS NULL OR advance_limit_percent BETWEEN 0 AND 100",
             name="advance_limit",
         ),
+        CheckConstraint(
+            "reorder_manager_limit IS NULL OR reorder_manager_limit >= 0", name="reorder_limit"
+        ),
     )
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
@@ -93,6 +96,8 @@ class FinanceSettings(TimestampMixin, Base):
     )
     manager_expense_limit: Mapped[Decimal | None] = _money(nullable=True, default="5000.00")
     advance_limit_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # C4 fixes: the order value a Manager may approve for a reorder; NULL = not set = only the Admin approves
+    reorder_manager_limit: Mapped[Decimal | None] = _money(nullable=True)
     updated_by: Mapped[uuid.UUID | None] = profile_column()
 
 

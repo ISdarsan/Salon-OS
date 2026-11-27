@@ -100,6 +100,19 @@ def _draft_purchase_order(
         product_id = uuid.UUID(str(product))
     except ValueError:
         raise ProposalNotExecutableError() from None
+    limit = approvals.reorder_limit_for(session, ctx, proposal.organization_id)
+    if (
+        limit is not None
+    ):  # not the Admin: the order value must be known and within the Admin's limit
+        value = (
+            None
+            if params.unit_cost is None
+            else Decimal(params.quantity) * Decimal(params.unit_cost)
+        )
+        if value is None or value > limit:
+            raise ProposalDecisionError(
+                "This order is above the reorder limit (or has no unit cost): the Admin must approve it."
+            )
     body = PurchaseOrderCreate(
         supplier_id=params.supplier_id,
         place=False,
