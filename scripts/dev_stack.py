@@ -250,7 +250,7 @@ def worker_loop(url: str, stop: threading.Event) -> None:
                         print(f"worker: {done}" + (f" errors: {report.errors}" if report.errors else ""), flush=True)
             except Exception as error:
                 print(f"worker: cycle failed safely: {error.__class__.__name__}", flush=True)
-            stop.wait(10)
+            stop.wait(3)
     finally:
         if detector is not None:
             detector.close()
