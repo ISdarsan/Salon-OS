@@ -1,8 +1,18 @@
 # SalonOS
 
-Multi-branch salon management platform: one owner, many branches, role-based workspaces (owner, branch manager, accountant, staff, customer). Business modules (appointments, billing, inventory, payroll, AI, computer vision, …) are delivered phase by phase.
+Local-first multi-branch salon operations command centre: appointments, billing, inventory, payroll, customer self-service, LangGraph agents and torchvision shelf vision. It uses synthetic data and a fake notification provider.
 
-> **Status: Phase 5 complete (local), awaiting approval.** Phase 5 adds the customer portal: sign-up into a salon (off until enabled), reviewed account linking, profile, service browsing, verified-only availability, booking requests that stay pending, appointment history and change requests, consent records and privacy requests ([PHASE5_DESIGN](docs/architecture/PHASE5_DESIGN.md)). Earlier: Phase 4 complete (local). Phase 4 adds appointments, calendar, availability, walk-ins, staff schedules, attendance, leave and in-app notifications ([PHASE4_DESIGN](docs/architecture/PHASE4_DESIGN.md)). Earlier: Phase 3 complete (local). Phase 2 foundation (authentication, multi-tenant database with Row Level Security, roles, audit, shell, localization, CI) plus Phase 3: **service catalogue, staff, product master and service–product mapping** with draft→approve review and CSV import. Hosted Supabase integration is pending credential rotation. Next: Phase 6 (billing and payments).
+## Start the demo
+
+Requirements: Windows, Python 3.13, Node.js, PostgreSQL is embedded locally, and Ollama for agent drafts. From `D:\SalonOS`:
+
+```powershell
+.\scripts\dev.ps1 reset
+```
+
+Wait for `READY` and `Vision: ON`. Open `http://127.0.0.1:5199/dev-login.html`. Stop with `.\scripts\dev.ps1 stop`.
+
+Place the 173,382,115-byte detector weights at `D:\SalonOS\datasets\shelf_v1\detector_v1\runs\baseline2\final.pt`, with SHA-256 `D581A61431D83E85828D2DE6B01AD4F3B6E6E474040681A6A28D57330FF23A6A`. Training sources are in `vision/training/`.
 
 ## What exists
 

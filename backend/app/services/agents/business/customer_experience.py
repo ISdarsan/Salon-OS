@@ -18,7 +18,6 @@ from sqlalchemy import select
 
 from app.core.permissions import Perm
 from app.models import Complaint, ComplaintCategory, Customer, Review, ReviewResponse, Service
-from app.services.review_service import LOW_RATING
 from app.services.agents.business.case_support import CASE_TOOL_KEY, with_case
 from app.services.agents.business.common import (
     AgentReport,
@@ -48,6 +47,7 @@ from app.services.agents.registry import (
     ToolInvocation,
 )
 from app.services.agents.runtime import AgentRuntime
+from app.services.review_service import LOW_RATING
 
 KEY = "customer_experience"
 MAX_ISSUES = 20

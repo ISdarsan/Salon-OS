@@ -1068,14 +1068,13 @@ def _recalculate_diff(session: Session, org: uuid.UUID, run: PayrollRun) -> list
         )
         if stored != current:
             differed.append(member.full_name or str(staff_id))
-    differed.extend(
-        (
-            session.get(StaffMember, staff_id).full_name
-            if session.get(StaffMember, staff_id)
+    for staff_id in set(lines) - current_ids:
+        missing_member = session.get(StaffMember, staff_id)
+        differed.append(
+            missing_member.full_name
+            if missing_member and missing_member.full_name
             else str(staff_id)
         )
-        for staff_id in set(lines) - current_ids
-    )
     return differed
 
 

@@ -151,12 +151,12 @@ const sent = (spy: ReturnType<typeof mockApi>, path: string, method = 'POST') =>
 afterEach(() => vi.restoreAllMocks())
 
 describe('navigation and access to the area', () => {
-  it('shows an owner Users & access and Legacy accounts', async () => {
+  it('shows an owner Users & access without a Legacy accounts menu entry', async () => {
     mockApi(backend([owner]))
     renderApp({ path: '/access', client: signedIn() })
     expect(await screen.findByRole('heading', { name: 'Users & access' })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Users & access' }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: 'Legacy accounts' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Legacy accounts' })).not.toBeInTheDocument()
   })
 
   it('shows a delegated Manager the Staff access screen but not the owner-only legacy screen', async () => {

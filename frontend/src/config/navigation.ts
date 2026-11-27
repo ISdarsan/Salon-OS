@@ -368,20 +368,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { id: 'access', labelKey: 'access.nav.title', to: '/access', icon: KeyRound, permission: Perm.USER_MANAGE_STAFF },
   {
-    id: 'access-addons',
-    labelKey: 'access.nav.addons',
-    to: '/access/addons',
-    icon: ShieldCheck,
-    permission: Perm.USER_MANAGE,
-  },
-  {
-    id: 'access-legacy',
-    labelKey: 'access.nav.legacy',
-    to: '/access/legacy',
-    icon: ShieldCheck,
-    permission: Perm.USER_MANAGE,
-  },
-  {
     id: 'customer-portal',
     labelKey: 'nav.customerPortal',
     to: '/customer-portal',
@@ -445,8 +431,6 @@ const GROUP_BY_ID: Record<string, NavGroupKey> = {
   shelf: 'insights',
   kpis: 'insights',
   access: 'admin',
-  'access-addons': 'admin',
-  'access-legacy': 'admin',
   notifications: 'admin',
 }
 

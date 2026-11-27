@@ -65,3 +65,7 @@ The local 4B model often leaves message drafts empty. This is a model limit (`dr
 | Demo stack walkthrough (stack running) | `cd frontend; npx playwright test -c playwright.dev.config.ts` (run `reset` first) |
 | Backend tests (about 42 minutes) | `cd backend; .venv\Scripts\python.exe -m pytest -q` |
 | Frontend unit tests | `cd frontend; npx vitest run` |
+
+## Vision and S1 check
+
+After reset, Vision should print `ON` when the local weights exist. Upload `D:\SalonOS\datasets\shelf_v1\detector_v1\images\val\photo_IMG_20261114_130031.jpg` through Shelf Photos. It should create an observation and a pending S1 proposal. Stock does not change until a person approves and executes a verified count. The existing 13-photo evaluation measured 73.1% of grid zones within +/-1, below the 90% target.
