@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 /**
  * The demo stack in a real browser. Nothing is stubbed. The only shortcut is the development sign-in endpoint that the
@@ -55,6 +55,20 @@ test('the public booking page opens without signing in', async ({ page }) => {
 
 test('the worker opened and ran all five scenarios on its own; every proposal still waits for a person', async ({ browser }) => {
   const admin = await signedIn(browser, 'admin')
+  const headers = { Authorization: `Bearer ${admin.token}` }
+  const me = (await (await admin.page.request.get(`${API}/me`, { headers })).json()) as Record<string, any>
+  const orgId = (me.memberships?.[0]?.organization_id ?? me.organizations?.[0]?.id) as string
+  const branches = (await (await admin.page.request.get(`${API}/organizations/${orgId}/branches`, { headers })).json()) as
+    | { items?: { id: string; branch_code: string }[] }
+  const branchOne = branches.items?.find((b) => b.branch_code === 'D1')?.id
+  if (branchOne) {
+    const photo = readFileSync('../datasets/shelf_v1/detector_v1/images/val/photo_IMG_20261114_130031.jpg')
+    const upload = await admin.page.request.post(
+      `${API}/organizations/${orgId}/branches/${branchOne}/shelf-photos`,
+      { headers: { ...headers, 'Content-Type': 'application/octet-stream' }, data: photo },
+    )
+    expect(upload.status(), 'upload a real shelf photo').toBe(202)
+  }
   await admin.page.goto('/cases')
   const names = ['S1 ·', 'S2 ·', 'S3 ·', 'S4 ·', 'S5 ·']
   const states: Record<string, string> = {}
@@ -80,9 +94,6 @@ test('the worker opened and ran all five scenarios on its own; every proposal st
   // nothing was approved or executed by the system: every proposal's status on the server is still pending
   await admin.page.goto('/agents/proposals')
   await expect(admin.page.getByRole('heading', { name: 'Agent proposals' })).toBeVisible()
-  const headers = { Authorization: `Bearer ${admin.token}` }
-  const me = (await (await admin.page.request.get(`${API}/me`, { headers })).json()) as Record<string, any>
-  const orgId = (me.memberships?.[0]?.organization_id ?? me.organizations?.[0]?.id) as string
   const raw = await (await admin.page.request.get(`${API}/organizations/${orgId}/agent-proposals`, { headers, params: { limit: 50 } })).json()
   const proposals = (Array.isArray(raw) ? raw : raw.items) as { action_key: string; status: string }[]
   console.log('PROPOSALS', JSON.stringify(proposals.map((p) => `${p.action_key}=${p.status}`)))
