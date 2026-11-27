@@ -11,12 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.context import AuthContext
-from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.errors import ConflictError, NotFoundError, TooManyRequestsError, UnprocessableError
 from app.models import Product, ShelfPhoto, ShelfZone
 from app.services.audit_service import record_audit_event
 
@@ -140,6 +140,23 @@ def retire_zone(
 
 
 # ------------------------------------------------------------------------------------------------ photos
+def _check_quota(
+    session: Session, ctx: AuthContext, settings: Settings, incoming: int, now: datetime
+) -> None:
+    """Per-person quota over the last 24 hours, counted from what is already stored (so it survives restarts)."""
+    used, size = session.execute(
+        select(func.count(ShelfPhoto.id), func.coalesce(func.sum(ShelfPhoto.byte_size), 0)).where(
+            ShelfPhoto.uploaded_by == ctx.profile_id,
+            ShelfPhoto.uploaded_at > now - timedelta(hours=24),
+        )
+    ).one()
+    if (
+        used >= settings.vision_user_daily_photos
+        or int(size) + incoming > settings.vision_user_daily_bytes
+    ):
+        raise TooManyRequestsError()
+
+
 def upload_photo(
     session: Session,
     ctx: AuthContext,
@@ -153,6 +170,7 @@ def upload_photo(
     device data is kept), store privately under a generated name and queue it for the worker."""
     if not data or len(data) > settings.vision_max_upload_bytes:
         raise UnprocessableError("The photo is empty or too large.")
+    _check_quota(session, ctx, settings, len(data), now or datetime.now(UTC))
     try:
         with Image.open(io.BytesIO(data)) as probe:
             if probe.format not in ALLOWED or probe.width * probe.height > MAX_PIXELS:

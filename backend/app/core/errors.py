@@ -72,6 +72,18 @@ class UnprocessableError(AppError):
     message = "The request could not be processed."
 
 
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    code = "payload_too_large"
+    message = "The upload is larger than allowed."
+
+
+class TooManyRequestsError(AppError):
+    status_code = 429
+    code = "quota_exceeded"
+    message = "The upload limit for today has been reached."
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"

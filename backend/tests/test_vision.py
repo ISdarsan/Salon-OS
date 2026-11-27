@@ -226,10 +226,68 @@ def test_upload_refuses_non_images_huge_files_and_people_without_the_right(
         vision_max_upload_bytes=100_000,
     )  # type: ignore[call-arg]
     ag.api.client.app.dependency_overrides[get_settings] = lambda: tiny  # type: ignore[attr-defined]
-    assert _upload(ag, ag.world.manager_a1, sharp_jpeg(size=(4000, 4000))).status_code == 422
+    assert _upload(ag, ag.world.manager_a1, sharp_jpeg(size=(4000, 4000))).status_code == 413
     ag.api.client.app.dependency_overrides[get_settings] = lambda: settings  # type: ignore[attr-defined]
     assert _upload(ag, ag.world.customer_a, sharp_jpeg()).status_code == 403
     assert _upload(ag, ag.manager_a2, sharp_jpeg()).status_code == 403  # another branch
+
+
+def test_an_oversized_body_is_refused_before_it_is_read_and_a_chunked_one_while_streaming(
+    ag: AG, settings: Settings
+) -> None:
+    tiny = Settings(
+        _env_file=None,
+        environment="test",
+        vision_storage_dir=settings.vision_storage_dir,
+        vision_max_upload_bytes=100_000,
+    )  # type: ignore[call-arg]
+    ag.api.client.app.dependency_overrides[get_settings] = lambda: tiny  # type: ignore[attr-defined]
+    big = b"x" * 150_000
+    before = ag.admin.execute(text("SELECT count(*) FROM salonos.shelf_photos")).scalar_one()
+    answer = _upload(ag, ag.world.manager_a1, big)
+    assert answer.status_code == 413 and answer.json()["error"]["code"] == "payload_too_large"
+    # no declared length: a generator body is cut off while it streams
+    streamed = ag.api.client.post(
+        _url(ag, "shelf-photos"),
+        content=(big[i : i + 10_000] for i in range(0, len(big), 10_000)),
+        headers={**auth(ag.keys, ag.world.manager_a1), "Content-Type": "application/octet-stream"},
+    )
+    assert streamed.status_code == 413
+    # a person without the right is refused by permission, whatever the size
+    assert _upload(ag, ag.world.customer_a, big).status_code == 403
+    count = ag.admin.execute(text("SELECT count(*) FROM salonos.shelf_photos")).scalar_one()
+    assert count == before
+
+
+def test_a_person_has_a_daily_upload_quota_counted_from_stored_photos(
+    ag: AG, settings: Settings
+) -> None:
+    limited = Settings(
+        _env_file=None,
+        environment="test",
+        vision_storage_dir=settings.vision_storage_dir,
+        vision_user_daily_photos=2,
+    )  # type: ignore[call-arg]
+    ag.api.client.app.dependency_overrides[get_settings] = lambda: limited  # type: ignore[attr-defined]
+    ag.admin.execute(  # photos other tests uploaded today must not count here
+        text("UPDATE salonos.shelf_photos SET uploaded_at = uploaded_at - interval '25 hours'")
+    )
+    ag.admin.commit()
+    for _ in range(2):
+        assert _upload(ag, ag.world.manager_a1, sharp_jpeg()).status_code == 202
+    third = _upload(ag, ag.world.manager_a1, sharp_jpeg())
+    assert third.status_code == 429 and third.json()["error"]["code"] == "quota_exceeded"
+    # the quota is per person: another holder of the right is not affected
+    assert _upload(ag, ag.world.owner_a, sharp_jpeg()).status_code == 202
+    # and it is a rolling day: older uploads stop counting
+    ag.admin.execute(
+        text("UPDATE salonos.shelf_photos SET uploaded_at = uploaded_at - interval '25 hours'")
+    )
+    ag.admin.commit()
+    assert _upload(ag, ag.world.manager_a1, sharp_jpeg()).status_code == 202
+    # leave no queued photo behind for the worker tests that follow (these rows were all made by this test)
+    ag.admin.execute(text("DELETE FROM salonos.shelf_photos WHERE status = 'queued'"))
+    ag.admin.commit()
 
 
 # ------------------------------------------------------------------------------------------------ the worker

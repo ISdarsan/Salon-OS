@@ -247,10 +247,12 @@ def _reassign_booking(
         AssignBody(staff_id=params.staff_id),
     )
     if before[0] != params.staff_id:  # tell the customer only when the stylist really changed
-        session.execute(
-            text("SELECT salonos_private.queue_booking_staff_change(:a, :k)"),
-            {"a": appointment_id, "k": f"staff_change:{proposal.id}"},
-        )
+        outcome = session.execute(
+            text("SELECT salonos_private.queue_booking_staff_change(:a, :p)"),
+            {"a": appointment_id, "p": proposal.id},
+        ).scalar_one()
+        if outcome == "no_approved_proposal":
+            raise ProposalNotExecutableError()
     return "appointment", appointment_id
 
 
@@ -260,8 +262,8 @@ def _complaint_followup(
     """S3: queues the follow-up message template for the customer of the opened complaint (no wording is invented here)."""
     complaint_id = _payload_uuid(proposal, "complaint_id")
     outcome = session.execute(
-        text("SELECT salonos_private.queue_complaint_followup(:c, :k)"),
-        {"c": complaint_id, "k": f"complaint_followup:{proposal.id}"},
+        text("SELECT salonos_private.queue_complaint_followup(:c, :p)"),
+        {"c": complaint_id, "p": proposal.id},
     ).scalar_one()
     if outcome not in ("queued",):
         raise ProposalNotExecutableError()

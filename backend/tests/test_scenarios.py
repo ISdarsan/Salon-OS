@@ -677,6 +677,50 @@ def test_a_broken_event_is_retried_a_few_times_then_parked_not_looped(ag: AG) ->
     assert row[0] == "failed" and row[1] == 3
 
 
+def _event(ag: AG, kind: str, payload: str) -> uuid.UUID:
+    event_id = ag.admin.execute(
+        text(
+            "INSERT INTO salonos.business_events (organization_id, branch_id, kind, subject_type, subject_id, "
+            "payload, dedupe_key) VALUES (:o, :b, :k, 'x', :s, cast(:p as jsonb), :d) RETURNING id"
+        ),
+        {
+            "o": ag.world.org_a,
+            "b": ag.world.branch_a1,
+            "k": kind,
+            "s": uuid.uuid4(),
+            "p": payload,
+            "d": f"iso:{uuid.uuid4()}",
+        },
+    ).scalar_one()
+    ag.admin.commit()
+    return uuid.UUID(str(event_id))
+
+
+def test_one_failing_event_does_not_delay_the_events_behind_it(ag: AG) -> None:
+    broken = _event(ag, "stylist_unavailable", "{}")  # the oldest: its builder raises
+    good = [
+        _event(
+            ag,
+            "product_shortfall",
+            '{"needed": "5", "unit": "pcs", "bookings": 1}',
+        )
+        for _ in range(3)
+    ]  # each is dealt with (the product does not exist: nothing to open)
+    dispatch_events(ag.database, _now())  # ONE call
+    states = {
+        row[0]: (row[1], row[2])
+        for row in ag.admin.execute(
+            text("SELECT id, status, attempts FROM salonos.business_events WHERE id = ANY(:i)"),
+            {"i": [broken, *good]},
+        )
+    }
+    assert states[broken] == (
+        "pending",
+        1,
+    )  # tried once, not again in this call, kept for the next cycle
+    assert all(states[g][0] == "skipped" for g in good)
+
+
 def test_0032_round_trip(scratch_url: str) -> None:
     from alembic import command
     from sqlalchemy import create_engine

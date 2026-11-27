@@ -57,6 +57,10 @@ class Settings(BaseSettings):
         default=30, ge=1, le=3650
     )  # DEFAULT, the owner decides; the file is deleted after
     vision_max_upload_bytes: int = Field(default=12_000_000, ge=100_000, le=50_000_000)
+    # Per-person upload quota over any rolling 24 hours (DEFAULTS, a safety bound against runaway scripts, not a business
+    # rule: the owner may tune them). Both are checked before the photo is decoded.
+    vision_user_daily_photos: int = Field(default=200, ge=1, le=100_000)
+    vision_user_daily_bytes: int = Field(default=1_000_000_000, ge=1_000_000, le=100_000_000_000)
     # The detector runs in its own process (the heavy ML libraries stay out of the API). All three empty = vision off:
     # photos stay queued and nothing is invented.
     vision_python: str = ""  # interpreter that has torch and torchvision

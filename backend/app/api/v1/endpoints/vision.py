@@ -4,13 +4,13 @@ background worker; nothing here changes stock."""
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_session, require_branch_permission
 from app.core.config import Settings, get_settings
 from app.core.context import AuthContext
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, PayloadTooLargeError
 from app.core.permissions import Perm
 from app.models import ShelfPhoto, ShelfZone
 from app.schemas.vision import (
@@ -30,6 +30,24 @@ Db = Annotated[Session, Depends(get_session)]
 Cfg = Annotated[Settings, Depends(get_settings)]
 Adjuster = Annotated[AuthContext, Depends(require_branch_permission(Perm.INVENTORY_ADJUST))]
 Viewer = Annotated[AuthContext, Depends(require_branch_permission(Perm.INVENTORY_READ))]
+
+
+async def limited_body(request: Request, settings: Cfg) -> bytes:
+    """The raw body, refused as soon as it is known to exceed the limit: by the declared length before reading anything,
+    and again while streaming (a client may lie about, or omit, the length). Listed after the permission check, so a person
+    without the right is refused before any bytes are read."""
+    limit = settings.vision_max_upload_bytes
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.isdigit() and int(declared) > limit:
+        raise PayloadTooLargeError()
+    chunks: list[bytes] = []
+    received = 0
+    async for chunk in request.stream():
+        received += len(chunk)
+        if received > limit:
+            raise PayloadTooLargeError()
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 @router.get(
@@ -78,12 +96,20 @@ def retire_zone(
     response_model=PhotoRead,
     status_code=status.HTTP_202_ACCEPTED,
     summary="Upload a shelf photo (raw JPEG or PNG body). It is queued; the worker checks quality and counts",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
 )
 def upload_photo(
     organization_id: uuid.UUID,
     branch_id: uuid.UUID,
-    data: Annotated[bytes, Body(media_type="application/octet-stream")],
     ctx: Adjuster,
+    data: Annotated[bytes, Depends(limited_body)],
     session: Db,
     settings: Cfg,
 ) -> ShelfPhoto:
