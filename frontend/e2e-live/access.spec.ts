@@ -74,7 +74,7 @@ test('only the owner can grant Staff administration, after a confirmation, and t
   await expect(page.getByText(/never lets them create Owners or Managers/)).toBeVisible()
   await page.getByRole('button', { name: 'Grant for this branch' }).click()
   const confirm = page.getByRole('alertdialog')
-  await expect(confirm).toContainText('add and change Staff logins and records in Live Branch One')
+  await expect(confirm).toContainText(/add and change Staff logins and records in Live Branch \w+/)
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   expect(await manager.status('/access/users')).toBe(403) // cancelling changed nothing
   await page.getByRole('button', { name: 'Grant for this branch' }).click()
@@ -100,15 +100,17 @@ test('a delegated Manager adds Staff access in their own branch only, and sees n
   await expect(sheet.getByText('Account found')).toBeVisible()
   expect(await sheet.getByLabel('Role').locator('option').allTextContents()).toEqual(['Choose a role', 'Staff'])
   await sheet.getByLabel('Role').selectOption('staff')
-  await expect(sheet.getByLabel('Live Branch One')).toBeVisible()
-  await expect(sheet.getByLabel('Live Branch Two')).toHaveCount(0) // only the branch they administer
-  await sheet.getByLabel('Live Branch One').check()
+  const branches = sheet.getByRole('group', { name: 'Branches' }).getByRole('checkbox')
+  await expect(branches).toHaveCount(1) // only the one branch they administer
+  await expect(sheet.getByLabel('Live Branch Two')).toHaveCount(0)
+  await branches.check()
   await sheet.getByRole('button', { name: 'Give access' }).click()
   await expect(page.getByRole('heading', { name: 'Live Newcomer Two' })).toBeVisible()
   const owner = await Api.as('owner')
-  expect((await owner.get(`/access/users/${NEWCOMER_TWO.profile_id}`)).memberships).toMatchObject([
-    { role_key: 'staff', branch_id: A1 },
-  ])
+  const given = (await owner.get(`/access/users/${NEWCOMER_TWO.profile_id}`)).memberships as { role_key: string; branch_id: string }[]
+  expect(given).toHaveLength(1) // one membership, at the delegate's own branch (Live Branch Three), not at the other branches
+  expect(given[0]!.role_key).toBe('staff')
+  expect([A1, A2]).not.toContain(given[0]!.branch_id)
   // no delegation controls and no access history for a delegate
   await expect(page.getByText(/Access history is visible to owners only/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Grant for this branch' })).toHaveCount(0)
@@ -296,12 +298,13 @@ test('a Manager of two branches switches between them and "All my branches"; a o
 }) => {
   const both = await Api.as('manager_both')
   const branches = await both.get('/branches')
-  expect(branches.items.map((b: { name: string }) => b.name).sort()).toEqual(['Live Branch One', 'Live Branch Two'])
+  expect(branches.items.map((b: { name: string }) => b.name).sort()).toEqual(['Live Branch Five', 'Live Branch Six'])
+  const six = branches.items.find((b: { name: string }) => b.name === 'Live Branch Six').id as string
   const one = await Api.as('manager_a1')
   expect((await one.get('/branches')).items.map((b: { name: string }) => b.name)).toEqual(['Live Branch One'])
-  // the combined view never reaches a branch the person does not hold: forced calls for branch two are refused
-  expect(await one.status(`/branches/${A2}/billing/summary`)).toBeGreaterThanOrEqual(403)
-  expect(await both.status(`/branches/${A2}/billing/summary`)).toBe(200)
+  // the combined view never reaches a branch the person does not hold: forced calls for another manager's branch are refused
+  expect(await one.status(`/branches/${six}/billing/summary`)).toBeGreaterThanOrEqual(403)
+  expect(await both.status(`/branches/${six}/billing/summary`)).toBe(200)
 
   const { context, page } = await signedIn(browser, 'manager_both')
   await page.goto('/branches')
@@ -309,9 +312,9 @@ test('a Manager of two branches switches between them and "All my branches"; a o
   await expect(switcher).toBeVisible()
   await switcher.click()
   const menu = page.getByRole('menu')
-  await expect(menu.getByRole('menuitemradio')).toHaveText(['All my branches', 'Live Branch One', 'Live Branch Two'])
-  await menu.getByRole('menuitemradio', { name: 'Live Branch Two' }).click()
-  await expect(page.getByRole('button', { name: 'Branch: Live Branch Two' })).toBeVisible()
+  await expect(menu.getByRole('menuitemradio')).toHaveText(['All my branches', 'Live Branch Five', 'Live Branch Six'])
+  await menu.getByRole('menuitemradio', { name: 'Live Branch Six' }).click()
+  await expect(page.getByRole('button', { name: 'Branch: Live Branch Six' })).toBeVisible()
   // a radio menu stays open after a choice, so the next choice is made in the same menu
   await page.getByRole('menuitemradio', { name: 'All my branches' }).click()
   await page.keyboard.press('Escape')

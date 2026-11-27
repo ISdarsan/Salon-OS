@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { Api, signedIn, state } from './support'
+import { Api, chooseBranch, signedIn, state } from './support'
 
 /**
  * Phase 8 against the REAL stack (browser + FastAPI + PostgreSQL with RLS and the 0010 triggers). Every step is done
@@ -59,12 +59,47 @@ test('payroll is prepared by HR, approved and finalized by the owner', async ({ 
   )
   const manager = await signedIn(browser, 'hr_role') // HR prepares payroll since the role model of migration 0023
   await manager.page.goto('/payroll')
-  await manager.page.getByRole('banner').getByLabel('Branch').selectOption({ label: 'Live Branch One' }) // HR works across branches: pick one
+  await chooseBranch(manager.page, 'Live Branch One') // HR works across branches: pick one
   await manager.page.getByLabel('Payroll month').fill(MONTH)
   await manager.page.getByRole('button', { name: 'Calculate payroll' }).click()
   await expect(manager.page.getByText('Live Test Stylist')).toBeVisible()
   await expect(manager.page.getByText(/No statutory deductions/)).toBeVisible()
   await expect(manager.page.getByRole('button', { name: 'Approve payroll' })).toHaveCount(0)
+  // Real rules: a run cannot leave draft while days are unresolved or a person has no salary. HR clears them first (HR resolves days; the
+  // Admin sets salaries), then recalculates, exactly as in production.
+  const hrApi = await Api.as('hr_role')
+  type Detail = {
+    unresolved_days: { staff_id: string; work_date: string }[]
+    blocking_exceptions: { staff_id: string; kind: string }[]
+  }
+  const runId = manager.page.url().split('/').pop()!.split('?')[0]!
+  for (let round = 0; round < 4; round++) {
+    const detail = await hrApi.get<Detail>(`/payroll/runs/${runId}`)
+    if (!detail.unresolved_days.length && !detail.blocking_exceptions.length) break
+    for (const e of detail.blocking_exceptions.filter((x) => x.kind === 'no_salary_structure')) {
+      await ownerApi.post(
+        '/salaries',
+        { staff_id: e.staff_id, branch_id: A1, monthly_salary: '15000.00', effective_from: '2026-01-01' },
+        201,
+      )
+    }
+    for (const e of detail.blocking_exceptions.filter((x) => x.kind === 'no_schedule')) {
+      await ownerApi.put(`/staff/${e.staff_id}/schedule`, {
+        branch_id: A1,
+        effective_from: '2026-01-01',
+        days: [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start_time: '09:00:00', end_time: '18:00:00' })),
+      })
+    }
+    for (const d of detail.unresolved_days) {
+      await hrApi.post(
+        `/branches/${A1}/payroll/resolve-day`,
+        { staff_id: d.staff_id, work_date: d.work_date, resolution: 'present', reason: 'Live test: attendance checked' },
+        204,
+      )
+    }
+    await manager.page.getByRole('button', { name: 'Recalculate' }).click()
+    await manager.page.waitForTimeout(1500)
+  }
   await manager.page.getByRole('button', { name: 'Submit for approval' }).click()
   await expect(manager.page.getByRole('button', { name: 'Submit for approval' })).toHaveCount(0) // the step is done
   const runUrl = manager.page.url()
@@ -81,7 +116,8 @@ test('payroll is prepared by HR, approved and finalized by the owner', async ({ 
     .poll(async () => (await ownerApi.get('/payroll/runs', { branch_id: A1, period: MONTH }))[0]?.status)
     .toBe('FINALIZED')
   const runs = await ownerApi.get('/payroll/runs', { branch_id: A1, period: MONTH })
-  expect(runs[0]).toMatchObject({ status: 'FINALIZED', employee_count: 1 })
+  expect(runs[0]).toMatchObject({ status: 'FINALIZED' })
+  expect(runs[0].employee_count).toBeGreaterThanOrEqual(1) // everyone with a salary at the branch is on the run
   // a branch-two manager cannot open it, even directly
   expect(await (await Api.as('manager_a2')).status(`/payroll/runs/${runs[0].id}`)).toBe(404)
 

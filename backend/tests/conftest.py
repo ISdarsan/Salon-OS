@@ -196,3 +196,15 @@ def client(database: Database, keys: KeyPair) -> Iterator[TestClient]:
     app.dependency_overrides[get_verifier] = lambda: make_verifier(keys)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def _orchestrator_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run the orchestrator tests on the engine named by TEST_ORCHESTRATOR_ENGINE (the default engine, graph, when unset).
+
+    The same scenario tests run on both engines (`classic` loop and `graph` LangGraph): see docs/master/orchestrator-graph.md.
+    """
+    engine = os.environ.get("TEST_ORCHESTRATOR_ENGINE", "graph")
+    from app.services.agents.business import orchestrator
+
+    monkeypatch.setattr(orchestrator, "current_engine", lambda: engine)

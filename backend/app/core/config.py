@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     # --- Agents (Phase 12) ---------------------------------------------------------------------
     # Global kill switch: when true NO agent can be started or executed, whatever the organizations enabled.
     agents_kill_switch: bool = False
+    # Which engine sequences the Orchestrator's steps: graph (LangGraph, the default since D-088) or classic (a plain loop). Both run the
+    # same step functions (docs/master/orchestrator-graph.md); the choice changes sequencing only, never what a step may do.
+    orchestrator_engine: Literal["classic", "graph"] = "graph"
     # How long an approval stays executable. A safety bound, not a business rule: after it, a new approval is needed.
     agent_approval_ttl_hours: int = Field(default=72, ge=1, le=720)
 

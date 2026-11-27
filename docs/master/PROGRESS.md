@@ -2,7 +2,7 @@
 
 Resume rule: when the owner says "continue", read this file, `docs/master/DECISIONS.md` and `docs/SALONOS_MASTER_PROMPT.md` (section 10), then continue with "Next". Update this file at every stage end and checkpoint.
 
-Last updated: 2026-11-27 (after "C4 fixes"). Everything is local; **nothing is pushed, merged or deployed; the hosted database is untouched.**
+Last updated: 2026-11-27 (final build, after Phase 2). Everything is local; **nothing is pushed, merged or deployed; the hosted database is untouched.**
 
 ## Done (all committed locally on stacked branches)
 * **Stage 0** baseline, **Stage 1 / C1** verify and plan (`stage-00.md`, `stage-01.md`, `GAP_REPORT.md`). Hosted project migrated once to 0021 earlier, no data (D-012 to D-016); no further hosted connection until credentials are rotated (D-017).
@@ -26,13 +26,21 @@ Order given by the owner: Step 0 backup, Phase A (drafts, conflicts, Manager mar
 * **Phase C started (PAUSED, half done; owner switched to `docs/SALONOS_FINAL_PROMPT.md`).** Written but NOT YET TESTED because pytest was held back while the browser suite ran: migration 0038 (`salonos_private.rate_limit_counters`, `rate_limit_hit`, `worker_runs`; it did apply cleanly on the live-stack database), `PostgresBackend` in `ratelimit.py` (`RATE_LIMIT_BACKEND=postgres`, fails open), `app/services/worker_ops.py` (advisory-lock guarded cycle, run record, `check_alerts`), CLI `alerts`, SIGTERM-safe worker loop, `tests/test_shared_limits_and_worker.py` (never run).
 * **Real bugs found by the real-stack run (fixed in the frontend, stubbed tests updated, real-stack confirmation still pending):** the Expenses screen called a removed `/approve` route (backend flow is Accountant verify, Admin approve above the limit, pay); the Salary advances screen lacked the HR review step. Stale real-stack specs repaired (role list, payroll/advances personas, service duration, touch-target measure). The live stack now runs the Postgres rate limiter and a raised per-address limit (browser tests share one address). A full desktop+mobile run was in progress when paused; its result is unknown.
 
+## Final build run (`docs/SALONOS_FINAL_PROMPT.md`, replaces the earlier prompt; branch `final-build`)
+Resume rule: if the owner types `continue`, read this file and the final prompt, then resume at the first phase not marked done.
+* **Phase 0 done:** branch `final-build`; backup bundles in `D:\SalonOS-backups` (a new one is made after each phase commit).
+* **Phase 1 (screens and local test setup): built, real-stack suite run 10 times to repair specs; last full run 121 passed, 1 failed (payroll spec asserted one employee; the branch has three salaried staff: spec fixed, not re-run) and 1 test after it did not run (HR advance review).** Done: expense verify / admin-approve and advance HR-review screens; one-command stack (`scripts/dev.ps1 start|reset|stop`), refuses non-local database, synthetic seed with 2 branches and all roles, test accounts in a git-ignored file, development-only sign-in page and one-time-code viewer with guard tests (19). Per-role real-browser tests (roles, access, finance, feedback, reports, public pages, mobile) exist. **Not yet re-run clean after the last two spec fixes: that is part of Phase 5.**
+* **Phase 2 done: LangGraph orchestrator (D-088, `orchestrator-graph.md`).** Same step functions on both engines; 89 existing scenario/orchestrator tests pass on each engine; 8 new graph tests pass (path, parity, no checkpointer or tables, no interrupts, tracing forced off, no outside connection). **Graph is the default**; classic selectable with `ORCHESTRATOR_ENGINE=classic`. `langgraph==1.2.24` (MIT) and its permissive dependencies pinned by hash.
+* Stage 12 local parts (written earlier, now tested): shared PostgreSQL rate limit, guarded worker with run record, alerts command; 14 + 19 tests pass.
+* Phases 3, 4, 5: not yet done in this run (Phase 3 items were largely done in Phase A: D-085 to D-087).
+
 ## Next
-* Finish Phase B (run and review the real-stack suite), then Phase C, then write `docs/master/RELEASE_CHECKLIST.md`.
+* Phase 3 verify and status, Phase 4 hardening, Phase 5 clean full verification, `TEST_GUIDE.md`, `RELEASE_CHECKLIST.md`.
 
 ## Blockers / open items
 * **Credential rotation (D-017):** hard blocker before real data, any push, deployment, staging or other users. Do not connect to the hosted database.
 * **Owner values still missing:** reorder limit amount (D-080); upload quota numbers (D-082); approval and provider registration of every message template (D-083); whether a Manager may see a margin view without payroll cost (D-079); a stronger model for case drafts (D-077).
-* LangGraph: not added, pending mentor confirmation (D-008). Credit notes: waiting for the accountant's answers (D-007).
+* LangGraph: added by owner decision (D-088, supersedes D-008). Credit notes: waiting for the accountant's answers (D-007).
 * **Vision target missed:** 73.1% of zones within +/-1 against a 90% target, on 13 local photos (D-075). Photo data and weights licences are unchecked.
 * Honest limits: the 4B local model leaves drafts empty most of the time; the real-stack browser suite has no scenario data; KPI timing starts at case creation.
 

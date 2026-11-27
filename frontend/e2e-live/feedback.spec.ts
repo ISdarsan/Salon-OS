@@ -170,7 +170,12 @@ test('management moderates a review without changing the customer’s words, and
   await expect(sheet.getByText('Hidden', { exact: true }).first()).toBeVisible()
   await expect(sheet.getByText('Long wait and rushed')).toBeVisible() // the customer's words are untouched
   await sheet.getByLabel('Your response').fill('Sorry about the wait; we are retraining the team.')
+  const posted = manager.page.waitForResponse((r) => r.url().endsWith('/responses') && r.request().method() === 'POST')
   await sheet.getByRole('button', { name: 'Send response' }).click()
+  const answer = await posted
+  console.log('RESPONSE-POST', answer.status(), (await answer.text()).slice(0, 300))
+  expect(answer.status()).toBe(201)
+  await expect(sheet.getByLabel('Your response')).toHaveValue('') // the form clears only after the server accepted it
   await expect(sheet.getByText('Sorry about the wait; we are retraining the team.')).toBeVisible()
   await manager.context.close()
 
@@ -186,5 +191,6 @@ test('management moderates a review without changing the customer’s words, and
   const mine = await (
     await Api.as('customer_login')
   ).get<{ feedback: string; responses: { body: string }[] }[]>('/portal/reviews')
-  expect(mine.find((r) => r.feedback === 'Long wait and rushed')!.responses[0]!.body).toContain('retraining')
+  const answered = mine.filter((r) => r.feedback === 'Long wait and rushed').flatMap((r) => r.responses)
+  expect(answered.map((x) => x.body).join(' ')).toContain('retraining')
 })

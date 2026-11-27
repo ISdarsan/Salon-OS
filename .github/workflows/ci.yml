@@ -92,6 +92,8 @@ jobs:
       - name: Tests (pytest)
         # -rs lists any skipped test; REQUIRE_DB_TESTS=1 (job env) turns a missing database into a failure, not a skip.
         run: pytest -rs
+      - name: Orchestrator scenarios on the classic engine too (the default engine, LangGraph, ran above)
+        run: TEST_ORCHESTRATOR_ENGINE=classic pytest -q tests/test_agent_orchestrator.py tests/test_agent_orchestrator_llm.py tests/test_scenarios.py
 
   frontend:
     name: Frontend (lint, types, tests, build)

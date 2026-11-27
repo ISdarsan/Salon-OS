@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 
@@ -193,6 +194,10 @@ class OrchestratorOutput(Strict):
     limitations: list[Limitation]
     proposal_count: int
     case_oversight: CaseOversight | None = None
+    engine: Literal["classic", "graph"] = "classic"
+    graph_path: list[str] = Field(
+        default_factory=list
+    )  # the nodes the LangGraph engine visited, in order
     note: str = "Proposals are recommendations only. Nothing was changed, sent or ordered; each needs a person's decision."
 
 
@@ -635,16 +640,37 @@ def _synthesise(
     return Synthesis(summary=summary, next_steps=steps), outcome
 
 
-def run(rt: AgentRuntime) -> dict[str, Any]:  # noqa: C901, PLR0915
-    params = rt.typed_params(OrchestratorInput)
-    issues: list[ValidationIssue] = []
-    meta = ReasoningMeta(mode="llm")
-    asked = params.request or params.goal or ""
+@dataclass
+class OrchestrationState:
+    """Everything one orchestration accumulates. Both engines (the classic loop and the LangGraph graph) run the SAME step
+    functions below over this state, so they can only differ in how the steps are sequenced, never in what a step does."""
+
+    params: OrchestratorInput
+    asked: str
+    issues: list[ValidationIssue] = field(default_factory=list)
+    meta: ReasoningMeta = field(default_factory=lambda: ReasoningMeta(mode="llm"))
+    route: list[tuple[str, str, str]] = field(default_factory=list)
+    invoked: list[Invocation] = field(default_factory=list)
+    results: dict[str, dict[str, Any]] = field(default_factory=dict)
+    conflicts: list[Conflict] = field(default_factory=list)
+    synthesis: Synthesis | None = None
+    synth_outcome: LLMOutcome[Synthesis] | None = None
+    complete: bool = True
+    limitations: list[Limitation] = field(default_factory=list)
+    oversight: CaseOversight | None = None
+    engine: str = "classic"
+    graph_path: list[str] = field(default_factory=list)
+    output: dict[str, Any] | None = None  # set early (unsupported request) or by the last step
+
+
+def step_prepare(rt: AgentRuntime, st: OrchestrationState) -> None:
+    """The route: a fixed table for a preset goal, or the model's plan cut down to registered agents for a request."""
+    params = st.params
     if params.request:
-        planned, plan_outcome = _plan(rt, params.request, issues)
-        meta = _with_usage(meta, plan_outcome)
+        planned, plan_outcome = _plan(rt, params.request, st.issues)
+        st.meta = _with_usage(st.meta, plan_outcome)
         if not planned:
-            return OrchestratorOutput(
+            st.output = OrchestratorOutput(
                 branch_id=str(rt.branch_id),
                 goal=params.goal,
                 request=params.request,
@@ -657,102 +683,163 @@ def run(rt: AgentRuntime) -> dict[str, Any]:  # noqa: C901, PLR0915
                 results={},
                 limitations=[],
                 proposal_count=0,
-                reasoning=meta.model_copy(update={"issues": issues}),
+                reasoning=st.meta.model_copy(update={"issues": st.issues}),
             ).model_dump(mode="json")
-        route = [(k, why, q) for k, why, q in planned]
+            return
+        st.route = [(k, why, q) for k, why, q in planned]
     else:
         assert params.goal is not None  # noqa: S101 - the input validator guarantees a goal or a request
-        route = [(k, why, "") for k, why in GOALS[params.goal]]
-    invoked: list[Invocation] = []
-    results: dict[str, dict[str, Any]] = {}
-    for agent_key, why, question in route:
-        child_input: dict[str, Any] = (
-            {"days": params.schedule_days} if agent_key == scheduling.KEY else {}
+        st.route = [(k, why, "") for k, why in GOALS[params.goal]]
+
+
+def step_agent(
+    rt: AgentRuntime, st: OrchestrationState, agent_key: str, why: str, question: str
+) -> None:
+    """One specialist as an ordinary child run (same enablement, kill switch, permissions and branch scope)."""
+    params = st.params
+    child_input: dict[str, Any] = (
+        {"days": params.schedule_days} if agent_key == scheduling.KEY else {}
+    )
+    if params.case_id is not None:
+        child_input["case_id"] = str(
+            params.case_id
+        )  # every agent reasons about the case; one proposes
+    if question:
+        child_input["question"] = (
+            question  # the model's own sub-question; the child validates it as any input
         )
-        if params.case_id is not None:
-            child_input["case_id"] = str(
-                params.case_id
-            )  # every agent reasons about the case; one proposes
-        if question:
-            child_input["question"] = (
-                question  # the model's own sub-question; the child validates it as any input
-            )
-        outcome = rt.invoke_agent(agent_key, child_input)
-        result = outcome.get("result")
-        proposals = len(result.get("proposal_ids", [])) if isinstance(result, dict) else 0
-        invoked.append(
-            Invocation(
-                agent=agent_key,
-                why=why,
-                status=outcome["status"],
-                reason=outcome.get("reason"),
-                run_id=outcome.get("run_id"),
-                summary=result.get("summary") if isinstance(result, dict) else None,
-                proposals=proposals,
-            )
+    outcome = rt.invoke_agent(agent_key, child_input)
+    result = outcome.get("result")
+    proposals = len(result.get("proposal_ids", [])) if isinstance(result, dict) else 0
+    st.invoked.append(
+        Invocation(
+            agent=agent_key,
+            why=why,
+            status=outcome["status"],
+            reason=outcome.get("reason"),
+            run_id=outcome.get("run_id"),
+            summary=result.get("summary") if isinstance(result, dict) else None,
+            proposals=proposals,
         )
-        if outcome["status"] == "completed" and isinstance(result, dict):
-            results[agent_key] = result
-    if not results:
+    )
+    if outcome["status"] == "completed" and isinstance(result, dict):
+        st.results[agent_key] = result
+
+
+def step_check(st: OrchestrationState) -> None:
+    """Deterministic cross-agent conflict check and the honest list of what is missing."""
+    if not st.results:
         raise NoAgentCompletedError(
             "No agent could complete: "
-            + ", ".join(f"{i.agent} ({i.status}: {i.reason or 'no result'})" for i in invoked)
+            + ", ".join(f"{i.agent} ({i.status}: {i.reason or 'no result'})" for i in st.invoked)
         )
-    complete = all(i.status == "completed" for i in invoked)
-    limitations: list[Limitation] = []
-    for i in invoked:
+    st.complete = all(i.status == "completed" for i in st.invoked)
+    for i in st.invoked:
         if i.status != "completed":
-            limitations.append(
+            st.limitations.append(
                 Limitation(
                     code=f"agent_{i.status}",
                     message=f"{i.agent} did not complete ({i.reason or i.status}); its part is missing from this briefing.",
                 )
             )
-    for agent_key, result in results.items():
+    for agent_key, result in st.results.items():
         for lim in result.get("limitations", []):
             if lim["code"] not in {"no_individual_assessment", "drafts_only"}:
-                limitations.append(
+                st.limitations.append(
                     Limitation(code=f"{agent_key}:{lim['code']}", message=lim["message"])
                 )
-    total_proposals = sum(i.proposals for i in invoked)
-    conflicts = _conflicts(results)
-    code_summary = " ".join(f"[{i.agent}] {i.summary}" for i in invoked if i.summary)
-    synthesis, synth_outcome = _synthesise(rt, asked, invoked, results, conflicts, issues)
-    if synth_outcome is not None:
-        meta = _with_usage(meta, synth_outcome)
-    elif not synthesis:
-        complete = False
-        limitations.append(
+    st.conflicts = _conflicts(st.results)
+
+
+def step_synthesise(rt: AgentRuntime, st: OrchestrationState) -> None:
+    """The model writes the combined wording; code checks every figure and drops claims that do not hold."""
+    st.synthesis, st.synth_outcome = _synthesise(
+        rt, st.asked, st.invoked, st.results, st.conflicts, st.issues
+    )
+    if st.synth_outcome is not None:
+        st.meta = _with_usage(st.meta, st.synth_outcome)
+    elif not st.synthesis:
+        st.complete = False
+        st.limitations.append(
             Limitation(
                 code="synthesis_unavailable",
                 message="The combined summary could not be written by the model; the per-agent summaries are shown instead.",
             )
         )
-    model_summary = synthesis.summary if synthesis else ""
-    meta = meta.model_copy(
-        update={"summary_source": "model" if model_summary else "code", "issues": issues}
+
+
+def step_oversight(rt: AgentRuntime, st: OrchestrationState) -> None:
+    """For a case: conflicts against the case facts, escalations and the trace (all code; nothing is decided here)."""
+    if st.params.case_id is None:
+        return
+    case = rt.call_tool(CASE_TOOL_KEY, {"case_id": str(st.params.case_id)})
+    total = sum(i.proposals for i in st.invoked)
+    st.oversight = _oversight(case, st.route, st.invoked, st.results, total)
+    st.conflicts = st.conflicts + st.oversight.conflicts
+
+
+def step_assemble(rt: AgentRuntime, st: OrchestrationState) -> None:
+    code_summary = " ".join(f"[{i.agent}] {i.summary}" for i in st.invoked if i.summary)
+    model_summary = st.synthesis.summary if st.synthesis else ""
+    meta = st.meta.model_copy(
+        update={"summary_source": "model" if model_summary else "code", "issues": st.issues}
     )
-    oversight = None
-    if params.case_id is not None:
-        case = rt.call_tool(CASE_TOOL_KEY, {"case_id": str(params.case_id)})
-        oversight = _oversight(case, route, invoked, results, total_proposals)
-        conflicts = conflicts + oversight.conflicts
-    return OrchestratorOutput(
+    st.output = OrchestratorOutput(
         branch_id=str(rt.branch_id),
-        goal=params.goal,
-        request=params.request,
-        routing="model" if params.request else "goal",
-        outcome="complete" if complete else "partial",
+        goal=st.params.goal,
+        request=st.params.request,
+        routing="model" if st.params.request else "goal",
+        outcome="complete" if st.complete else "partial",
         summary=(model_summary or code_summary)[:1500],
-        next_steps=synthesis.next_steps if synthesis else [],
+        next_steps=st.synthesis.next_steps if st.synthesis else [],
         reasoning=meta,
-        invoked=invoked,
-        conflicts=conflicts,
-        results=results,
-        limitations=limitations,
-        proposal_count=total_proposals,
-        case_oversight=oversight,
+        invoked=st.invoked,
+        conflicts=st.conflicts,
+        results=st.results,
+        limitations=st.limitations,
+        proposal_count=sum(i.proposals for i in st.invoked),
+        case_oversight=st.oversight,
+        engine="graph" if st.engine == "graph" else "classic",
+        graph_path=st.graph_path,
     ).model_dump(mode="json")
+
+
+def new_state(rt: AgentRuntime) -> OrchestrationState:
+    params = rt.typed_params(OrchestratorInput)
+    return OrchestrationState(params=params, asked=params.request or params.goal or "")
+
+
+def run_classic(rt: AgentRuntime) -> dict[str, Any]:
+    """The original engine: the steps in a fixed sequence, a plain loop over the route."""
+    st = new_state(rt)
+    step_prepare(rt, st)
+    if st.output is not None:
+        return st.output
+    for agent_key, why, question in st.route:
+        step_agent(rt, st, agent_key, why, question)
+    step_check(st)
+    step_synthesise(rt, st)
+    step_oversight(rt, st)
+    step_assemble(rt, st)
+    assert st.output is not None  # noqa: S101
+    return st.output
+
+
+def current_engine() -> str:
+    """`ORCHESTRATOR_ENGINE`: "classic" (the loop) or "graph" (LangGraph). A function so tests can choose per test."""
+    from app.core.config import get_settings
+
+    return str(get_settings().orchestrator_engine)
+
+
+def run(rt: AgentRuntime) -> dict[str, Any]:
+    if current_engine() == "graph":
+        from app.services.agents.business.orchestrator_graph import (
+            run_graph,  # local: LangGraph loads only when used
+        )
+
+        return run_graph(rt)
+    return run_classic(rt)
 
 
 AGENT = AgentDefinition(

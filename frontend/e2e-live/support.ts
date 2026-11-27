@@ -135,9 +135,12 @@ export async function movementsOf(api: Api, branch: string, productId: string) {
 
 export async function chooseBranch(page: Page, name: string): Promise<void> {
   const trigger = page.getByRole('button', { name: /^Branch:/ })
+  await trigger.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined) // the header renders after the profile loads
   if ((await trigger.count()) === 0) return // a single-branch person has nothing to choose
   await trigger.click()
   await page.getByRole('menuitemradio', { name }).click()
+  await page.keyboard.press('Escape') // a radio menu stays open after a choice; close it so it does not block the page
+  await page.getByRole('menu').waitFor({ state: 'hidden' }).catch(() => undefined)
 }
 
 export async function productIdByName(api: Api, name: string): Promise<string> {
