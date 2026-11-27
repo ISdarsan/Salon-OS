@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, request_id_var
 from app.core.ratelimit import install as install_rate_limit
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.db.session import get_database
 
 REQUEST_ID_HEADER = "X-Request-ID"
@@ -94,6 +95,9 @@ def create_app() -> FastAPI:
             REQUEST_ID_HEADER,
         ],
         expose_headers=[REQUEST_ID_HEADER],
+    )
+    app.add_middleware(
+        SecurityHeadersMiddleware, hsts=settings.environment in {"staging", "production"}
     )
     register_exception_handlers(app)
     app.include_router(api_router, prefix="/api/v1")

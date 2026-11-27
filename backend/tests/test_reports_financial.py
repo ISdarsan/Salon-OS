@@ -313,3 +313,54 @@ def test_period_validation(api: Api, world: World) -> None:
     )  # > 24 months
     missing = api.get(world.owner_a, "/reports/financial/summary")
     assert missing.status_code == 422
+
+
+def test_the_summary_equals_a_plain_sql_recount_of_the_source_rows(
+    api: Api, world: World, rp: Rp, admin: Connection
+) -> None:
+    """Independent of the report code: add up the invoice and payment rows directly and compare, per branch and in total."""
+
+    def source(branch: object | None) -> dict[str, Decimal]:
+        where = "organization_id = :o" + (" AND branch_id = :b" if branch else "")
+        args = {"o": world.org_a, **({"b": branch} if branch else {})}
+        billed = admin.execute(
+            text(
+                f"SELECT COALESCE(sum(total), 0), COALESCE(sum(tax_total), 0) FROM salonos.invoices WHERE {where} AND status = 'issued'"
+            ),
+            args,
+        ).one()
+        paid = {
+            k: v
+            for k, v in admin.execute(
+                text(
+                    f"SELECT kind, COALESCE(sum(amount), 0) FROM salonos.payments WHERE {where} GROUP BY kind"
+                ),
+                args,
+            )
+        }
+        admin.rollback()
+        return {
+            "billed_incl_gst": D(billed[0]),
+            "gst": D(billed[1]),
+            "payments_received": D(paid.get("payment", paid.get("received", 0))),
+            "refunds": D(paid.get("refund", 0)),
+        }
+
+    for branch in (None, world.branch_a1, world.branch_a2):
+        mine = metrics(
+            rep(
+                api,
+                world.owner_a,
+                "financial-summary",
+                **({"branch_id": str(branch)} if branch else {}),
+            ).json()
+        )
+        expected = source(branch)
+        for key, value in expected.items():
+            assert D(mine[key]) == value, (key, branch)
+        assert D(mine["collected"]) == expected["payments_received"] - expected["refunds"]
+    # the branches add up to the organization total: nothing is lost or counted twice
+    parts = [source(world.branch_a1), source(world.branch_a2)]
+    whole = source(None)
+    for key in whole:
+        assert sum(p[key] for p in parts) == whole[key]
