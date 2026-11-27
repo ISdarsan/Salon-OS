@@ -176,7 +176,12 @@ def reason_about_case(rt: AgentRuntime, role: str, case: dict[str, Any]) -> dict
             decision_model=DraftDecision,
             extra_rules=(
                 "The facts are computed by code and are already decided; do not re-derive or dispute them. "
-                "A draft is wording only, for a person to approve; never promise, offer or claim anything was done."
+                "A draft is wording only, for a person to approve; never promise, offer or claim anything was done. "
+                + (
+                    'When the task asks for a draft, put the wording in the "draft" field of that judgement (never in "note").'
+                    if kind == "draft"
+                    else "Leave the draft field empty."
+                )
             ),
             forbidden=NO_PROMISES,
         )

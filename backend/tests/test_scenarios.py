@@ -77,6 +77,30 @@ TIMINGS: list[
 ] = []  # read by the opt-in live latency test (tests/live/test_live_scenarios.py)
 
 
+def _model_use(detail: dict[str, Any]) -> dict[str, Any]:
+    """What the model did in a case (for the live proof): per agent, the calls and where each item's text came from."""
+    out: dict[str, Any] = {}
+    for step in detail["steps"]:
+        for child in step["children"]:
+            reasoning = child.get("case_reasoning")
+            if reasoning:
+                out[child["agent_key"]] = {
+                    "calls": reasoning["reasoning"].get("calls"),
+                    "mode": reasoning["reasoning"].get("mode"),
+                    "items": len(reasoning["items"]),
+                    "model_text": sum(1 for i in reasoning["items"] if i["source"] == "model"),
+                    "drafts": sum(1 for i in reasoning["items"] if i.get("draft")),
+                    "issues": [i["code"] for i in reasoning["reasoning"].get("issues", [])],
+                }
+    oversight = detail.get("oversight") or {}
+    out["_oversight"] = {
+        "trace": len(oversight.get("trace", [])),
+        "conflicts": [c["kind"] for c in oversight.get("conflicts", [])],
+        "escalations": [e["code"] for e in oversight.get("escalations", [])],
+    }
+    return out
+
+
 def _run_case(ag: AG, who: Any, case_id: uuid.UUID) -> dict[str, Any]:
     assert _start(ag, who, case_id).status_code == 202
     began = time.perf_counter()
@@ -90,6 +114,7 @@ def _run_case(ag: AG, who: Any, case_id: uuid.UUID) -> dict[str, Any]:
                     "seconds": round(time.perf_counter() - began, 2),
                     "status": detail["status"],
                     "steps": [(x["agent_key"], x["status"]) for x in detail["steps"]],
+                    "model_use": _model_use(detail),
                 }
             )
             return detail

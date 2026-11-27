@@ -80,6 +80,7 @@ def test_cold_then_warm(name: str, temperature: str, ag: AG, p4: P4, vision_load
         "seconds": timing["seconds"],
         "case_status": timing["status"],
         "steps": timing["steps"],
+        "model_use": timing["model_use"],
     }
     RESULTS.append(row)
     print("LIVE", json.dumps(row))

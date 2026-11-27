@@ -75,9 +75,9 @@ def case_progress(session: Session, org: uuid.UUID, case: ScenarioCase) -> dict[
     children = (
         list(
             session.scalars(
-                select(AgentRun).where(
-                    AgentRun.organization_id == org, AgentRun.parent_run_id.in_(run_ids)
-                )
+                select(AgentRun)
+                .where(AgentRun.organization_id == org, AgentRun.parent_run_id.in_(run_ids))
+                .order_by(AgentRun.started_at, AgentRun.created_at)
             )
         )
         if run_ids

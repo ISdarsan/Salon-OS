@@ -1,0 +1,346 @@
+[
+ {
+  "scenario": "S1",
+  "temperature": "cold",
+  "vision_model_running": false,
+  "seconds": 25.26,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "inventory": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "quality": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 7,
+    "conflicts": [],
+    "escalations": [
+     "large_gap"
+    ]
+   }
+  }
+ },
+ {
+  "scenario": "S1",
+  "temperature": "warm",
+  "vision_model_running": false,
+  "seconds": 17.35,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "inventory": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "quality": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 7,
+    "conflicts": [],
+    "escalations": [
+     "large_gap"
+    ]
+   }
+  }
+ },
+ {
+  "scenario": "S2",
+  "temperature": "cold",
+  "vision_model_running": false,
+  "seconds": 20.31,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 6,
+    "conflicts": [],
+    "escalations": []
+   }
+  }
+ },
+ {
+  "scenario": "S2",
+  "temperature": "warm",
+  "vision_model_running": false,
+  "seconds": 14.9,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 6,
+    "conflicts": [],
+    "escalations": []
+   }
+  }
+ },
+ {
+  "scenario": "S3",
+  "temperature": "cold",
+  "vision_model_running": false,
+  "seconds": 31.32,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "quality": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 6,
+    "conflicts": [],
+    "escalations": []
+   }
+  }
+ },
+ {
+  "scenario": "S3",
+  "temperature": "warm",
+  "vision_model_running": false,
+  "seconds": 26.28,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "quality": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 6,
+    "conflicts": [],
+    "escalations": []
+   }
+  }
+ },
+ {
+  "scenario": "S4",
+  "temperature": "cold",
+  "vision_model_running": false,
+  "seconds": 21.55,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0
+   },
+   "inventory": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 0,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 6,
+    "conflicts": [],
+    "escalations": []
+   }
+  }
+ },
+ {
+  "scenario": "S4",
+  "temperature": "warm",
+  "vision_model_running": false,
+  "seconds": 18.43,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 0,
+    "drafts": 0
+   },
+   "inventory": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 0,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 6,
+    "conflicts": [],
+    "escalations": []
+   }
+  }
+ },
+ {
+  "scenario": "S5",
+  "temperature": "cold",
+  "vision_model_running": false,
+  "seconds": 41.32,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 2,
+    "model_text": 2,
+    "drafts": 0
+   },
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 6,
+    "model_text": 6,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 6,
+    "conflicts": [],
+    "escalations": []
+   }
+  }
+ },
+ {
+  "scenario": "S5",
+  "temperature": "warm",
+  "vision_model_running": false,
+  "seconds": 24.28,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 2,
+    "model_text": 2,
+    "drafts": 0
+   },
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 6,
+    "model_text": 6,
+    "drafts": 0
+   },
+   "_oversight": {
+    "trace": 6,
+    "conflicts": [],
+    "escalations": []
+   }
+  }
+ }
+]
