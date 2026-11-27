@@ -70,6 +70,37 @@ def sign_manage_token(settings: Settings, appointment_id: uuid.UUID, expires_at:
     return f"{body}.{_digest(settings, 'manage', body)}"
 
 
+def sign_review_token(settings: Settings, invite_id: uuid.UUID, expires_at: datetime) -> str:
+    """A review link names one invite and expires; whether it was already used is recorded in the database."""
+    payload = json.dumps(
+        {"i": str(invite_id), "e": int(expires_at.timestamp()), "p": "review"},
+        separators=(",", ":"),
+    ).encode()
+    body = base64.urlsafe_b64encode(payload).decode().rstrip("=")
+    return f"{body}.{_digest(settings, 'review', body)}"
+
+
+def read_review_token(settings: Settings, token: str, now: datetime | None = None) -> uuid.UUID:
+    try:
+        body, _, signature = token.partition(".")
+        if (
+            not body
+            or not signature
+            or not hmac.compare_digest(signature, _digest(settings, "review", body))
+        ):
+            raise InvalidLinkError
+        data = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        if data.get("p") != "review" or int(data["e"]) < int(
+            (now or datetime.now(UTC)).timestamp()
+        ):
+            raise InvalidLinkError
+        return uuid.UUID(str(data["i"]))
+    except InvalidLinkError:
+        raise
+    except Exception as exc:  # any malformed input is just "invalid"
+        raise InvalidLinkError from exc
+
+
 def read_manage_token(settings: Settings, token: str, now: datetime | None = None) -> uuid.UUID:
     try:
         body, _, signature = token.partition(".")

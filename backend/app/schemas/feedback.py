@@ -136,8 +136,13 @@ class ComplaintRead(BaseModel):
     subject: str
     priority: Priority
     status: ComplaintStatus
-    submitted_via: Literal["customer", "staff"]
+    submitted_via: Literal["customer", "staff", "system"]
     due_at: datetime | None
+    first_response_due_at: datetime | None = None
+    resolution_due_at: datetime | None = None
+    first_response_at: datetime | None = None
+    escalation_level: int = 0
+    escalated_at: datetime | None = None
     submitted_at: datetime
     assigned_at: datetime | None
     resolved_at: datetime | None
@@ -330,12 +335,17 @@ class BranchLink(BaseModel):
 class FeedbackSettingsRead(BaseModel):
     public_review_url: str | None
     complaint_reopen_days: int
+    complaint_first_response_hours: int = 24
+    complaint_resolution_hours: int = 72
     branches: list[BranchLink]
 
 
 class FeedbackSettingsWrite(WriteModel):
     public_review_url: str | None = None
     complaint_reopen_days: Annotated[int, Field(ge=1, le=365)] = 14
+    # DEFAULT 24 h / 72 h (master 3.8); omitted means unchanged
+    complaint_first_response_hours: Annotated[int, Field(ge=1, le=720)] | None = None
+    complaint_resolution_hours: Annotated[int, Field(ge=1, le=2160)] | None = None
 
     _url = field_validator("public_review_url")(_check_url)
 
@@ -352,3 +362,22 @@ class ReviewComplaintOpen(WriteModel):
     category_id: uuid.UUID
     subject: Subject
     description: Body
+
+
+class ReviewInviteRead(BaseModel):
+    """The single-use link for one visit. `token` goes at the end of the public review address."""
+
+    appointment_id: uuid.UUID
+    token: str
+    expires_at: datetime
+    reused: bool = False
+
+
+class EscalatedComplaint(BaseModel):
+    complaint_id: uuid.UUID
+    branch_id: uuid.UUID
+    level: int
+
+
+class EscalationResult(BaseModel):
+    escalated: list[EscalatedComplaint]

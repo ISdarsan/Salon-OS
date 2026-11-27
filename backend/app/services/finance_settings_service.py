@@ -30,7 +30,7 @@ def _org_read(session: Session, org: uuid.UUID) -> FinanceSettingsRead:
         payroll_processing_day=s.payroll_processing_day,
         salary_divisor=s.salary_divisor,
         manager_expense_limit=s.manager_expense_limit,
-        allow_self_approval=s.allow_self_approval,
+        allow_self_approval=False,
         advance_limit_percent=s.advance_limit_percent,
         discount_limit_percent=billing.discount_limit_percent if billing else None,
         refund_limit_amount=billing.refund_limit_amount if billing else None,
@@ -90,8 +90,8 @@ def update_settings(
     if not ctx.has_permission(Perm.FINANCE_CONFIGURE, org, None):
         raise ForbiddenError()
     if body.allow_self_approval:
-        # Stage 3 rule (D-021): nobody approves their own leave, advance, expense or payroll line. The setting stays
-        # false until the column is dropped (Stage 8); a single Admin is covered by the audited override with a reason.
+        # D-021/D-035: nobody approves their own leave, advance, expense or payroll line. The column is gone; a single
+        # Admin is covered by the audited override with a reason.
         raise UnprocessableError("Approving your own request is not allowed.")
     row = org_settings(session, org)
     before = _org_read(session, org).model_dump(mode="json")
@@ -100,7 +100,6 @@ def update_settings(
     row.payroll_processing_day = body.payroll_processing_day
     row.salary_divisor = body.salary_divisor
     row.manager_expense_limit = body.manager_expense_limit
-    row.allow_self_approval = body.allow_self_approval
     row.advance_limit_percent = body.advance_limit_percent
     row.updated_by = ctx.profile_id
     flush(session)

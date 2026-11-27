@@ -24,7 +24,7 @@ from app.services.finance_common import branch_names
 from app.services.payroll_service import money_state
 
 ZERO = Decimal("0.00")
-COUNTED = ("SUBMITTED", "APPROVED", "PAID")
+COUNTED = ("SUBMITTED", "VERIFIED", "PAID")
 PUBLISHED = ("FINALIZED", "PARTIALLY_PAID", "PAID")
 
 
@@ -71,7 +71,7 @@ def summary(
             "total": str(sum((e.amount for e in counted), ZERO)),
             "pending_approval": str(sum((e.amount for e in rows if e.status == "SUBMITTED"), ZERO)),
             "pending_approval_count": sum(1 for e in rows if e.status == "SUBMITTED"),
-            "awaiting_payment": str(sum((e.amount for e in rows if e.status == "APPROVED"), ZERO)),
+            "awaiting_payment": str(sum((e.amount for e in rows if e.status == "VERIFIED"), ZERO)),
             "paid": str(sum((e.amount for e in rows if e.status == "PAID"), ZERO)),
         }
         per_cat: dict[uuid.UUID, Decimal] = defaultdict(lambda: ZERO)

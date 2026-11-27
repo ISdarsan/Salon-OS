@@ -99,6 +99,8 @@ def test_documented_exceptions_are_exactly_the_expected_ones(
         "GET /booking-links/{token}": "public",
         "POST /booking-links/{token}/cancel": "public",
         "POST /booking-links/{token}/change-request": "public",
+        "GET /review-links/{token}": "public",
+        "POST /review-links/{token}": "public",
     }
 
 

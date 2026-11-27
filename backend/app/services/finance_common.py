@@ -91,7 +91,6 @@ def org_settings(session: Session, org: uuid.UUID) -> FinanceSettings:
         row = FinanceSettings(organization_id=org)
         row.salary_divisor = "calendar_days"
         row.manager_expense_limit = Decimal("5000.00")
-        row.allow_self_approval = False
     return row
 
 

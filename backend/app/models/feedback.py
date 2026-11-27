@@ -15,6 +15,7 @@ from datetime import datetime
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Index,
     PrimaryKeyConstraint,
@@ -61,6 +62,12 @@ class FeedbackSettings(TimestampMixin, Base):
             name="review_url",
         ),
         CheckConstraint("complaint_reopen_days BETWEEN 1 AND 365", name="reopen_days"),
+        CheckConstraint("complaint_first_response_hours BETWEEN 1 AND 720", name="first_hours"),
+        CheckConstraint(
+            "complaint_resolution_hours BETWEEN 1 AND 2160 "
+            "AND complaint_resolution_hours >= complaint_first_response_hours",
+            name="resolution_hours",
+        ),
     )
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
@@ -71,6 +78,12 @@ class FeedbackSettings(TimestampMixin, Base):
     public_review_url: Mapped[str | None] = mapped_column(String(500))
     complaint_reopen_days: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, server_default="14"
+    )
+    complaint_first_response_hours: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, server_default="24"
+    )
+    complaint_resolution_hours: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, server_default="72"
     )
     updated_by: Mapped[uuid.UUID | None] = profile_column()
 
@@ -178,7 +191,23 @@ class Complaint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         tenant_fk("review_id", "reviews", "fk_complaints_org_review_id_reviews"),
         CheckConstraint(f"status IN {_in(COMPLAINT_STATES)}", name="status"),
         CheckConstraint(f"priority IN {_in(COMPLAINT_PRIORITIES)}", name="priority"),
-        CheckConstraint("submitted_via IN ('customer','staff')", name="submitted_via"),
+        CheckConstraint("submitted_via IN ('customer','staff','system')", name="submitted_via"),
+        CheckConstraint("escalation_level BETWEEN 0 AND 2", name="escalation_level"),
+        Index(
+            "uq_complaints_review",
+            "organization_id",
+            "review_id",
+            unique=True,
+            postgresql_where=text("review_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_complaints_sla",
+            "organization_id",
+            "resolution_due_at",
+            postgresql_where=text(
+                "status IN ('SUBMITTED','UNDER_REVIEW','ASSIGNED','IN_PROGRESS','REOPENED')"
+            ),
+        ),
         CheckConstraint("length(btrim(subject)) > 0", name="subject"),
         CheckConstraint("length(btrim(description)) > 0", name="description"),
         CheckConstraint("length(description) <= 4000", name="description_length"),
@@ -219,6 +248,11 @@ class Complaint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     closed_by: Mapped[uuid.UUID | None] = profile_column()
     reopened_at: Mapped[datetime | None] = _tz()
     reopen_count: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    first_response_due_at: Mapped[datetime | None] = _tz()
+    resolution_due_at: Mapped[datetime | None] = _tz()
+    first_response_at: Mapped[datetime | None] = _tz()
+    escalation_level: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    escalated_at: Mapped[datetime | None] = _tz()
     created_by: Mapped[uuid.UUID | None] = profile_column()
     updated_by: Mapped[uuid.UUID | None] = profile_column()
 
@@ -319,4 +353,30 @@ class ReviewModerationHistory(UUIDPrimaryKeyMixin, Base):
     to_status: Mapped[str] = mapped_column(String(12), nullable=False)
     actor: Mapped[uuid.UUID | None] = profile_column()
     reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class ReviewInvite(UUIDPrimaryKeyMixin, Base):
+    """One signed, expiring, single-use review link per completed and billed appointment (no account needed)."""
+
+    __tablename__ = "review_invites"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "appointment_id", name="uq_review_invites_appointment"),
+        tenant_fk("branch_id", "branches", "fk_review_invites_org_branch_id_branches"),
+        tenant_fk(
+            "appointment_id", "appointments", "fk_review_invites_org_appointment_id_appointments"
+        ),
+        tenant_fk("customer_id", "customers", "fk_review_invites_org_customer_id_customers"),
+        tenant_fk("review_id", "reviews", "fk_review_invites_org_review_id_reviews"),
+        CheckConstraint("(used_at IS NULL) = (review_id IS NULL)", name="used"),
+    )
+
+    organization_id: Mapped[uuid.UUID] = organization_column()
+    branch_id: Mapped[uuid.UUID] = uuid_column()
+    appointment_id: Mapped[uuid.UUID] = uuid_column()
+    customer_id: Mapped[uuid.UUID] = uuid_column()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = _tz()
+    review_id: Mapped[uuid.UUID | None] = uuid_column(nullable=True)
+    created_by: Mapped[uuid.UUID] = profile_column(nullable=False)  # type: ignore[assignment]
     created_at: Mapped[datetime] = _created_at()

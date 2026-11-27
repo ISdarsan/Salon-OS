@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
@@ -60,6 +60,11 @@ LOW_RATING = (
 def _require(ctx: AuthContext, org: uuid.UUID, *permissions: str) -> None:
     if not any(ctx.has_permission_anywhere_in(p, org) for p in permissions):
         raise ForbiddenError()
+
+
+def _open_complaint_for(session: Session, review_id: uuid.UUID) -> None:
+    """F14: a rating of 3 or below opens one complaint by itself (the database allows one per review)."""
+    session.execute(text("SELECT salonos_private.auto_complaint_for_review(:r)"), {"r": review_id})
 
 
 def _day_start(d: date) -> datetime:
@@ -235,6 +240,8 @@ def create_review(
         rating=data.rating,
     )
     low = data.rating <= LOW_RATING
+    if low:
+        _open_complaint_for(session, review.id)
     notify(
         session,
         actor=ctx.profile_id,
@@ -299,6 +306,8 @@ def edit_review(
     flush(session)
     session.refresh(row)  # the trigger sets edit_count and edited_at
     audit(session, ctx, org, "review.edited", "review", row.id, row.branch_id)
+    if row.rating <= LOW_RATING:
+        _open_complaint_for(session, row.id)  # idempotent: a review never has two complaints
     return _portal_views(session, org, [row])[0]
 
 
@@ -542,7 +551,7 @@ def open_complaint(
     review_id: uuid.UUID,
     data: ReviewComplaintOpen,
 ) -> ComplaintDetail:
-    """T-10: a low rating can be taken into the complaint workflow by a person; nothing is opened automatically."""
+    """A person can also take a review into the complaint workflow (a low rating already opened one automatically, F14)."""
     row = _get(session, org, review_id)
     if not ctx.has_permission(Perm.REVIEW_READ, org, row.branch_id):
         raise ForbiddenError()

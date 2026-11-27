@@ -1323,11 +1323,11 @@
   "action": "View",
   "enforcement": "route",
   "permissions": [
-   "expense.approve",
    "expense.approve_any",
    "expense.create",
    "expense.pay",
-   "expense.read"
+   "expense.read",
+   "expense.verify"
   ],
   "level": "any",
   "note": ""
@@ -1351,11 +1351,11 @@
   "action": "Export/Report",
   "enforcement": "route",
   "permissions": [
-   "expense.approve",
    "expense.approve_any",
    "expense.create",
    "expense.pay",
-   "expense.read"
+   "expense.read",
+   "expense.verify"
   ],
   "level": "any",
   "note": ""
@@ -1367,11 +1367,11 @@
   "action": "View",
   "enforcement": "route",
   "permissions": [
-   "expense.approve",
    "expense.approve_any",
    "expense.create",
    "expense.pay",
-   "expense.read"
+   "expense.read",
+   "expense.verify"
   ],
   "level": "any",
   "note": ""
@@ -1390,12 +1390,11 @@
  },
  {
   "method": "POST",
-  "path": "/organizations/{organization_id}/expenses/{expense_id}/approve",
-  "handler": "approve_expense",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/admin-approve",
+  "handler": "admin_approve_expense",
   "action": "Approve/Execute",
   "enforcement": "route",
   "permissions": [
-   "expense.approve",
    "expense.approve_any"
   ],
   "level": "any",
@@ -1408,9 +1407,9 @@
   "action": "Cancel/Delete",
   "enforcement": "route",
   "permissions": [
-   "expense.approve",
    "expense.approve_any",
-   "expense.create"
+   "expense.create",
+   "expense.verify"
   ],
   "level": "any",
   "note": ""
@@ -1428,14 +1427,58 @@
   "note": ""
  },
  {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/receipts",
+  "handler": "list_receipts",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/receipts",
+  "handler": "upload_receipt",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/receipts/{receipt_id}",
+  "handler": "download_receipt",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
   "method": "POST",
   "path": "/organizations/{organization_id}/expenses/{expense_id}/reject",
   "handler": "reject_expense",
   "action": "Approve/Execute",
   "enforcement": "route",
   "permissions": [
-   "expense.approve",
-   "expense.approve_any"
+   "expense.approve_any",
+   "expense.verify"
   ],
   "level": "any",
   "note": ""
@@ -1448,6 +1491,19 @@
   "enforcement": "route",
   "permissions": [
    "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/verify",
+  "handler": "verify_expense",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.verify"
   ],
   "level": "any",
   "note": ""
@@ -4205,5 +4261,49 @@
   "permissions": [],
   "level": null,
   "note": "asks the salon to reschedule; nothing changes until staff act (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/review-invite",
+  "handler": "issue_review_invite",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "review.invite"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints/escalate-overdue",
+  "handler": "escalate_overdue",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.escalation"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/review-links/{token}",
+  "handler": "view_review_link",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "signed, expiring, single-use link for one visit; forged, expired, used and unknown links answer alike (Stage 8; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/review-links/{token}",
+  "handler": "submit_review_link",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "leaves a review through the single-use link; a rating of 3 or below also opens one complaint; the same public review link is returned for every rating (Stage 8; runs as the table-less salonos_public role)"
  }
 ]

@@ -477,6 +477,11 @@ def _views(session: Session, org: uuid.UUID, rows: list[Complaint]) -> list[Comp
             assigned_at=r.assigned_at,
             resolved_at=r.resolved_at,
             reopen_count=r.reopen_count,
+            first_response_due_at=r.first_response_due_at,
+            resolution_due_at=r.resolution_due_at,
+            first_response_at=r.first_response_at,
+            escalation_level=r.escalation_level,
+            escalated_at=r.escalated_at,
         )
         for r in rows
     ]
@@ -873,6 +878,10 @@ def add_message(
         body=data.body,
     )
     session.add(message)
+    if data.visibility == "customer" and row.first_response_at is None:
+        row.first_response_at = datetime.now(
+            UTC
+        )  # the first answer the customer can read stops that clock
     flush(session)
     audit(
         session,

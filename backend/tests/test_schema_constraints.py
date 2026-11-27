@@ -49,7 +49,7 @@ def test_relationships_and_defaults(admin: Connection, world: World) -> None:
         assert membership.organization.id == world.org_a
         role = session.query(Role).filter(Role.key == "owner").one()
         assert (
-            len(role.permissions) == 111
+            len(role.permissions) == 113
         )  # 60 + user.manage_staff + staff.contact.read (D-05, D-13) + 19 Phase 8 + 16 Phase 9 + 6 Phase 10 + 3 Phase 12 (0016) + agent.configure (0017) + 2 Stage 5 (0026) + cash.verify (0027) + advance.review (0028)
 
 

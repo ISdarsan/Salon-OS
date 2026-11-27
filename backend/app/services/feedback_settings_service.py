@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
-from app.core.errors import ForbiddenError, NotFoundError
+from app.core.errors import ForbiddenError, NotFoundError, UnprocessableError
 from app.core.permissions import Perm
 from app.models import Branch, FeedbackBranchSettings, FeedbackSettings
 from app.schemas.feedback import (
@@ -41,6 +41,8 @@ def _read(session: Session, org: uuid.UUID) -> FeedbackSettingsRead:
     return FeedbackSettingsRead(
         public_review_url=row.public_review_url if row else None,
         complaint_reopen_days=row.complaint_reopen_days if row else 14,
+        complaint_first_response_hours=row.complaint_first_response_hours if row else 24,
+        complaint_resolution_hours=row.complaint_resolution_hours if row else 72,
         branches=[
             BranchLink(branch_id=b[0], branch_name=b[1], public_review_url=links.get(b[0]))
             for b in branches
@@ -63,6 +65,11 @@ def put_settings(
         session.add(row)
     row.public_review_url = data.public_review_url
     row.complaint_reopen_days = data.complaint_reopen_days
+    first = data.complaint_first_response_hours or row.complaint_first_response_hours or 24
+    resolution = data.complaint_resolution_hours or row.complaint_resolution_hours or 72
+    if resolution < first:
+        raise UnprocessableError("Resolution time cannot be shorter than the first-response time.")
+    row.complaint_first_response_hours, row.complaint_resolution_hours = first, resolution
     row.updated_by = ctx.profile_id
     flush(session)
     audit(
@@ -74,6 +81,8 @@ def put_settings(
         None,
         link_set=data.public_review_url is not None,
         reopen_days=data.complaint_reopen_days,
+        first_response_hours=first,
+        resolution_hours=resolution,
     )
     return _read(session, org)
 

@@ -86,60 +86,69 @@ def test_new_organizations_get_settings_and_default_categories(
     admin.rollback()
 
 
-def test_expense_approval_limit_and_self_approval_are_enforced_by_the_database(
+def state(admin: Connection, expense_id: uuid.UUID) -> str:
+    return str(
+        admin.execute(
+            text("SELECT status FROM salonos.expenses WHERE id = :e"), {"e": expense_id}
+        ).scalar_one()
+    )
+
+
+def test_expense_verification_limit_and_self_decision_are_enforced_by_the_database(
     database: Database,
     admin: Connection,
     world: World,
     fin: Fin,
 ) -> None:
+    acct, owner, manager = world.accountant_a_all, world.owner_a, world.manager_a1
     big = expense(admin, world, world.branch_a1, fin.submitter, "7000.00")
-    with pytest.raises(DBAPIError, match="above your approval limit"):
-        run_as(
-            database,
-            world.manager_a1,
-            "UPDATE salonos.expenses SET status = 'APPROVED', decided_by = :p, "
-            "decided_at = now() WHERE id = :e",
-            p=world.manager_a1.profile_id,
-            e=big,
-        )
+    verify = "UPDATE salonos.expenses SET status = 'VERIFIED', decided_by = :p, decided_at = now() WHERE id = :e"
+    pay = "UPDATE salonos.expenses SET status = 'PAID', paid_by = :p, paid_at = now() WHERE id = :e"
+    # F13: only the Accountant or Admin verifies; the Manager cannot even write the row (RLS), so nothing changes
+    run_as(database, manager, verify, p=manager.profile_id, e=big)
+    assert state(admin, big) == "SUBMITTED"
+    run_as(database, acct, verify, p=acct.profile_id, e=big)
+    # above the limit the Admin must approve before payment; nobody else can set that approval
+    with pytest.raises(DBAPIError, match="Admin must approve"):
+        run_as(database, acct, pay, p=acct.profile_id, e=big)
+    approve = "UPDATE salonos.expenses SET admin_approved_by = :p, admin_approved_at = now() WHERE id = :e"
+    with pytest.raises(DBAPIError, match="only the Admin"):
+        run_as(database, acct, approve, p=acct.profile_id, e=big)
+    run_as(database, owner, approve, p=owner.profile_id, e=big)
+    with pytest.raises(DBAPIError, match="cannot move from VERIFIED to VERIFIED"):
+        run_as(database, owner, approve, p=acct.profile_id, e=big)
     run_as(
-        database,
-        world.owner_a,
-        "UPDATE salonos.expenses SET status = 'APPROVED', decided_by = :p, "
-        "decided_at = now() WHERE id = :e",
-        p=world.owner_a.profile_id,
-        e=big,
-    )
-    own = expense(admin, world, world.branch_a1, world.manager_a1, "100.00")
+        database, manager, pay, p=manager.profile_id, e=big
+    )  # the Manager cannot pay: nothing changes
+    assert state(admin, big) == "VERIFIED"
+    run_as(database, acct, pay, p=acct.profile_id, e=big)
+    assert state(admin, big) == "PAID"
+
+    # nobody decides on their own expense; only the Admin, with a reason
+    own = expense(admin, world, world.branch_a1, owner, "100.00")
     with pytest.raises(DBAPIError, match="your own expense"):
-        run_as(
-            database,
-            world.manager_a1,
-            "UPDATE salonos.expenses SET status = 'APPROVED' WHERE id = :e",
-            e=own,
-        )
-    # an approved expense cannot be edited, and PAID cannot go back
-    with pytest.raises(DBAPIError, match="only a draft"):
-        run_as(
-            database, world.owner_a, "UPDATE salonos.expenses SET amount = 1 WHERE id = :e", e=big
-        )
+        run_as(database, owner, verify, p=owner.profile_id, e=own)
     run_as(
         database,
-        world.manager_a1,
-        "UPDATE salonos.expenses SET status = 'PAID', paid_by = :p, paid_at = now() WHERE id = :e",
-        p=world.manager_a1.profile_id,
-        e=big,
+        owner,
+        "UPDATE salonos.expenses SET status = 'VERIFIED', decided_by = :p, decided_at = now(), "
+        "override_reason = 'sole owner' WHERE id = :e",
+        p=owner.profile_id,
+        e=own,
     )
+    # a verified or paid expense cannot be edited, and PAID cannot go back
+    with pytest.raises(DBAPIError, match="only a draft"):
+        run_as(database, owner, "UPDATE salonos.expenses SET amount = 1 WHERE id = :e", e=big)
     with pytest.raises(DBAPIError, match="cannot move from PAID"):
         run_as(
             database,
-            world.owner_a,
-            "UPDATE salonos.expenses SET status = 'APPROVED' WHERE id = :e",
+            owner,
+            "UPDATE salonos.expenses SET status = 'VERIFIED' WHERE id = :e",
             e=big,
         )
     # nobody can delete financial records
     with pytest.raises(DBAPIError, match="permission denied"):
-        run_as(database, world.owner_a, "DELETE FROM salonos.expenses WHERE id = :e", e=big)
+        run_as(database, owner, "DELETE FROM salonos.expenses WHERE id = :e", e=big)
 
 
 def test_branch_and_organization_isolation_of_financial_rows(

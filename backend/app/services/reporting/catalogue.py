@@ -183,11 +183,11 @@ CATALOGUE: dict[str, Definition] = dict(
         _d(
             "expenses_operating",
             "Operating expenses",
-            "sum of expenses with status APPROVED or PAID",
+            "sum of expenses with status VERIFIED or PAID",
             "expenses",
             "expense date",
             "the expense's branch",
-            "SUBMITTED expenses are shown separately as awaiting approval. GST on expenses is not modelled.",
+            "SUBMITTED expenses are shown separately as awaiting verification. GST on expenses is not modelled.",
         ),
         _d(
             "expenses_pending",

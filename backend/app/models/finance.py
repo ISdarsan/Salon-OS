@@ -19,6 +19,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     PrimaryKeyConstraint,
     SmallInteger,
@@ -47,7 +48,7 @@ ADVANCE_STATES = (
     "PARTIALLY_RECOVERED",
     "RECOVERED",
 )
-EXPENSE_STATES = ("DRAFT", "SUBMITTED", "APPROVED", "REJECTED", "CANCELLED", "PAID")
+EXPENSE_STATES = ("DRAFT", "SUBMITTED", "VERIFIED", "REJECTED", "CANCELLED", "PAID")
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -91,9 +92,6 @@ class FinanceSettings(TimestampMixin, Base):
         String(20), nullable=False, server_default="calendar_days"
     )
     manager_expense_limit: Mapped[Decimal | None] = _money(nullable=True, default="5000.00")
-    allow_self_approval: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
     advance_limit_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     updated_by: Mapped[uuid.UUID | None] = profile_column()
 
@@ -506,6 +504,37 @@ class Expense(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     payment_reference: Mapped[str | None] = mapped_column(String(120))
     cancelled_by: Mapped[uuid.UUID | None] = profile_column()
     cancelled_at: Mapped[datetime | None] = _tz()
+    admin_approved_by: Mapped[uuid.UUID | None] = profile_column()
+    admin_approved_at: Mapped[datetime | None] = _tz()
+    override_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class ExpenseReceipt(UUIDPrimaryKeyMixin, Base):
+    """A receipt kept privately in the database (no public URL). Append-only; type and size are CHECKed."""
+
+    __tablename__ = "expense_receipts"
+    __table_args__ = (
+        tenant_fk("expense_id", "expenses", "fk_expense_receipts_org_expense_id_expenses"),
+        CheckConstraint(
+            "content_type IN ('application/pdf','image/png','image/jpeg')", name="type"
+        ),
+        CheckConstraint(
+            "size_bytes BETWEEN 1 AND 5242880 AND octet_length(content) = size_bytes", name="size"
+        ),
+        CheckConstraint("length(btrim(filename)) > 0", name="name"),
+        Index("ix_expense_receipts_expense", "organization_id", "expense_id"),
+    )
+
+    organization_id: Mapped[uuid.UUID] = organization_column()
+    branch_id: Mapped[uuid.UUID] = uuid_column()
+    expense_id: Mapped[uuid.UUID] = uuid_column()
+    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    uploaded_by: Mapped[uuid.UUID] = profile_column(nullable=False)  # type: ignore[assignment]
+    uploaded_at: Mapped[datetime] = _created_at()
 
 
 class PayrollDayResolution(UUIDPrimaryKeyMixin, Base):

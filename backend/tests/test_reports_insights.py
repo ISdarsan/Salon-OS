@@ -209,7 +209,7 @@ def scenario(
             expense_date=day,
         )
         assert created.status_code == 201, created.text
-        assert api.post(owner, f"/expenses/{created.json()['id']}/approve").status_code == 200
+        assert api.post(owner, f"/expenses/{created.json()['id']}/verify").status_code == 200
 
 
 # ---------------------------------------------------------------------------------------------- configuration and gating

@@ -4,7 +4,7 @@ import uuid
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -15,12 +15,14 @@ from app.api.deps import (
     require_org_permission,
 )
 from app.core.context import AuthContext
+from app.core.errors import UnprocessableError
 from app.core.permissions import Perm
 from app.schemas.finance import (
     BranchFinanceWrite,
     CategoryRead,
     CategoryWrite,
     ExpenseCreate,
+    ExpenseDecision,
     ExpensePay,
     ExpenseRead,
     ExpenseUpdate,
@@ -28,6 +30,7 @@ from app.schemas.finance import (
     FinanceSettingsWrite,
     FinanceSummary,
     PayrollReject,
+    ReceiptRead,
 )
 from app.services import expense_service as expenses
 from app.services import finance_report_service as reports
@@ -46,23 +49,24 @@ ExpenseUser = Annotated[
         require_any_org_permission_of(
             Perm.EXPENSE_READ,
             Perm.EXPENSE_CREATE,
-            Perm.EXPENSE_APPROVE,
+            Perm.EXPENSE_VERIFY,
             Perm.EXPENSE_APPROVE_ANY,
             Perm.EXPENSE_PAY,
         )
     ),
 ]
 ExpenseCreator = Annotated[AuthContext, Depends(require_any_org_permission(Perm.EXPENSE_CREATE))]
-ExpenseApprover = Annotated[
+ExpenseVerifier = Annotated[
     AuthContext,
-    Depends(require_any_org_permission_of(Perm.EXPENSE_APPROVE, Perm.EXPENSE_APPROVE_ANY)),
+    Depends(require_any_org_permission_of(Perm.EXPENSE_VERIFY, Perm.EXPENSE_APPROVE_ANY)),
 ]
+ExpenseAdmin = Annotated[AuthContext, Depends(require_any_org_permission(Perm.EXPENSE_APPROVE_ANY))]
 ExpensePayer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.EXPENSE_PAY))]
 ExpenseCanceller = Annotated[
     AuthContext,
     Depends(
         require_any_org_permission_of(
-            Perm.EXPENSE_CREATE, Perm.EXPENSE_APPROVE, Perm.EXPENSE_APPROVE_ANY
+            Perm.EXPENSE_CREATE, Perm.EXPENSE_VERIFY, Perm.EXPENSE_APPROVE_ANY
         )
     ),
 ]
@@ -71,7 +75,7 @@ FinanceReader = Annotated[
     Depends(require_any_org_permission_of(Perm.EXPENSE_READ, Perm.PAYROLL_READ, Perm.ADVANCE_READ)),
 ]
 Month = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
-Status = Literal["DRAFT", "SUBMITTED", "APPROVED", "REJECTED", "CANCELLED", "PAID"]
+Status = Literal["DRAFT", "SUBMITTED", "VERIFIED", "REJECTED", "CANCELLED", "PAID"]
 
 
 # --------------------------------------------------------------------------- settings
@@ -236,11 +240,82 @@ def submit_expense(
     return expenses.submit(session, ctx, organization_id, expense_id)
 
 
-@router.post("/expenses/{expense_id}/approve", response_model=ExpenseRead)
-def approve_expense(
-    organization_id: uuid.UUID, expense_id: uuid.UUID, ctx: ExpenseApprover, session: DbSession
+@router.post("/expenses/{expense_id}/verify", response_model=ExpenseRead)
+def verify_expense(
+    organization_id: uuid.UUID,
+    expense_id: uuid.UUID,
+    ctx: ExpenseVerifier,
+    session: DbSession,
+    body: ExpenseDecision | None = None,
 ) -> ExpenseRead:
-    return expenses.approve(session, ctx, organization_id, expense_id)
+    return expenses.verify(
+        session, ctx, organization_id, expense_id, body.override_reason if body else None
+    )
+
+
+@router.post("/expenses/{expense_id}/admin-approve", response_model=ExpenseRead)
+def admin_approve_expense(
+    organization_id: uuid.UUID,
+    expense_id: uuid.UUID,
+    ctx: ExpenseAdmin,
+    session: DbSession,
+    body: ExpenseDecision | None = None,
+) -> ExpenseRead:
+    return expenses.admin_approve(
+        session, ctx, organization_id, expense_id, body.override_reason if body else None
+    )
+
+
+@router.post(
+    "/expenses/{expense_id}/receipts",
+    response_model=ReceiptRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_receipt(
+    organization_id: uuid.UUID,
+    expense_id: uuid.UUID,
+    request: Request,
+    ctx: ExpenseCreator,
+    session: DbSession,
+    filename: Annotated[str, Query(min_length=1, max_length=200)] = "receipt",
+) -> ReceiptRead:
+    """The raw file is the request body (no multipart); its signature, not the client's type, decides what it is."""
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > expenses.MAX_RECEIPT_BYTES:
+        raise UnprocessableError("A receipt can be at most 5 MB.")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > expenses.MAX_RECEIPT_BYTES:
+            raise UnprocessableError("A receipt can be at most 5 MB.")
+    return expenses.add_receipt(session, ctx, organization_id, expense_id, filename, bytes(data))
+
+
+@router.get("/expenses/{expense_id}/receipts", response_model=list[ReceiptRead])
+def list_receipts(
+    organization_id: uuid.UUID, expense_id: uuid.UUID, ctx: ExpenseUser, session: DbSession
+) -> list[ReceiptRead]:
+    return expenses.list_receipts(session, organization_id, expense_id)
+
+
+@router.get("/expenses/{expense_id}/receipts/{receipt_id}")
+def download_receipt(
+    organization_id: uuid.UUID,
+    expense_id: uuid.UUID,
+    receipt_id: uuid.UUID,
+    ctx: ExpenseUser,
+    session: DbSession,
+) -> Response:
+    row = expenses.get_receipt(session, organization_id, expense_id, receipt_id)
+    return Response(
+        content=row.content,
+        media_type=row.content_type,
+        headers={
+            "Content-Disposition": 'attachment; filename="receipt"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @router.post("/expenses/{expense_id}/reject", response_model=ExpenseRead)
@@ -248,7 +323,7 @@ def reject_expense(
     organization_id: uuid.UUID,
     expense_id: uuid.UUID,
     body: PayrollReject,
-    ctx: ExpenseApprover,
+    ctx: ExpenseVerifier,
     session: DbSession,
 ) -> ExpenseRead:
     return expenses.reject(session, ctx, organization_id, expense_id, body.reason)

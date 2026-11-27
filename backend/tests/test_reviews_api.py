@@ -287,7 +287,7 @@ def test_management_response_keeps_the_original_and_tells_the_customer(
     assert "review.responded" in audit_actions(admin, rid)
 
 
-def test_a_low_rating_alerts_management_and_can_enter_the_complaint_workflow_by_a_person(
+def test_a_low_rating_alerts_management_and_opens_one_complaint_by_itself(
     fapi: Api, admin: Connection, world: World, fb: Fb
 ) -> None:
     low = review(fapi, world.customer_a, fb.appt_done, 2, feedback="Rude").json()["id"]
@@ -296,25 +296,24 @@ def test_a_low_rating_alerts_management_and_can_enter_the_complaint_workflow_by_
     assert [t for _, t, _ in sent] == ["A customer left a low rating", "A customer left a review"]
     assert all("Rude" not in (b or "") + t for _, t, b in sent)
     assert notifications(admin, fb.manager_a2, "review_submitted") == []  # another branch
-    # nothing is opened automatically
-    assert fapi.get(world.manager_a1, "/complaints").json()["total"] == 0
+    # Stage 8 (F14): a rating of 3 or below opens ONE complaint by itself; a good rating opens none
+    auto = fapi.get(world.manager_a1, "/complaints").json()
+    assert auto["total"] == 1
+    complaint = auto["items"][0]
+    assert (
+        complaint["review_id"] == low
+        and complaint["submitted_via"] == "system"
+        and complaint["customer_name"] == "Customer Login"
+    )
+    assert len(notifications(admin, world.manager_a1, "complaint_submitted")) == 1
     assert fapi.get(world.manager_a1, "/reviews", low_only="true").json()["total"] == 1
     body = {
         "category_id": str(fb.categories["Staff behaviour"]),
         "subject": "Follow up on a low rating",
         "description": "Call the customer.",
     }
-    opened = fapi.post(world.manager_a1, f"/reviews/{low}/complaint", body)
-    assert opened.status_code == 201, opened.text
-    complaint = opened.json()
-    assert (
-        complaint["review_id"] == low
-        and complaint["submitted_via"] == "staff"
-        and complaint["customer_name"] == "Customer Login"
-    )
-    assert (
-        fapi.post(world.manager_a1, f"/reviews/{low}/complaint", body).status_code == 409
-    )  # once per review
+    # a person may still take a review into the workflow, but never a second complaint for the same review
+    assert fapi.post(world.manager_a1, f"/reviews/{low}/complaint", body).status_code == 409
     assert fapi.post(world.staff_a1, f"/reviews/{low}/complaint", body).status_code == 403
     assert fapi.post(fb.manager_a2, f"/reviews/{high}/complaint", body).status_code == 404
 

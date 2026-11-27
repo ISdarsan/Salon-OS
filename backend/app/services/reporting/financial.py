@@ -746,7 +746,7 @@ def _expenses(
           FROM salonos.expenses e
           JOIN salonos.expense_categories c ON c.organization_id = e.organization_id AND c.id = e.category_id
          WHERE e.organization_id = :o AND e.branch_id = ANY(CAST(:b AS uuid[]))
-           AND e.expense_date BETWEEN :d1 AND :d2 AND e.status IN ('APPROVED', 'PAID', 'SUBMITTED')
+           AND e.expense_date BETWEEN :d1 AND :d2 AND e.status IN ('VERIFIED', 'PAID', 'SUBMITTED')
          GROUP BY e.branch_id, c.name, e.status
         """,
         **params_for(scope, period),
@@ -932,7 +932,7 @@ def profitability(
         ),
     ]
     stock_like = [
-        (c, a) for c, a, s in detail if c in STOCK_LIKE_CATEGORIES and s in ("APPROVED", "PAID")
+        (c, a) for c, a, s in detail if c in STOCK_LIKE_CATEGORIES and s in ("VERIFIED", "PAID")
     ]
     if stock_like:
         listed = "; ".join(f"{c}: {money(a)}" for c, a in stock_like)
@@ -953,7 +953,7 @@ def profitability(
         metric("stock_cost", money(sums["stock"]), basis="costed products only"),
         metric("payroll_cost", money(sums["payroll"]), basis="accrual, finalized runs"),
         metric(
-            "expenses_operating", money(sum(operating.values(), ZERO)), basis="approved and paid"
+            "expenses_operating", money(sum(operating.values(), ZERO)), basis="verified and paid"
         ),
         metric("expenses_pending", money(pending), basis="awaiting approval, not included"),
         metric(
@@ -992,7 +992,7 @@ def profitability(
         ),
         table(
             "expenses_by_category",
-            "Operating expenses by category (approved and paid)",
+            "Operating expenses by category (verified and paid)",
             [col("category", "Category"), col("amount", "Amount", "money")],
             [
                 {"category": c, "amount": money(a)}
@@ -1032,7 +1032,7 @@ __all__ = [
 def expense_stats_by_category(
     session: Session, scope: ReportScope, period: Period
 ) -> dict[str, tuple[Decimal, int]]:
-    """Operating expenses (approved and paid) per category: (amount, number of expenses)."""
+    """Operating expenses (verified and paid) per category: (amount, number of expenses)."""
     if scope.empty:
         return {}
     return {
@@ -1044,7 +1044,7 @@ def expense_stats_by_category(
               FROM salonos.expenses e
               JOIN salonos.expense_categories c ON c.organization_id = e.organization_id AND c.id = e.category_id
              WHERE e.organization_id = :o AND e.branch_id = ANY(CAST(:b AS uuid[]))
-               AND e.expense_date BETWEEN :d1 AND :d2 AND e.status IN ('APPROVED', 'PAID')
+               AND e.expense_date BETWEEN :d1 AND :d2 AND e.status IN ('VERIFIED', 'PAID')
              GROUP BY c.name
             """,
             **params_for(scope, period),

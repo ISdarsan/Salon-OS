@@ -45,8 +45,9 @@ MATRIX: dict[str, set[str]] = {
     "report.read_own": {"owner", "manager", "hr", "accountant", "staff"},
     "expense.read": {"owner", "manager", "accountant"},
     "expense.create": {"owner", "manager"},
-    "expense.approve": {"owner", "manager"},
-    "expense.pay": {"owner", "manager"},
+    # Stage 8: the (legacy-named) Accountant role verifies and pays; the old add-on stays as it was
+    "expense.verify": {"owner"},
+    "expense.pay": {"owner"},
     "payroll.read": {"owner", "manager", "hr", "accountant"},
     "payroll.generate": {"owner", "manager", "hr"},
     "payroll.review": {"owner", "manager", "hr"},
@@ -288,8 +289,8 @@ def test_the_legacy_accountant_is_untouched_and_not_offered_for_conversion(
     legacy_permissions, addon = bundle("accountant"), bundle(ACCOUNTANT)
     # Stage 3 (2.1): the Accountant now also views operations in every branch: six read permissions were added
     assert (
-        len(legacy_permissions) == 28
-    )  # +cash.verify (Stage 6), +4 payroll/advance rights (Stage 7)
+        len(legacy_permissions) == 30
+    )  # +cash.verify (Stage 6), +4 payroll/advance rights (Stage 7), +verify and pay expenses (Stage 8)
     assert addon <= legacy_permissions | bundle("staff")  # nothing beyond the old Accountant
     assert (
         legacy_permissions - addon - bundle("staff")
@@ -300,6 +301,8 @@ def test_the_legacy_accountant_is_untouched_and_not_offered_for_conversion(
             "payroll.finalize",
             "payroll.pay",
             "advance.pay",
+            "expense.verify",  # Stage 8 (2.1, F13): the Accountant verifies and pays expenses
+            "expense.pay",
             "appointment.read",
             "attendance.read",
             "complaint.read",
@@ -387,7 +390,7 @@ def test_the_accountant_cannot_create_pay_refund_or_approve_anything(
             json={"method": "cash", "amount": "1.00", "reason": "must be refused"},
         )
         assert refund.status_code in (403, 404)
-        assert api.post(who, f"/expenses/{uuid.uuid4()}/approve", {}).status_code in (403, 404, 422)
+        assert api.post(who, f"/expenses/{uuid.uuid4()}/verify", {}).status_code in (403, 404, 422)
         assert api.post(
             who, "/expenses", {"category_id": str(uuid.uuid4()), "amount": "1.00"}
         ).status_code in (403, 404, 422)

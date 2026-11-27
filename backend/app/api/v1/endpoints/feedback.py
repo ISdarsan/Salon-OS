@@ -17,6 +17,8 @@ from app.api.deps import (
     require_any_org_permission,
     require_any_org_permission_of,
 )
+from app.core.config import Settings
+from app.core.config import get_settings as get_app_settings
 from app.core.context import AuthContext
 from app.core.permissions import Perm
 from app.schemas.common import Page, PageParams, page_params
@@ -36,6 +38,7 @@ from app.schemas.feedback import (
     ComplaintSummary,
     ComplaintUpdate,
     EligibleAppointment,
+    EscalationResult,
     FeedbackSettingsRead,
     FeedbackSettingsWrite,
     ManagementMessageCreate,
@@ -47,6 +50,7 @@ from app.schemas.feedback import (
     ReviewComplaintOpen,
     ReviewCreate,
     ReviewEdit,
+    ReviewInviteRead,
     ReviewLink,
     ReviewModerate,
     ReviewRead,
@@ -55,6 +59,7 @@ from app.schemas.feedback import (
 )
 from app.services import complaint_service as complaints
 from app.services import feedback_settings_service as settings
+from app.services import review_link_service as review_links
 from app.services import review_service as reviews
 
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["complaints and reviews"])
@@ -101,6 +106,9 @@ ReviewViewer = Annotated[
 ReviewReader = Annotated[AuthContext, Depends(require_any_org_permission(Perm.REVIEW_READ))]
 Moderator = Annotated[AuthContext, Depends(require_any_org_permission(Perm.REVIEW_MODERATE))]
 Responder = Annotated[AuthContext, Depends(require_any_org_permission(Perm.REVIEW_RESPOND))]
+Inviter = Annotated[AuthContext, Depends(require_any_org_permission(Perm.REVIEW_INVITE))]
+Escalator = Annotated[AuthContext, Depends(require_any_org_permission(Perm.COMPLAINT_ESCALATION))]
+AppCfg = Annotated[Settings, Depends(get_app_settings)]
 Configurer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.FEEDBACK_CONFIGURE))]
 
 
@@ -346,7 +354,31 @@ def add_complaint_message(
     return complaints.add_message(session, ctx, organization_id, complaint_id, body)
 
 
+@router.post(
+    "/complaints/escalate-overdue",
+    response_model=EscalationResult,
+    summary="Escalate complaints past their first-response or resolution time to the Admin",
+)
+def escalate_overdue(organization_id: uuid.UUID, ctx: Escalator, session: Db) -> EscalationResult:
+    return review_links.escalate_overdue(session, ctx, organization_id)
+
+
 # =================================================================================== management: reviews
+@router.post(
+    "/appointments/{appointment_id}/review-invite",
+    response_model=ReviewInviteRead,
+    summary="Issue (or fetch) the single-use review link for a completed, billed visit",
+)
+def issue_review_invite(
+    organization_id: uuid.UUID,
+    appointment_id: uuid.UUID,
+    ctx: Inviter,
+    session: Db,
+    app_settings: AppCfg,
+) -> ReviewInviteRead:
+    return review_links.issue_invite(session, app_settings, ctx, organization_id, appointment_id)
+
+
 @router.get("/reviews", response_model=Page[ReviewRead], summary="Reviews (branch-limited)")
 def list_reviews(
     organization_id: uuid.UUID,

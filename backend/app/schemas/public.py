@@ -123,3 +123,26 @@ class PublicChangeRequest(PublicModel):
 
 class PublicAck(BaseModel):
     ok: bool = True
+
+
+class PublicReviewView(BaseModel):
+    """What the review page shows: the visit in plain words and the (single, rating-independent) public review link."""
+
+    branch_name: str
+    services: list[str]
+    stylist_name: str | None
+    visit_date: date
+    expires_at: datetime
+    review_url: str | None
+
+
+class PublicReviewSubmit(PublicModel):
+    rating: Annotated[int, Field(ge=1, le=5)]
+    feedback: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] | None = (
+        None
+    )
+
+
+class PublicReviewDone(BaseModel):
+    ok: bool = True
+    review_url: str | None  # the same public review link for every rating (no gating)

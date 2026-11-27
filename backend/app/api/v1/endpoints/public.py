@@ -24,11 +24,15 @@ from app.schemas.public import (
     PublicBookingView,
     PublicBranch,
     PublicChangeRequest,
+    PublicReviewDone,
+    PublicReviewSubmit,
+    PublicReviewView,
     PublicService,
     PublicSlots,
     PublicStylist,
 )
 from app.services import public_booking as svc
+from app.services import review_link_service as review_svc
 from app.services.appointment_service import parse_service_params
 from app.services.notification_provider import get_provider
 
@@ -43,6 +47,10 @@ router = APIRouter(
 )
 links = APIRouter(
     prefix="/booking-links", tags=["public booking"], dependencies=[Depends(require_enabled)]
+)
+
+review_links = APIRouter(
+    prefix="/review-links", tags=["public reviews"], dependencies=[Depends(require_enabled)]
 )
 
 Db = Annotated[Database, Depends(get_database)]
@@ -177,3 +185,25 @@ def change_link(token: str, body: PublicChangeRequest, database: Db, settings: C
     with database.public_transaction() as session:
         svc.request_change(session, settings, token, body.message, body.preferred_starts_at, _now())
     return PublicAck()
+
+
+@review_links.get(
+    "/{token}", response_model=PublicReviewView, summary="Open a review link (no account needed)"
+)
+def view_review_link(token: str, database: Db, settings: Cfg) -> PublicReviewView:
+    with database.public_transaction() as session:
+        return review_svc.public_view(session, settings, token, _now())
+
+
+@review_links.post(
+    "/{token}",
+    response_model=PublicReviewDone,
+    summary="Leave a review through a single-use link; a rating of 3 or below also opens one complaint",
+)
+def submit_review_link(
+    token: str, body: PublicReviewSubmit, database: Db, settings: Cfg
+) -> PublicReviewDone:
+    with database.public_transaction() as session:
+        return review_svc.public_submit(
+            session, settings, token, body.rating, body.feedback, _now()
+        )

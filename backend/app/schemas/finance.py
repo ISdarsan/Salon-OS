@@ -25,7 +25,9 @@ class FinanceSettingsRead(BaseModel):
     payroll_processing_day: int | None
     salary_divisor: SalaryDivisor
     manager_expense_limit: Decimal | None
-    allow_self_approval: bool
+    allow_self_approval: bool = (
+        False  # always false: the switch was removed (D-035); kept so older screens still read
+    )
     advance_limit_percent: Decimal | None
     # existing Phase 6 billing limits (organization level), shown together for the owner
     discount_limit_percent: Decimal | None
@@ -379,6 +381,26 @@ class ExpensePay(WriteModel):
     payment_date: date
     payment_method: PaymentMethod
     payment_reference: Annotated[str, Field(max_length=120)] | None = None
+    # Admin only, for an expense the Admin created themself (audited)
+    override_reason: Reason | None = None
+
+
+class ExpenseDecision(WriteModel):
+    """Verify or admin-approve. `override_reason` is only for an Admin deciding on their own expense."""
+
+    override_reason: Reason | None = None
+
+
+class ReceiptRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    filename: str
+    content_type: str
+    size_bytes: int
+    sha256: str
+    uploaded_by: uuid.UUID
+    uploaded_at: datetime
 
 
 class ExpenseRead(BaseModel):
@@ -409,6 +431,10 @@ class ExpenseRead(BaseModel):
     paid_at: datetime | None
     payment_date: date | None
     payment_reference: str | None
+    admin_approved_by: uuid.UUID | None = None
+    admin_approved_at: datetime | None = None
+    override_reason: str | None = None
+    receipt_count: int = 0
     # computed for the caller: what they may do next (the server re-checks every action)
     needs_owner_approval: bool = False
 

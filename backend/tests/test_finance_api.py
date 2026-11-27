@@ -487,7 +487,7 @@ def _expense(
     )
 
 
-def test_expense_within_the_limit_is_approved_by_the_manager_paid_and_reported(
+def test_expense_within_the_limit_is_verified_by_the_accountant_paid_and_reported(
     fapi: Api,
     world: World,
     fin: Fin,
@@ -500,12 +500,15 @@ def test_expense_within_the_limit_is_approved_by_the_manager_paid_and_reported(
     created = _expense(api, fin.submitter, world.branch_a1, "3000.00")
     assert created.status_code == 201 and created.json()["status"] == "SUBMITTED"
     exp = created.json()
-    assert [
-        e["id"] for e in api.get(world.manager_a1, "/expenses", awaiting_my_decision="true").json()
-    ] == [exp["id"]]
-    approved = api.post(world.manager_a1, f"/expenses/{exp['id']}/approve")
-    assert (approved.json()["status"], approved.json()["approval_basis"]) == (
-        "APPROVED",
+    acct = world.accountant_a_all
+    assert [e["id"] for e in api.get(acct, "/expenses", awaiting_my_decision="true").json()] == [
+        exp["id"]
+    ]
+    # F13: the Manager enters, the Accountant verifies; the Manager can neither verify nor pay
+    assert api.post(world.manager_a1, f"/expenses/{exp['id']}/verify").status_code == 403
+    verified = api.post(acct, f"/expenses/{exp['id']}/verify")
+    assert (verified.json()["status"], verified.json()["approval_basis"]) == (
+        "VERIFIED",
         "within_limit",
     )
     pay_body = {
@@ -513,11 +516,9 @@ def test_expense_within_the_limit_is_approved_by_the_manager_paid_and_reported(
         "payment_method": "upi",
         "payment_reference": "UPI123",
     }
-    assert (
-        api.post(world.manager_a1, f"/expenses/{exp['id']}/pay", pay_body).json()["status"]
-        == "PAID"
-    )
-    assert api.post(world.manager_a1, f"/expenses/{exp['id']}/pay", pay_body).status_code == 409
+    assert api.post(world.manager_a1, f"/expenses/{exp['id']}/pay", pay_body).status_code == 403
+    assert api.post(acct, f"/expenses/{exp['id']}/pay", pay_body).json()["status"] == "PAID"
+    assert api.post(acct, f"/expenses/{exp['id']}/pay", pay_body).status_code == 409
     branch = api.get(
         world.manager_a1, "/finance/summary", month=THIS_MONTH, branch_id=str(world.branch_a1)
     ).json()
@@ -529,33 +530,36 @@ def test_expense_within_the_limit_is_approved_by_the_manager_paid_and_reported(
     )
     assert owner["by_category"][0]["category_name"] == "Salon Supplies"
     actions = audit_actions(admin, world.org_a)
-    assert {"expense.created", "expense.submitted", "expense.approved", "expense.paid"} <= set(
+    assert {"expense.created", "expense.submitted", "expense.verified", "expense.paid"} <= set(
         actions
     )
 
 
-def test_an_expense_above_the_limit_needs_the_owner(fapi: Api, world: World, fin: Fin) -> None:
+def test_an_expense_above_the_limit_needs_the_admin_before_payment(
+    fapi: Api, world: World, fin: Fin
+) -> None:
     api = fapi
+    acct = world.accountant_a_all
     exp = _expense(api, fin.submitter, world.branch_a1, "7000.00").json()
     assert exp["needs_owner_approval"] is True
-    refused = api.post(world.manager_a1, f"/expenses/{exp['id']}/approve")
+    verified = api.post(acct, f"/expenses/{exp['id']}/verify").json()
+    assert (verified["status"], verified["approval_basis"]) == ("VERIFIED", "needs_admin")
+    pay = {"payment_date": TODAY.isoformat(), "payment_method": "cash"}
+    refused = api.post(acct, f"/expenses/{exp['id']}/pay", pay)
     assert (
         refused.status_code == 403
         and refused.json()["error"]["issues"][0]["code"] == "expense_limit_exceeded"
     )
-    assert exp["id"] not in [
-        e["id"] for e in api.get(world.manager_a1, "/expenses", awaiting_my_decision="true").json()
-    ]
-    owner = api.post(world.owner_a, f"/expenses/{exp['id']}/approve").json()
-    assert (owner["status"], owner["approval_basis"]) == ("APPROVED", "owner")
-    assert (
-        api.post(
-            world.manager_a1,
-            f"/expenses/{exp['id']}/pay",
-            {"payment_date": TODAY.isoformat(), "payment_method": "cash"},
-        ).json()["status"]
-        == "PAID"
-    )
+    # only the Admin gives the extra approval; the Manager and the Accountant cannot
+    assert api.post(world.manager_a1, f"/expenses/{exp['id']}/admin-approve").status_code == 403
+    assert api.post(acct, f"/expenses/{exp['id']}/admin-approve").status_code == 403
+    assert [
+        e["id"] for e in api.get(world.owner_a, "/expenses", awaiting_my_decision="true").json()
+    ] == [exp["id"]]
+    approved = api.post(world.owner_a, f"/expenses/{exp['id']}/admin-approve").json()
+    assert approved["admin_approved_by"] is not None
+    assert api.post(world.owner_a, f"/expenses/{exp['id']}/admin-approve").status_code == 409
+    assert api.post(acct, f"/expenses/{exp['id']}/pay", pay).json()["status"] == "PAID"
     # a branch override lowers the limit there only
     assert (
         api.put(
@@ -566,7 +570,14 @@ def test_an_expense_above_the_limit_needs_the_owner(fapi: Api, world: World, fin
         == 200
     )
     small = _expense(api, fin.submitter, world.branch_a1, "2000.00").json()
-    assert api.post(world.manager_a1, f"/expenses/{small['id']}/approve").status_code == 403
+    assert (
+        api.post(acct, f"/expenses/{small['id']}/verify").json()["approval_basis"] == "needs_admin"
+    )
+    assert api.post(acct, f"/expenses/{small['id']}/pay", pay).status_code == 403
+    within = _expense(api, fin.submitter, world.branch_a1, "500.00").json()
+    assert api.post(world.owner_a, f"/expenses/{within['id']}/admin-approve").status_code == 409
+    assert api.post(acct, f"/expenses/{within['id']}/verify").json()["status"] == "VERIFIED"
+    assert api.post(world.owner_a, f"/expenses/{within['id']}/admin-approve").status_code == 422
     assert (
         api.put(
             fin.manager_a2,
@@ -583,8 +594,18 @@ def test_self_approval_reasons_drafts_categories_and_cancellation(
     fin: Fin,
 ) -> None:
     api = fapi
-    own = _expense(api, world.manager_a1, world.branch_a1, "500.00").json()
-    assert api.post(world.manager_a1, f"/expenses/{own['id']}/approve").status_code == 403
+    own = _expense(api, world.owner_a, world.branch_a1, "500.00").json()
+    # nobody decides on their own expense; the single Admin needs the audited override with a reason
+    assert api.post(world.owner_a, f"/expenses/{own['id']}/verify").status_code == 403
+    too_short = api.post(world.owner_a, f"/expenses/{own['id']}/verify", {"override_reason": "x"})
+    assert too_short.status_code == 422
+    overridden = api.post(
+        world.owner_a,
+        f"/expenses/{own['id']}/verify",
+        {"override_reason": "Sole owner, own expense"},
+    )
+    assert overridden.status_code == 200, overridden.text
+    assert overridden.json()["override_reason"] == "Sole owner, own expense"
     settings = api.get(world.owner_a, "/finance/settings").json()["organization"]
     assert (
         settings["manager_expense_limit"] == "5000.00"
@@ -609,7 +630,12 @@ def test_self_approval_reasons_drafts_categories_and_cancellation(
         ).status_code
         == 422  # Stage 3 rule (D-021): the self-approval switch is gone; it can no longer be turned on
     )
-    assert api.post(world.manager_a1, f"/expenses/{own['id']}/approve").status_code == 403
+    pay = {"payment_date": TODAY.isoformat(), "payment_method": "cash"}
+    assert api.post(world.owner_a, f"/expenses/{own['id']}/pay", pay).status_code == 403
+    paid_own = api.post(
+        world.owner_a, f"/expenses/{own['id']}/pay", {**pay, "override_reason": "Sole owner"}
+    )
+    assert paid_own.status_code == 200, paid_own.text
 
     draft = _expense(api, fin.submitter, world.branch_a1, "800.00", submit=False).json()
     assert draft["status"] == "DRAFT"
@@ -619,8 +645,9 @@ def test_self_approval_reasons_drafts_categories_and_cancellation(
         "amount": "850.00",
         "expense_date": TODAY.isoformat(),
     }
-    assert (
-        api.put(world.manager_a1, f"/expenses/{draft['id']}", body).status_code == 403
+    assert api.put(world.manager_a1, f"/expenses/{draft['id']}", body).status_code in (
+        403,
+        404,
     )  # not the creator
     assert api.put(fin.submitter, f"/expenses/{draft['id']}", body).json()["amount"] == "850.00"
     assert (
@@ -630,11 +657,13 @@ def test_self_approval_reasons_drafts_categories_and_cancellation(
         api.put(fin.submitter, f"/expenses/{draft['id']}", body).status_code == 409
     )  # no edits after submit
     assert (
-        api.post(world.manager_a1, f"/expenses/{draft['id']}/reject", {"reason": "x"}).status_code
+        api.post(
+            world.accountant_a_all, f"/expenses/{draft['id']}/reject", {"reason": "x"}
+        ).status_code
         == 422
     )
     rejected = api.post(
-        world.manager_a1, f"/expenses/{draft['id']}/reject", {"reason": "wrong vendor"}
+        world.accountant_a_all, f"/expenses/{draft['id']}/reject", {"reason": "wrong vendor"}
     ).json()
     assert (rejected["status"], rejected["rejection_reason"]) == ("REJECTED", "wrong vendor")
     assert (
@@ -675,12 +704,13 @@ def test_expenses_are_branch_and_organization_limited(fapi: Api, world: World, f
     a1 = _expense(api, fin.submitter, world.branch_a1, "100.00", title="A1 item").json()
     a2 = _expense(api, fin.manager_a2, world.branch_a2, "200.00", title="A2 item").json()
     assert api.get(fin.manager_a2, f"/expenses/{a1['id']}").status_code == 404
-    assert api.post(fin.manager_a2, f"/expenses/{a1['id']}/approve").status_code == 404
+    assert api.post(fin.manager_a2, f"/expenses/{a1['id']}/verify").status_code == 403
+    assert api.post(world.accountant_a_a2, f"/expenses/{a1['id']}/verify").status_code == 404
     seen = {e["id"] for e in api.get(world.accountant_a_a2, "/expenses").json()}
     assert seen == {a2["id"]}
     csv = api.client.get(api.url("/expenses/export.csv"), headers=_h(api, world.accountant_a_a2))
     assert csv.status_code == 200 and "A2 item" in csv.text and "A1 item" not in csv.text
-    assert api.post(world.accountant_a_a2, f"/expenses/{a2['id']}/approve").status_code == 403
+    assert api.post(world.accountant_a_a2, f"/expenses/{a2['id']}/verify").status_code == 200
     assert (
         _expense(api, fin.submitter, world.branch_a2, "1.00").status_code == 403
     )  # not at that branch

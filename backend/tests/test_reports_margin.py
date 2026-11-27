@@ -56,7 +56,7 @@ def _approved(
     )
     assert created.status_code == 201, created.text
     exp = created.json()
-    assert api.post(world.owner_a, f"/expenses/{exp['id']}/approve").status_code == 200
+    assert api.post(world.owner_a, f"/expenses/{exp['id']}/verify").status_code == 200
     if pay:
         body = {
             "payment_date": TODAY.isoformat(),
