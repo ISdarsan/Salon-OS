@@ -21,7 +21,7 @@ def main() -> int:
     from PIL import Image
     from tv_frcnn import TorchvisionFasterRCNN  # type: ignore[import-not-found]
 
-    detector = TorchvisionFasterRCNN(args.checkpoint)
+    detector = TorchvisionFasterRCNN(args.checkpoint, device="cpu")
     sys.stdout.write(json.dumps({"ready": True}) + "\n")
     sys.stdout.flush()
     for line in sys.stdin:

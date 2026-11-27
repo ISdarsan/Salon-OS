@@ -224,21 +224,36 @@ def worker_loop(url: str, stop: threading.Event) -> None:
     from app.core.config import get_settings
     from app.db.session import get_database
     from app.services.notification_provider import get_provider
+    from app.services.vision.detector import build_detector
     from app.services.worker_ops import run_guarded_cycle
 
     settings = get_settings()
     provider = get_provider(settings)
-    while True:
-        try:
-            report = run_guarded_cycle(get_database(), settings, provider)
-            if report is not None:
-                done = {k: v for k, v in vars(report).items() if k != "errors" and v}
-                if done or report.errors:
-                    print(f"worker: {done}" + (f" errors: {report.errors}" if report.errors else ""), flush=True)
-        except Exception as error:  # noqa: BLE001 - the loop must keep going
-            print(f"worker: cycle failed ({type(error).__name__})", flush=True)
-        if stop.wait(30):
-            return
+    try:
+        detector = build_detector(settings)
+    except Exception as error:
+        detector = None
+        print(f"Vision: OFF (detector failed: {error.__class__.__name__})", flush=True)
+    else:
+        print(
+            f"Vision: ON ({detector.version})" if detector is not None
+            else "Vision: OFF (model files or VISION_* settings are missing)",
+            flush=True,
+        )
+    try:
+        while not stop.is_set():
+            try:
+                report = run_guarded_cycle(get_database(), settings, provider, detector=detector)
+                if report is not None:
+                    done = {k: v for k, v in vars(report).items() if k != "errors" and v}
+                    if done or report.errors:
+                        print(f"worker: {done}" + (f" errors: {report.errors}" if report.errors else ""), flush=True)
+            except Exception as error:
+                print(f"worker: cycle failed safely: {error.__class__.__name__}", flush=True)
+            stop.wait(10)
+    finally:
+        if detector is not None:
+            detector.close()
 
 
 def stop_running() -> None:
@@ -366,6 +381,19 @@ def run(fresh: bool) -> None:
             "RATE_LIMIT_BACKEND": "postgres", "RATE_LIMIT_IP_PER_MINUTE": "20000",  # one address, many tabs: a test stack
         }
     )  # fmt: skip
+    vision_python = os.environ.get("VISION_PYTHON") or str(ROOT / "datasets" / ".venv-cv" / "Scripts" / "python.exe")
+    vision_dir = os.environ.get("VISION_DETECTOR_DIR") or str(ROOT / "datasets" / "phase11")
+    vision_checkpoint = os.environ.get("VISION_CHECKPOINT") or str(
+        ROOT / "datasets" / "shelf_v1" / "detector_v1" / "runs" / "baseline2" / "final.pt"
+    )
+    vision_storage = os.environ.get("VISION_STORAGE_DIR") or str(DATA / "vision")
+    os.environ.setdefault("VISION_PYTHON", vision_python)
+    os.environ.setdefault("VISION_DETECTOR_DIR", vision_dir)
+    os.environ.setdefault("VISION_CHECKPOINT", vision_checkpoint)
+    os.environ.setdefault("VISION_STORAGE_DIR", vision_storage)
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
     for name in ("SUPABASE_SECRET_KEY", "SUPABASE_JWT_SECRET", "SUPABASE_JWKS_URL"):
         os.environ.pop(name, None)
     import uvicorn

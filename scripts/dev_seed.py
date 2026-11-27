@@ -13,6 +13,7 @@ Every function is safe to read as documentation of what the demo contains: see `
 
 from __future__ import annotations
 
+import os
 import random
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -443,14 +444,28 @@ def _leave_and_scenarios(c, org, people, customers, service_ids, variants, today
         ),
         {"o": org, "s": pending["id"], "t": leave_type, "a": today + timedelta(days=10), "b": today + timedelta(days=11), "rb": people["accounts"]["staff_d2_3"]["person"].profile_id},
     )
-    # S1: the ledger holds 40 shampoo at branch One but a shelf photo counted 31
+    # S1: every reset has a Branch One shelf zone. The real photo flow is the only S1 source when vision is ON.
     c.execute(
         text(
-            "INSERT INTO salonos.shelf_observations (organization_id, branch_id, product_id, counted_units, source, "
-            "observed_at, created_by) VALUES (:o, :b, :p, 31, 'manual', now() - interval '1 hour', :u)"
+            "INSERT INTO salonos.shelf_zones (organization_id, branch_id, product_id, name, x0, y0, x1, y1, status, created_by) "
+            "VALUES (:o, :b, :p, 'Shampoo shelf', 0.05, 0.10, 0.95, 0.90, 'active', :u)"
         ),
         {"o": org, "b": d1, "p": shampoo, "u": admin_profile},
     )
+    vision_on = all(
+        os.environ.get(name)
+        and os.path.isfile(os.environ[name])
+        for name in ("VISION_PYTHON", "VISION_DETECTOR_DIR", "VISION_CHECKPOINT")
+        if name != "VISION_DETECTOR_DIR"
+    ) and os.path.isdir(os.environ.get("VISION_DETECTOR_DIR", ""))
+    if not vision_on:
+        c.execute(
+            text(
+                "INSERT INTO salonos.shelf_observations (organization_id, branch_id, product_id, counted_units, source, "
+                "observed_at, created_by) VALUES (:o, :b, :p, 31, 'manual', now() - interval '1 hour', :u)"
+            ),
+            {"o": org, "b": d1, "p": shampoo, "u": admin_profile},
+        )
     # S4: branch Two holds 300 g of colour; seven colour bookings in the next days need 420 g
     for n in range(7):
         day = today + timedelta(days=1 + n % 5)
