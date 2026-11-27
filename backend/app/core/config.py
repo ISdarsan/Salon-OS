@@ -50,6 +50,27 @@ class Settings(BaseSettings):
     # How long an approval stays executable. A safety bound, not a business rule: after it, a new approval is needed.
     agent_approval_ttl_hours: int = Field(default=72, ge=1, le=720)
 
+    # --- Shelf vision (Stage 11) -----------------------------------------------------------------
+    # Photos are PRIVATE: stored outside any web root under a generated name, served only to people with inventory.read.
+    vision_storage_dir: str = "var/shelf_photos"
+    vision_retention_days: int = Field(
+        default=30, ge=1, le=3650
+    )  # DEFAULT, the owner decides; the file is deleted after
+    vision_max_upload_bytes: int = Field(default=12_000_000, ge=100_000, le=50_000_000)
+    # The detector runs in its own process (the heavy ML libraries stay out of the API). All three empty = vision off:
+    # photos stay queued and nothing is invented.
+    vision_python: str = ""  # interpreter that has torch and torchvision
+    vision_detector_dir: str = (
+        ""  # folder with detector_api.py and tv_frcnn.py (Phase 11 prototype)
+    )
+    vision_checkpoint: str = ""  # model weights; the file name is stored as the model version
+    vision_score_threshold: float = Field(default=0.5, ge=0.05, le=0.99)
+    # Quality gates (DEFAULTS, tune with real photos): a photo failing one is rejected with the reason, not counted.
+    vision_min_sharpness: float = Field(default=100.0, ge=0)
+    vision_min_brightness: float = Field(default=40.0, ge=0, le=255)
+    vision_max_brightness: float = Field(default=225.0, ge=0, le=255)
+    vision_min_side_px: int = Field(default=480, ge=100)
+
     # --- LLM gateway (Phase 12, LLM milestone) --------------------------------------------------
     # Local first: Ollama is the default provider. Hosted/other providers are opt-in. Keys are server-side only.
     llm_enabled: bool = True

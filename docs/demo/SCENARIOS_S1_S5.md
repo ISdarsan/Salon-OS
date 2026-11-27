@@ -20,3 +20,11 @@ For every scenario the flow is the same:
 | S5 churn win-back | Customers who stopped visiting; one with marketing consent, one without | Findings show consent per customer and real open slots. Customer Experience then Scheduling. Proposal `cx.winback_offer`: a Manager cannot approve it, the Admin can. Execute: one marketing message for the consented customer only | `test_s5_*` |
 
 Safety checks to show: a Manager of another branch sees no case; starting twice gives 409; disabling an agent makes only its step fail; removing the starter's rights before the worker runs fails the case with no proposal.
+
+## S1 from a real photo (Stage 11)
+1. Draw a zone per product on the fixed reference view: `POST .../branches/{b}/shelf-zones` (fractions 0 to 1).
+2. Upload a photo (raw JPEG body): `POST .../branches/{b}/shelf-photos` returns 202 (queued). A blurry, dark or tiny photo is rejected with the reason.
+3. The worker counts per zone (needs `VISION_PYTHON`, `VISION_DETECTOR_DIR`, `VISION_CHECKPOINT`); `GET .../shelf-photos/{id}` shows counts and boxes, `.../image` the private photo.
+4. If a count is below the ledger, scenario S1 appears. Approve, then execute with `{"decision":"adjust","verified_quantity":"<stock>","shelf_count_seen":<units you saw>}`.
+5. `GET .../shelf-vision/accuracy` shows how often people had to correct the count.
+Measure the real accuracy any time with `backend/scripts/vision_eval.py` (see its docstring).

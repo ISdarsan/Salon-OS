@@ -33,6 +33,8 @@ from app.services.notification_provider import Provider, process_outbox
 from app.services.scenarios.cases import dispatch_events
 from app.services.scenarios.detectors import detect_all
 from app.services.scenarios.engine import run_queued_cases
+from app.services.vision.detector import Detector
+from app.services.vision.pipeline import process_photos, purge_expired
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +53,8 @@ class CycleReport:
     events_detected: int = 0
     cases_created: int = 0
     cases_run: int = 0
+    photos_processed: int = 0
+    photos_purged: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -193,6 +197,7 @@ def run_cycle(
     *,
     now: datetime | None = None,
     registry: AgentRegistry | None = None,
+    detector: Detector | None = None,
 ) -> CycleReport:
     now = now or datetime.now(UTC)
     report = CycleReport()
@@ -205,6 +210,12 @@ def run_cycle(
             lambda: queue_review_links(database, settings, now),
             "review_links_queued",
         ),
+        (
+            "vision",
+            lambda: process_photos(database, settings, detector),
+            "photos_processed",
+        ),
+        ("photo_retention", lambda: purge_expired(database, settings, now), "photos_purged"),
         ("detect", lambda: detect_all(database, now), "events_detected"),
         ("dispatch", lambda: dispatch_events(database, now), "cases_created"),
         (

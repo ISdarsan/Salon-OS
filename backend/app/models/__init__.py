@@ -105,6 +105,7 @@ from app.models.scheduling import (
 )
 from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMember, StaffServiceSkill
 from app.models.user_profile import UserProfile
+from app.models.vision import ShelfPhoto, ShelfZone
 
 __all__ = [
     "NotificationOutbox",
@@ -175,6 +176,8 @@ __all__ = [
     "ScenarioCase",
     "ScenarioStep",
     "ShelfObservation",
+    "ShelfPhoto",
+    "ShelfZone",
     "ReviewInvite",
     "ReviewModerationHistory",
     "ReviewResponse",

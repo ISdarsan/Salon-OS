@@ -4401,5 +4401,101 @@
   ],
   "level": "any",
   "note": "needs agent.run at the case's branch (checked again by the database function); the worker runs the agents as this person (Stage 10)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-zones",
+  "handler": "list_zones",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "branch zones of one product each (Stage 11)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-zones",
+  "handler": "create_zone",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": "a zone holds one product of the organization (Stage 11)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-zones/{zone_id}/retire",
+  "handler": "retire_zone",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": "old observations keep their zone (Stage 11)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-photos",
+  "handler": "upload_photo",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": "private photo, metadata stripped, queued for the worker (Stage 11)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-photos",
+  "handler": "list_photos",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "metadata only (Stage 11)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-photos/{photo_id}",
+  "handler": "get_photo",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "counts per zone (Stage 11)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-photos/{photo_id}/image",
+  "handler": "get_image",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "private image, never cached (Stage 11)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-vision/accuracy",
+  "handler": "accuracy",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "vision counts against verified counts (Stage 11)"
  }
 ]

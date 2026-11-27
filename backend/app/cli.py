@@ -346,23 +346,30 @@ def _worker(loop: bool, interval: int) -> int:
     from app.core.config import get_settings
     from app.services.notification_provider import get_provider
     from app.services.notification_worker import run_cycle
+    from app.services.vision.detector import build_detector
 
     settings = get_settings()
     provider = get_provider(settings)
-    while True:
-        report = run_cycle(get_database(), settings, provider)
-        print(
-            f"worker: expired {report.expired_bookings}, escalated {report.escalated}, churn rows {report.churn_rows}, "
-            f"review links queued {report.review_links_queued}, messages handled {report.messages_handled}, "
-            f"events {report.events_detected}, cases {report.cases_created}, cases run {report.cases_run}"
-            + (f", errors: {'; '.join(report.errors)}" if report.errors else "")
-        )
-        if not loop:
-            return 1 if report.errors else 0
-        try:
-            time.sleep(interval)
-        except KeyboardInterrupt:
-            return 0
+    detector = build_detector(settings)  # None when vision is not configured
+    try:
+        while True:
+            report = run_cycle(get_database(), settings, provider, detector=detector)
+            print(
+                f"worker: expired {report.expired_bookings}, escalated {report.escalated}, churn rows {report.churn_rows}, "
+                f"review links queued {report.review_links_queued}, messages handled {report.messages_handled}, "
+                f"events {report.events_detected}, cases {report.cases_created}, cases run {report.cases_run}, "
+                f"photos {report.photos_processed}, photos purged {report.photos_purged}"
+                + (f", errors: {'; '.join(report.errors)}" if report.errors else "")
+            )
+            if not loop:
+                return 1 if report.errors else 0
+            try:
+                time.sleep(interval)
+            except KeyboardInterrupt:
+                return 0
+    finally:
+        if detector is not None:
+            detector.close()
 
 
 def main(argv: list[str] | None = None) -> int:

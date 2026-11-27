@@ -28,9 +28,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -146,6 +146,8 @@ class ShelfRecountParams(BaseModel):
 
     decision: Literal["adjust", "recount"]
     verified_quantity: Qty | None = None
+    # How many units the person really SAW on the shelf. It is the verdict on the vision count (not on total stock).
+    shelf_count_seen: Annotated[int, Field(ge=0, le=100_000)] | None = None
     note: Note | None = None
 
 
@@ -155,6 +157,11 @@ def _shelf_recount(
     """A shelf count is evidence, not stock: stock changes only by the count a person verified, through the normal
     adjustment service, once (the key comes from the proposal)."""
     product_id = _payload_uuid(proposal, "product_id")
+    if params.shelf_count_seen is not None:
+        session.execute(
+            text("SELECT salonos_private.record_shelf_verdict(:o, :n)"),
+            {"o": _payload_uuid(proposal, "observation_id"), "n": params.shelf_count_seen},
+        )
     if params.decision == "recount":
         record_audit_event(
             session,
