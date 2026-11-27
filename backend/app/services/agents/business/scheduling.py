@@ -29,7 +29,7 @@ from app.models import (
     StaffScheduleOverride,
 )
 from app.services import availability as rules
-from app.services.agents.business.case_support import CASE_TOOL_KEY, propose_for_case
+from app.services.agents.business.case_support import CASE_TOOL_KEY, with_case
 from app.services.agents.business.common import (
     MAX_ITEMS,
     AgentReport,
@@ -660,7 +660,7 @@ def run(rt: AgentRuntime) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
     shown, _cut = limit_items(findings, MAX_ITEMS * 3)
     total = sum(d.appointments for d in day_summaries)
     reasoned, item_ref = _reason_about(rt, params, tools, shown, total)
-    proposal_ids: list[str] = list(propose_for_case(rt, params.case_id))
+    proposal_ids: list[str] = []
     for f in shown:
         if item_ref.get(id(f)) not in reasoned.proposals:
             continue  # a proposal needs the model's validated judgement that a person should act
@@ -706,7 +706,7 @@ AGENT = AgentDefinition(
         "gaps and overload. It never confirms, cancels or reschedules."
     ),
     version="1.0.0",
-    handler=run,
+    handler=with_case(run, ROLE),
     allowed_tools=frozenset({t.key for t in TOOLS} | {CASE_TOOL_KEY}),
     data_permissions=(Perm.APPOINTMENT_READ, Perm.SCHEDULE_READ),
     input_model=SchedulingInput,

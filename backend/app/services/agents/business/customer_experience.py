@@ -18,7 +18,7 @@ from sqlalchemy import select
 
 from app.core.permissions import Perm
 from app.models import Complaint, ComplaintCategory, Customer, Review, ReviewResponse, Service
-from app.services.agents.business.case_support import CASE_TOOL_KEY, propose_for_case
+from app.services.agents.business.case_support import CASE_TOOL_KEY, with_case
 from app.services.agents.business.common import (
     AgentReport,
     Confidence,
@@ -419,7 +419,7 @@ def run(rt: AgentRuntime) -> dict[str, Any]:
                 analysis.draft
             )  # model-written and already checked; otherwise the fixed template stays
             draft.notes += " Wording written by the model and checked by code (no offer, promise, link or figure)."
-    proposal_ids: list[str] = list(propose_for_case(rt, params.case_id))
+    proposal_ids: list[str] = []
     for o in shown_opps:
         if item_ref[id(o)] not in reasoned.proposals:
             continue  # a proposal needs the model's validated judgement that a person should act
@@ -461,7 +461,7 @@ AGENT = AgentDefinition(
         "drafts for a person to review. It never sends messages or offers refunds or discounts."
     ),
     version="1.0.0",
-    handler=run,
+    handler=with_case(run, ROLE),
     allowed_tools=frozenset({t.key for t in TOOLS} | {CASE_TOOL_KEY}),
     data_permissions=(Perm.COMPLAINT_READ,),
     input_model=CustomerExperienceInput,

@@ -11,6 +11,7 @@ executor performs it once.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from typing import Any, Final
 
 from sqlalchemy import select
@@ -18,6 +19,7 @@ from sqlalchemy import select
 from app.core.errors import NotFoundError
 from app.core.permissions import Perm
 from app.models import ScenarioCase
+from app.services.agents.business.case_reasoning import reason_about_case
 from app.services.agents.registry import ToolDefinition, ToolInvocation
 from app.services.agents.runtime import AgentRuntime
 
@@ -133,11 +135,7 @@ def _proposals_for(
     ]
 
 
-def propose_for_case(rt: AgentRuntime, case_id: uuid.UUID | None) -> list[str]:
-    """Called at the end of an agent run that was started for a case. Only the scenario's designated agent proposes."""
-    if case_id is None:
-        return []
-    case = rt.call_tool(CASE_TOOL_KEY, {"case_id": str(case_id)})
+def _propose_from(rt: AgentRuntime, case: dict[str, Any]) -> list[str]:
     agent_key, _action = PROPOSER[case["scenario"]]
     if rt.agent_key != agent_key:
         return []
@@ -145,3 +143,33 @@ def propose_for_case(rt: AgentRuntime, case_id: uuid.UUID | None) -> list[str]:
         str(rt.propose(action, summary, payload, dedupe_key=key).id)
         for action, summary, payload, key in _proposals_for(case["scenario"], case["findings"])
     ]
+
+
+def propose_for_case(rt: AgentRuntime, case_id: uuid.UUID | None) -> list[str]:
+    """Only the scenario's designated agent proposes."""
+    if case_id is None:
+        return []
+    return _propose_from(rt, rt.call_tool(CASE_TOOL_KEY, {"case_id": str(case_id)}))
+
+
+def with_case(
+    handler: Callable[[AgentRuntime], dict[str, Any]], role: str
+) -> Callable[[AgentRuntime], dict[str, Any]]:
+    """Wrap an agent's own analysis. For a run started for a case, add (1) the code-built proposal when this agent is the
+    designated one and (2) the model's ranking, explanation and drafts for the case. Both happen even when the agent's
+    own analysis found nothing, because the case findings do not depend on the agent's own window."""
+
+    def run(rt: AgentRuntime) -> dict[str, Any]:
+        result = handler(rt)
+        case_id = getattr(rt.params, "case_id", None)
+        if case_id is None:
+            return result
+        case = rt.call_tool(CASE_TOOL_KEY, {"case_id": str(case_id)})
+        existing = list(result.get("proposal_ids", []))
+        result["proposal_ids"] = existing + [
+            p for p in _propose_from(rt, case) if p not in existing
+        ]
+        result["case_reasoning"] = reason_about_case(rt, role, case)
+        return result
+
+    return run

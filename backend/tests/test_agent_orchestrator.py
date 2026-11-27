@@ -64,6 +64,10 @@ def test_each_goal_routes_to_its_fixed_agents_only(ag: AG) -> None:
         "quality_review": ["quality"],
         "customer_followup": ["customer_experience"],
         "shelf_discrepancy": ["inventory", "quality"],  # scenario S1 (Stage 10)
+        "case_s2": ["scheduling", "customer_experience"],  # scenarios S2 to S5 (C4 fixes)
+        "case_s3": ["quality", "customer_experience"],
+        "case_s4": ["scheduling", "inventory"],
+        "case_s5": ["customer_experience", "scheduling"],
     }
     for goal, agents in expected.items():
         result = checked(run_agent(ag, ag.world.manager_a1, A, {"goal": goal}))
@@ -202,7 +206,7 @@ def test_every_tool_call_is_allowlisted_and_the_orchestrator_has_no_tools_of_its
     run = run_agent(ag, ag.world.manager_a1, A, {"goal": "branch_briefing"})
     own = [c["tool_key"] for c in run["tool_calls"]]
     assert own == [f"agent.{k}" for k in ALL]  # only sub-agent invocations, no data tool
-    assert ag.registry.agent(A).allowed_tools == frozenset()  # type: ignore[union-attr]
+    assert ag.registry.agent(A).allowed_tools == frozenset({"scenario.case"})  # type: ignore[union-attr]  # read-only case findings
     for child in _children(ag, run):
         definition = ag.registry.agent(child["agent_key"])
         assert definition is not None

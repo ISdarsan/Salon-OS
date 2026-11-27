@@ -96,6 +96,8 @@ class AgentReport(Strict):
     reasoning: ReasoningMeta = Field(
         default_factory=lambda: ReasoningMeta(mode="skipped_no_candidates")
     )
+    # Scenario cases only: the model's ranking, explanation and drafts for the case (see case_reasoning.py)
+    case_reasoning: dict[str, Any] | None = None
 
 
 def now() -> datetime:

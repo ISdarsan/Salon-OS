@@ -182,7 +182,11 @@ def test_the_only_action_is_an_advisory_review_with_no_person_directed_action(ag
     assert {k: v.risk for k, v in agent.proposable_actions.items()} == {
         "quality.pattern_review": "advisory"
     }
-    assert agent.allowed_tools == {"quality.complaint_stats", "quality.review_stats"}
+    assert agent.allowed_tools == {
+        "quality.complaint_stats",
+        "quality.review_stats",
+        "scenario.case",
+    }
 
 
 @covers(A, "proposal_approval")

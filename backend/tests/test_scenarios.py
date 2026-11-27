@@ -220,7 +220,11 @@ def test_s3_low_rating_end_to_end_and_free_text_never_enters_a_case(ag: AG, p4: 
         case["findings"]
     )
     detail = _run_case(ag, ag.world.manager_a1, case["id"])
-    assert [s["agent_key"] for s in detail["steps"]] == ["quality", "customer_experience"]
+    assert [s["agent_key"] for s in detail["steps"]] == ["orchestrator"]
+    assert [c["agent_key"] for c in detail["steps"][0]["children"]] == [
+        "quality",
+        "customer_experience",
+    ]
     assert all(s["status"] == "completed" for s in detail["steps"])
     assert "hunter2" not in json.dumps(detail)
     prop = next(p for p in detail["proposals"] if p["action_key"] == "cx.complaint_followup")
@@ -304,7 +308,8 @@ def test_s4_product_shortfall_end_to_end(ag: AG, p4: P4) -> None:
         "1"
     )
     detail = _run_case(ag, ag.world.manager_a1, case["id"])
-    assert [s["agent_key"] for s in detail["steps"]] == ["scheduling", "inventory"]
+    assert [s["agent_key"] for s in detail["steps"]] == ["orchestrator"]
+    assert [c["agent_key"] for c in detail["steps"][0]["children"]] == ["scheduling", "inventory"]
     prop = next(p for p in detail["proposals"] if p["action_key"] == "inventory.reorder_review")
     assert prop["status"] == "pending"
     # nothing was ordered by the agents themselves
@@ -363,11 +368,14 @@ def test_a_disabled_agent_fails_its_step_and_the_rest_still_report(ag: AG, p4: P
     case = _case_for(ag, "S3", "complaint_id", str(cid))
     assert case is not None
     detail = _run_case(ag, ag.world.manager_a1, case["id"])
-    by_agent = {s["agent_key"]: s for s in detail["steps"]}
-    assert by_agent["quality"]["status"] == "failed" and by_agent["quality"]["error_code"]
+    by_agent = {c["agent_key"]: c for c in detail["steps"][0]["children"]}
+    assert "quality" not in by_agent  # a stopped agent never starts; the Orchestrator records why
     assert by_agent["customer_experience"]["status"] == "completed"
+    oversight = detail["oversight"]
+    assert any(e["code"] == "agent_unavailable" for e in oversight["escalations"])
+    assert any(t["actor"] == "quality" and t["event"] != "completed" for t in oversight["trace"])
     assert detail["status"] == "ready"  # something useful still came out
-    assert all(s["started_at"] and s["finished_at"] for s in detail["steps"])  # per-agent progress
+    assert all(s["started_at"] and s["finished_at"] for s in detail["steps"])  # per-step progress
 
 
 def test_every_agent_stopped_means_a_failed_case_with_no_proposal(ag: AG) -> None:
@@ -460,7 +468,11 @@ def test_s5_churn_winback_end_to_end_consent_decides_who_is_messaged(ag: AG, p4:
         "first_name" not in customers[str(yes)] and case["findings"]["open_slots"]
     )  # real open slots
     detail = _run_case(ag, ag.world.manager_a1, case["id"])
-    assert [s["agent_key"] for s in detail["steps"]] == ["customer_experience", "scheduling"]
+    assert [s["agent_key"] for s in detail["steps"]] == ["orchestrator"]
+    assert [c["agent_key"] for c in detail["steps"][0]["children"]] == [
+        "customer_experience",
+        "scheduling",
+    ]
     prop = next(p for p in detail["proposals"] if p["action_key"] == "cx.winback_offer")
     # a Manager cannot approve a marketing send (only the owner holds marketing.send)
     assert (
@@ -541,7 +553,11 @@ def test_s2_stylist_on_leave_end_to_end_only_a_named_free_stylist_can_take_the_b
         case["findings"]
     )  # the leave reason text is never copied
     detail = _run_case(ag, ag.world.manager_a1, case["id"])
-    assert [s["agent_key"] for s in detail["steps"]] == ["scheduling", "customer_experience"]
+    assert [s["agent_key"] for s in detail["steps"]] == ["orchestrator"]
+    assert [c["agent_key"] for c in detail["steps"][0]["children"]] == [
+        "scheduling",
+        "customer_experience",
+    ]
     prop = next(p for p in detail["proposals"] if p["action_key"] == "scheduling.reassign_booking")
     assert (
         ag.api.post(ag.world.owner_a, f"/agent-proposals/{prop['id']}/approve", {}).status_code
@@ -739,6 +755,31 @@ def test_when_the_model_is_down_the_code_findings_and_proposal_still_stand(
         len([p for p in detail["proposals"] if p["action_key"] == "inventory.shelf_recount"]) == 1
     )
     assert _level(ag, product) == 10
-    child = detail["steps"][0]["children"][0]["run_id"]
-    result = ag.api.get(ag.world.manager_a1, f"/agent-runs/{child}").json()["result"]
-    assert result["reasoning"]["summary_source"] == "code"
+    child = next(c for c in detail["steps"][0]["children"] if c["agent_key"] == "inventory")
+    assert child["status"] == "completed"  # a model outage never fails the step
+    reasoning = child["case_reasoning"]
+    assert reasoning["reasoning"]["summary_source"] == "code"
+    assert all(item["source"] == "code" for item in reasoning["items"])
+
+
+def test_s4_agents_use_the_model_on_the_case_findings_and_the_orchestrator_traces_it(
+    ag: AG, p4: P4, sim: Any
+) -> None:
+    """C4 fixes 1 and 2: S4 used to make no model call (no candidates). Now each agent ranks or explains the case findings."""
+    product = _shortfall(ag, p4, "S4 Model Use", "1", "2")
+    _pipeline(ag)
+    case = _case_for(ag, "S4", "product_id", str(product))
+    assert case is not None
+    sim.calls.clear()
+    detail = _run_case(ag, ag.world.manager_a1, case["id"])
+    assert len(sim.calls) >= 2  # at least one call for each of the two relevant agents
+    kids = {c["agent_key"]: c for c in detail["steps"][0]["children"]}
+    for key in ("scheduling", "inventory"):
+        reasoning = kids[key]["case_reasoning"]
+        assert reasoning is not None and reasoning["reasoning"]["calls"] >= 1
+        assert reasoning["items"] and reasoning["items"][0]["note"]
+    oversight = detail["oversight"]
+    assert [r["agent"] for r in oversight["routing"]] == ["scheduling", "inventory"]
+    events = [t["event"] for t in oversight["trace"]]
+    assert events[0] == "case_read" and events[-1] == "handed_over" and "routed" in events
+    assert [t["n"] for t in oversight["trace"]] == list(range(1, len(events) + 1))

@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
+from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, model_validator
@@ -29,6 +30,7 @@ from app.services.agents.business import (
     quality,
     scheduling,
 )
+from app.services.agents.business.case_support import CASE_TOOL_KEY
 from app.services.agents.business.common import (
     Limitation,
     ReasoningMeta,
@@ -53,6 +55,10 @@ Goal = Literal[
     "quality_review",
     "customer_followup",
     "shelf_discrepancy",
+    "case_s2",
+    "case_s3",
+    "case_s4",
+    "case_s5",
 ]
 # Fixed routing table. Order is the order of invocation.
 GOALS: dict[str, tuple[tuple[str, str], ...]] = {
@@ -78,6 +84,23 @@ GOALS: dict[str, tuple[tuple[str, str], ...]] = {
     "shelf_discrepancy": (
         (inventory.KEY, "a shelf count below the ledger is a stock question"),
         (quality.KEY, "recurring causes (usage variance, wastage) belong to quality"),
+    ),
+    # scenarios S2 to S5 (Stage 10): two relevant agents each
+    "case_s2": (
+        (scheduling.KEY, "knows who can take the affected bookings"),
+        (customer_experience.KEY, "the affected customers must be told, with care"),
+    ),
+    "case_s3": (
+        (quality.KEY, "places the low rating among recent complaints and reviews"),
+        (customer_experience.KEY, "prepares the follow-up on the opened complaint"),
+    ),
+    "case_s4": (
+        (scheduling.KEY, "knows which coming bookings need the product"),
+        (inventory.KEY, "knows the stock and what a reorder involves"),
+    ),
+    "case_s5": (
+        (customer_experience.KEY, "knows the customers, their consent and their history"),
+        (scheduling.KEY, "knows which slots are really open"),
     ),
 }
 SUB_AGENTS = frozenset(k for route in GOALS.values() for k, _why in route)
@@ -169,7 +192,181 @@ class OrchestratorOutput(Strict):
     results: dict[str, Any]
     limitations: list[Limitation]
     proposal_count: int
+    case_oversight: CaseOversight | None = None
     note: str = "Proposals are recommendations only. Nothing was changed, sent or ordered; each needs a person's decision."
+
+
+class Escalation(Strict):
+    code: str
+    to: Literal["Manager", "Admin"]
+    detail: str
+
+
+class TraceEvent(Strict):
+    n: int
+    actor: str
+    event: str
+    detail: str
+
+
+class CaseOversight(Strict):
+    """What the Orchestrator did for a scenario case. Routing is a fixed table; conflicts and escalations are rules over
+    the stored findings and the agents' results (no model decides them)."""
+
+    scenario: str
+    routing: list[dict[str, str]]
+    conflicts: list[Conflict]
+    escalations: list[Escalation]
+    trace: list[TraceEvent]
+
+
+def _case_conflicts(case: dict[str, Any], results: dict[str, dict[str, Any]]) -> list[Conflict]:
+    f, s = case["findings"], case["scenario"]
+    out: list[Conflict] = []
+    if s == "S2":
+        uncovered = [a["starts_at"] for a in f["appointments"] if not a["candidate_staff_ids"]]
+        if uncovered:
+            out.append(
+                Conflict(
+                    kind="no_cover_vs_customer_notice",
+                    agents=[scheduling.KEY, customer_experience.KEY],
+                    description="Some bookings have no free stylist, so customers should not be told a new arrangement yet.",
+                    evidence=[f"{len(uncovered)} booking(s) without a free stylist"],
+                )
+            )
+    elif s == "S3":
+        patterns = (results.get(quality.KEY) or {}).get("inferred_patterns", [])
+        if patterns:
+            out.append(
+                Conflict(
+                    kind="single_case_vs_pattern",
+                    agents=[quality.KEY, customer_experience.KEY],
+                    description="Quality sees a recurring pattern, while Customer Experience is answering one complaint.",
+                    evidence=[f"{len(patterns)} recurring pattern(s) at this branch"],
+                )
+            )
+    elif s == "S5":
+        consented = [c for c in f["customers"] if c["marketing_consent"]]
+        if consented and not f["open_slots"]:
+            out.append(
+                Conflict(
+                    kind="offer_without_open_slot",
+                    agents=[customer_experience.KEY, scheduling.KEY],
+                    description="Customers could be invited back, but Scheduling found no verified open slot.",
+                    evidence=[f"{len(consented)} consented customer(s)", "0 open slots"],
+                )
+            )
+    elif s == "S4" and Decimal(f["on_hand"]) <= 0:
+        out.append(
+            Conflict(
+                kind="stock_out_vs_bookings",
+                agents=[inventory.KEY, scheduling.KEY],
+                description="The product is out of stock while bookings that need it are already made.",
+                evidence=[f"on hand 0, needed {f['needed']} {f['unit']}"],
+            )
+        )
+    return out
+
+
+def _escalations(
+    case: dict[str, Any], invoked: list[Invocation], conflicts: list[Conflict], proposals: int
+) -> list[Escalation]:
+    f, s = case["findings"], case["scenario"]
+    out: list[Escalation] = [
+        Escalation(
+            code="agent_unavailable",
+            to="Manager",
+            detail=f"{i.agent} did not complete ({i.reason or i.status}); review the case findings directly.",
+        )
+        for i in invoked
+        if i.status != "completed"
+    ]
+    if (
+        s == "S1"
+        and Decimal(f["ledger_quantity"]) > 0
+        and Decimal(f["difference"]) * 2 >= Decimal(f["ledger_quantity"])
+    ):
+        out.append(
+            Escalation(
+                code="large_gap",
+                to="Admin",
+                detail="The shelf is at least half below the ledger: possible loss or a wrong count.",
+            )
+        )
+    if s == "S3" and f["rating"] <= 1:
+        out.append(
+            Escalation(
+                code="severe_rating",
+                to="Admin",
+                detail="A 1-star rating needs the owner's attention, not only a follow-up.",
+            )
+        )
+    if s == "S2" and any(c.kind == "no_cover_vs_customer_notice" for c in conflicts):
+        out.append(
+            Escalation(
+                code="no_cover",
+                to="Admin",
+                detail="No stylist can take some bookings: the owner must decide (move, call or cancel).",
+            )
+        )
+    if s == "S4" and any(c.kind == "stock_out_vs_bookings" for c in conflicts):
+        out.append(
+            Escalation(
+                code="stock_out",
+                to="Admin",
+                detail="Stock is zero and bookings need it: confirm a purchase today.",
+            )
+        )
+    if s == "S5" and any(c.kind == "offer_without_open_slot" for c in conflicts):
+        out.append(
+            Escalation(
+                code="hold_offer",
+                to="Manager",
+                detail="Do not send an invitation until a slot is open.",
+            )
+        )
+    if proposals == 0 and not any(e.code == "agent_unavailable" for e in out):
+        out.append(
+            Escalation(
+                code="no_proposal",
+                to="Manager",
+                detail="The case produced no proposal; a person should decide what to do.",
+            )
+        )
+    return out
+
+
+def _oversight(
+    case: dict[str, Any],
+    route: list[tuple[str, str, str]],
+    invoked: list[Invocation],
+    results: dict[str, dict[str, Any]],
+    proposals: int,
+) -> CaseOversight:
+    conflicts = _case_conflicts(case, results)
+    escalations = _escalations(case, invoked, conflicts, proposals)
+    trace: list[TraceEvent] = []
+
+    def add(actor: str, event: str, detail: str) -> None:
+        trace.append(TraceEvent(n=len(trace) + 1, actor=actor, event=event, detail=detail[:300]))
+
+    add(KEY, "case_read", f"{case['scenario']}: {case['title']}; findings computed by code")
+    for agent_key, why, _q in route:
+        add(KEY, "routed", f"{agent_key}: {why}")
+    for i in invoked:
+        add(i.agent, i.status, f"{i.proposals} proposal(s); {i.summary or i.reason or ''}")
+    for c in conflicts:
+        add(KEY, "conflict", f"{c.kind}: {c.description}")
+    for e in escalations:
+        add(KEY, "escalated", f"to {e.to} ({e.code}): {e.detail}")
+    add(KEY, "handed_over", f"{proposals} proposal(s) wait for a person's decision")
+    return CaseOversight(
+        scenario=case["scenario"],
+        routing=[{"agent": k, "why": w} for k, w, _q in route],
+        conflicts=conflicts,
+        escalations=escalations,
+        trace=trace,
+    )
 
 
 def _conflicts(results: dict[str, dict[str, Any]]) -> list[Conflict]:
@@ -390,8 +587,10 @@ def run(rt: AgentRuntime) -> dict[str, Any]:  # noqa: C901, PLR0915
         child_input: dict[str, Any] = (
             {"days": params.schedule_days} if agent_key == scheduling.KEY else {}
         )
-        if params.case_id is not None and agent_key == inventory.KEY:
-            child_input["case_id"] = str(params.case_id)  # the designated proposer of scenario S1
+        if params.case_id is not None:
+            child_input["case_id"] = str(
+                params.case_id
+            )  # every agent reasons about the case; one proposes
         if question:
             child_input["question"] = (
                 question  # the model's own sub-question; the child validates it as any input
@@ -451,6 +650,11 @@ def run(rt: AgentRuntime) -> dict[str, Any]:  # noqa: C901, PLR0915
     meta = meta.model_copy(
         update={"summary_source": "model" if model_summary else "code", "issues": issues}
     )
+    oversight = None
+    if params.case_id is not None:
+        case = rt.call_tool(CASE_TOOL_KEY, {"case_id": str(params.case_id)})
+        oversight = _oversight(case, route, invoked, results, total_proposals)
+        conflicts = conflicts + oversight.conflicts
     return OrchestratorOutput(
         branch_id=str(rt.branch_id),
         goal=params.goal,
@@ -465,6 +669,7 @@ def run(rt: AgentRuntime) -> dict[str, Any]:  # noqa: C901, PLR0915
         results=results,
         limitations=limitations,
         proposal_count=total_proposals,
+        case_oversight=oversight,
     ).model_dump(mode="json")
 
 
@@ -477,7 +682,7 @@ AGENT = AgentDefinition(
     ),
     version="1.0.0",
     handler=run,
-    allowed_tools=frozenset(),
+    allowed_tools=frozenset({CASE_TOOL_KEY}),  # read-only: the code-computed findings of its case
     data_permissions=(),
     input_model=OrchestratorInput,
     output_model=OrchestratorOutput,

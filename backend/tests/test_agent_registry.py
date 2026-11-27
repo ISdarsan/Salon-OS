@@ -121,7 +121,7 @@ def test_business_agents_have_disjoint_tools_and_only_the_orchestrator_orchestra
         if agent.key != "orchestrator":
             assert not agent.orchestrates
     orchestrator = reg.agent("orchestrator")
-    assert orchestrator is not None and orchestrator.allowed_tools == frozenset()
+    assert orchestrator is not None and orchestrator.allowed_tools == frozenset({"scenario.case"})
     assert orchestrator.proposable_actions == {}
     assert orchestrator.orchestrates == {
         "inventory",

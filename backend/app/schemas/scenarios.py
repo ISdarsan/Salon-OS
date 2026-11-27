@@ -13,6 +13,12 @@ class ChildRun(BaseModel):
     agent_key: str
     status: str
     run_id: uuid.UUID
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    error_code: str | None = None
+    case_reasoning: dict[str, Any] | None = (
+        None  # the model's ranking, explanation and drafts (code decided the facts)
+    )
 
 
 class StepRead(BaseModel):
@@ -50,3 +56,6 @@ class CaseDetail(CaseSummary):
     findings: dict[str, Any]  # computed by code before any agent ran
     steps: list[StepRead]
     proposals: list[CaseProposal]
+    oversight: dict[str, Any] | None = (
+        None  # the Orchestrator's routing, conflicts, escalations and trace
+    )

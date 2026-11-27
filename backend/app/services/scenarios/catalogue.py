@@ -3,8 +3,8 @@
 Routing is a fixed table in code. An event never starts "all agents": only the agents listed for its scenario are called,
 each for a stated reason that is stored on the step and shown to the person. The model never chooses the route.
 
-S1 is coordinated by the Orchestrator agent, which starts the Inventory and Quality agents as its children (goal
-`shelf_discrepancy`). The other scenarios call their two agents directly, one after the other.
+Every scenario is coordinated by the Orchestrator agent, which starts the relevant agents as its children (goals
+`shelf_discrepancy`, `case_s2` .. `case_s5`) and records routing, conflicts, escalations and a trace.
 """
 
 from __future__ import annotations
@@ -20,39 +20,19 @@ EVENT_SCENARIO: Final[dict[str, str]] = {
     "churn_at_risk": "S5",
 }
 
-# scenario -> ordered (agent key, why it is relevant)
+# scenario -> ordered (agent key, why it is relevant). Every scenario is ONE Orchestrator step: the Orchestrator routes the
+# case to its relevant agents with a fixed table (agents/business/orchestrator.py GOALS), checks conflicts between them,
+# escalates what needs a person and keeps a trace. Which agent proposes is decided in agents/business/case_support.py.
+_WHY = "routes the case to the relevant agents, checks conflicts between them and escalates what needs a person"
 ROUTES: Final[dict[str, tuple[tuple[str, str], ...]]] = {
-    "S1": (
-        (
-            "orchestrator",
-            "coordinates the stock check (Inventory) and the cause check (Quality) of a shelf count below the ledger",
-        ),
-    ),
-    "S2": (
-        ("scheduling", "finds who can take the affected bookings"),
-        ("customer_experience", "the affected customers must be told, with care"),
-    ),
-    "S3": (
-        ("quality", "places the low rating among recent complaints and reviews"),
-        ("customer_experience", "prepares the follow-up on the opened complaint"),
-    ),
-    "S4": (
-        ("scheduling", "knows which coming bookings need the product"),
-        ("inventory", "knows the stock and what a reorder involves"),
-    ),
-    "S5": (
-        ("customer_experience", "knows the customers, their consent and their history"),
-        ("scheduling", "knows which slots are really open"),
-    ),
+    s: (("orchestrator", _WHY),) for s in ("S1", "S2", "S3", "S4", "S5")
 }
-
-# scenario -> the agent whose run proposes the action (see agents/business/case_support.py)
-PROPOSER_STEP: Final[dict[str, str]] = {
-    "S1": "orchestrator",
-    "S2": "scheduling",
-    "S3": "customer_experience",
-    "S4": "inventory",
-    "S5": "customer_experience",
+GOAL: Final[dict[str, str]] = {
+    "S1": "shelf_discrepancy",
+    "S2": "case_s2",
+    "S3": "case_s3",
+    "S4": "case_s4",
+    "S5": "case_s5",
 }
 
 TITLES: Final[dict[str, str]] = {
@@ -65,10 +45,5 @@ TITLES: Final[dict[str, str]] = {
 
 
 def step_input(scenario: str, agent_key: str, case_id: str) -> dict[str, object]:
-    """The input a step's run receives. Only the proposer gets the case id (and so can propose)."""
-    if agent_key == "orchestrator":
-        return {"goal": "shelf_discrepancy", "case_id": case_id}
-    base: dict[str, object] = {"days": 3} if agent_key == "scheduling" else {}
-    if PROPOSER_STEP[scenario] == agent_key:
-        base["case_id"] = case_id
-    return base
+    """The input of a step's run: the Orchestrator with the scenario's goal and the case."""
+    return {"goal": GOAL[scenario], "case_id": case_id, "schedule_days": 3}

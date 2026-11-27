@@ -84,6 +84,13 @@ def case_progress(session: Session, org: uuid.UUID, case: ScenarioCase) -> dict[
         else []
     )
     all_runs = run_ids + [c.id for c in children]
+    oversight = None
+    if run_ids:
+        for run in session.scalars(
+            select(AgentRun).where(AgentRun.organization_id == org, AgentRun.id.in_(run_ids))
+        ):
+            if run.result and run.result.get("case_oversight"):
+                oversight = run.result["case_oversight"]
     proposals = (
         list(
             session.scalars(
@@ -116,13 +123,22 @@ def case_progress(session: Session, org: uuid.UUID, case: ScenarioCase) -> dict[
                 "finished_at": s.finished_at,
                 "error_code": s.error_code,
                 "children": [
-                    {"agent_key": c.agent_key, "status": c.status, "run_id": c.id}
+                    {
+                        "agent_key": c.agent_key,
+                        "status": c.status,
+                        "run_id": c.id,
+                        "started_at": c.started_at,
+                        "finished_at": c.completed_at,
+                        "error_code": c.error_code,
+                        "case_reasoning": (c.result or {}).get("case_reasoning"),
+                    }
                     for c in children
                     if c.parent_run_id == s.run_id
                 ],
             }
             for s in steps
         ],
+        "oversight": oversight,
         "proposals": [
             {
                 "id": p.id,

@@ -20,7 +20,7 @@ from sqlalchemy import func, select
 from app.core.permissions import Perm
 from app.models import StockMovement
 from app.services import inventory_service
-from app.services.agents.business.case_support import CASE_TOOL_KEY, propose_for_case
+from app.services.agents.business.case_support import CASE_TOOL_KEY, with_case
 from app.services.agents.business.common import (
     MAX_ITEMS,
     AgentReport,
@@ -460,7 +460,7 @@ def run(rt: AgentRuntime) -> dict[str, Any]:
     reasoned, item_ref = _reason_about(
         rt, params, tools, low_out, unusual_out, len(products), no_threshold
     )
-    proposal_ids: list[str] = list(propose_for_case(rt, params.case_id))
+    proposal_ids: list[str] = []
     for item in low_out:
         if item_ref.get(id(item)) not in reasoned.proposals:
             continue  # a proposal needs the model's validated judgement that a person should act
@@ -505,7 +505,7 @@ AGENT = AgentDefinition(
         "Read-only: it never changes stock or places orders."
     ),
     version="1.0.0",
-    handler=run,
+    handler=with_case(run, ROLE),
     allowed_tools=frozenset({t.key for t in TOOLS} | {CASE_TOOL_KEY}),
     data_permissions=(Perm.INVENTORY_READ,),
     input_model=InventoryInput,

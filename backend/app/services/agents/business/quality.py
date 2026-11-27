@@ -11,6 +11,7 @@ Guard rails (by design, tested):
 
 from __future__ import annotations
 
+import uuid
 from datetime import timedelta
 from typing import Any, Literal
 
@@ -19,6 +20,7 @@ from sqlalchemy import func, select
 
 from app.core.permissions import Perm
 from app.models import Complaint, ComplaintCategory, Review, Service
+from app.services.agents.business.case_support import CASE_TOOL_KEY, with_case
 from app.services.agents.business.common import (
     AgentReport,
     Confidence,
@@ -166,6 +168,7 @@ TOOLS = (
 
 # ----------------------------------------------------------------------------------------------- models
 class QualityInput(Strict):
+    case_id: uuid.UUID | None = None  # set when the run belongs to a scenario case
     window_days: int = Field(default=90, ge=7, le=365)
     question: str | None = Field(default=None, max_length=300)
 
@@ -420,8 +423,8 @@ AGENT = AgentDefinition(
         "Branch-level only: no assessment of individual staff."
     ),
     version="1.0.0",
-    handler=run,
-    allowed_tools=frozenset({t.key for t in TOOLS}),
+    handler=with_case(run, ROLE),
+    allowed_tools=frozenset({t.key for t in TOOLS} | {CASE_TOOL_KEY}),
     data_permissions=(Perm.COMPLAINT_READ,),
     input_model=QualityInput,
     output_model=QualityOutput,
