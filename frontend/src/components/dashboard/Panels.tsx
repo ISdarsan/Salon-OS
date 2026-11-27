@@ -6,6 +6,7 @@ import type { ResourceState } from '@/hooks/useResource'
 import { formatTimeIn } from '@/lib/datetime'
 import { rupees } from '@/lib/decimal'
 import { cn } from '@/lib/utils'
+import type { TodaySummary } from '@/services/phase4Service'
 import type { Appointment, Attendance } from '@/types/api'
 import type { ReportResult } from '@/types/reports'
 
@@ -196,6 +197,82 @@ export function PersonalPanel({
             <div className="bg-primary" style={{ width: `${(done / mine.length) * 100}%` }} />
           </div>
         </div>
+      )}
+    </div>
+  )
+}
+
+/** The dot-and-label language `TeamList` uses, reused so today's presence reads the same way whoever is looking. */
+const STATE_TONE: Record<TodaySummary['people'][number]['state'], 'live' | 'warn' | 'quiet'> = {
+  present: 'live',
+  approved_leave: 'quiet',
+  not_marked_yet: 'warn',
+}
+
+/**
+ * Who is in today, from the dedicated Today endpoint (attendance, leave and schedule already reconciled server-side).
+ * Used by the Owner (every branch), HR (every branch) and the Manager (their own branch only) — the branch name is
+ * shown on each row only when more than one branch is in view, never invented when the person cannot see others.
+ */
+export function TodayAttendance({ counts, people, branchScoped }: { counts: TodaySummary['counts']; people: TodaySummary['people']; branchScoped: boolean }) {
+  const { t } = useTranslation()
+  const stats: Array<{ key: keyof TodaySummary['counts']; tone: 'live' | 'warn' | 'quiet'; label: string }> = [
+    { key: 'scheduled', tone: 'quiet', label: t('dashboard.todayScheduled') },
+    { key: 'present', tone: 'live', label: t('dashboard.todayPresent') },
+    { key: 'approved_leave', tone: 'quiet', label: t('dashboard.todayLeave') },
+    { key: 'not_marked_yet', tone: 'warn', label: t('dashboard.todayNotMarked') },
+  ]
+  return (
+    <div className="space-y-4">
+      <dl className="flex flex-wrap gap-x-5 gap-y-2">
+        {stats.map((stat) => (
+          <div key={stat.key} className="flex items-center gap-1.5 text-sm">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'size-1.5 rounded-full',
+                stat.tone === 'live' && 'bg-primary',
+                stat.tone === 'warn' && counts[stat.key] > 0 && 'bg-[var(--copper)]',
+                stat.tone === 'warn' && counts[stat.key] === 0 && 'bg-muted-foreground/50',
+                stat.tone === 'quiet' && 'bg-muted-foreground/50',
+              )}
+            />
+            <dt className="text-muted-foreground">{stat.label}</dt>
+            <dd className="font-semibold tabular-nums">{counts[stat.key]}</dd>
+          </div>
+        ))}
+      </dl>
+      {people.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('dashboard.sig.teamEmpty')}</p>
+      ) : (
+        <ul className="divide-y">
+          {people.map((person) => (
+            <li key={`${person.branch_id}-${person.staff_id}`} className="flex items-center gap-2.5 py-2.5 first:pt-0 last:pb-0">
+              <span
+                aria-hidden="true"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground"
+              >
+                {Array.from(person.name.trim())[0]?.toUpperCase() ?? '·'}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{person.name}</p>
+                {!branchScoped ? <p className="truncate text-xs text-muted-foreground">{person.branch_name}</p> : null}
+              </div>
+              <p className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'size-1.5 rounded-full',
+                    STATE_TONE[person.state] === 'live' && 'bg-primary',
+                    STATE_TONE[person.state] === 'warn' && 'bg-[var(--copper)]',
+                    STATE_TONE[person.state] === 'quiet' && 'bg-muted-foreground/50',
+                  )}
+                />
+                {t(`dashboard.todayState.${person.state}`)}
+              </p>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

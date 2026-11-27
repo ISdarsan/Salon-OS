@@ -302,6 +302,13 @@ export const en = {
     readiness: 'Opening readiness',
     hours: 'Business hours',
     closures: 'Closures',
+    noClosures: 'No closures.',
+    holiday: 'Holiday',
+    closure: 'Closure',
+    closureType: 'Type',
+    reason: 'Reason',
+    confirmArchiveTitle: 'Archive this branch?',
+    confirmArchiveBody: '{{name}} will stop appearing in bookings, schedules and reports. Its history is kept, and an administrator can reactivate it later.',
   },
   pages: {
     unauthorized: {
