@@ -33,6 +33,8 @@ export function newIdempotencyKey(): string {
 const keyed = (key: string) => ({ headers: { 'Idempotency-Key': key } })
 
 export const billingApi = {
+  reviewInvite: (org: string, appointmentId: string) =>
+    apiPost<{ token: string; expires_at: string }>(`${base(org)}/appointments/${appointmentId}/review-invite`, {}),
   catalogue: (org: string, branch: string, customerId: string | null, signal?: AbortSignal) =>
     apiGet<PosCatalogue>(
       `${base(org)}/branches/${branch}/billing/catalogue`,

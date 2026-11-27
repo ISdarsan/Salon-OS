@@ -53,3 +53,4 @@ backend/var/
 .devdata/
 frontend/dist-dev/
 *.local.md
+frontend/test-results-dev/

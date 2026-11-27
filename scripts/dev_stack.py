@@ -251,8 +251,29 @@ def reset_data() -> None:
     if DATA.exists():
         if not MARKER.exists():
             raise SystemExit(f"Refusing to delete {DATA}: it was not created by this tool (marker file missing).")
-        shutil.rmtree(DATA)
+        stop_own_database()
+        for attempt in range(30):  # Windows releases file handles a little after a process ends
+            try:
+                shutil.rmtree(DATA)
+                break
+            except PermissionError:
+                if attempt == 29:
+                    raise SystemExit(
+                        f"Could not remove {DATA}: a file is still in use. Run `dev_stack.py stop`, wait, and run reset again."
+                    ) from None
+                time.sleep(2)
         print("Local demo data removed.")
+
+
+def stop_own_database() -> None:
+    """Stop the embedded PostgreSQL of THIS demo data folder if it is still running (and no other server)."""
+    cluster = DATA / "pg"
+    if not (cluster / "postmaster.pid").exists():
+        return
+    import pixeltable_pgserver as pgserver
+
+    pg_ctl = Path(pgserver.__file__).resolve().parent / "pginstall" / "bin" / ("pg_ctl.exe" if os.name == "nt" else "pg_ctl")
+    subprocess.run([str(pg_ctl), "-D", str(cluster), "-m", "fast", "-w", "stop"], check=False, capture_output=True)
 
 
 def run(fresh: bool) -> None:

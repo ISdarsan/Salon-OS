@@ -168,6 +168,7 @@ export function InvoicesPage() {
           canCollect={can(Perm.PAYMENT_RECORD)}
           canRefund={can(Perm.REFUND_APPROVE)}
           canCancel={can(Perm.INVOICE_CANCEL)}
+          canInviteReview={can(Perm.REVIEW_INVITE)}
           onClose={() => setSelected(null)}
           onChanged={list.reload}
         />

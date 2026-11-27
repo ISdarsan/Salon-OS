@@ -103,6 +103,7 @@ export const Perm = {
   COMPLAINT_RESOLVE: 'complaint.resolve',
   COMPLAINT_NOTE: 'complaint.note',
   COMPLAINT_CATEGORY_MANAGE: 'complaint.category.manage',
+  REVIEW_INVITE: 'review.invite',
   REVIEW_SUBMIT: 'review.submit',
   REVIEW_READ_OWN: 'review.read_own',
   REVIEW_READ: 'review.read',

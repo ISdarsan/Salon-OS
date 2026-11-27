@@ -19,6 +19,6 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     // browser tests run with Playwright (npm run test:e2e), not Vitest
-    exclude: ['e2e/**', 'e2e-live/**', 'node_modules/**', 'dist/**', 'dist-e2e/**', 'dist-live/**'],
+    exclude: ['e2e/**', 'e2e-live/**', 'e2e-dev/**', 'node_modules/**', 'dist/**', 'dist-e2e/**', 'dist-live/**'],
   },
 })

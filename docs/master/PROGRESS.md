@@ -32,10 +32,12 @@ Resume rule: if the owner types `continue`, read this file and the final prompt,
 * **Phase 1 (screens and local test setup): built, real-stack suite run 10 times to repair specs; last full run 121 passed, 1 failed (payroll spec asserted one employee; the branch has three salaried staff: spec fixed, not re-run) and 1 test after it did not run (HR advance review).** Done: expense verify / admin-approve and advance HR-review screens; one-command stack (`scripts/dev.ps1 start|reset|stop`), refuses non-local database, synthetic seed with 2 branches and all roles, test accounts in a git-ignored file, development-only sign-in page and one-time-code viewer with guard tests (19). Per-role real-browser tests (roles, access, finance, feedback, reports, public pages, mobile) exist. **Not yet re-run clean after the last two spec fixes: that is part of Phase 5.**
 * **Phase 2 done: LangGraph orchestrator (D-088, `orchestrator-graph.md`).** Same step functions on both engines; 89 existing scenario/orchestrator tests pass on each engine; 8 new graph tests pass (path, parity, no checkpointer or tables, no interrupts, tracing forced off, no outside connection). **Graph is the default**; classic selectable with `ORCHESTRATOR_ENGINE=classic`. `langgraph==1.2.24` (MIT) and its permissive dependencies pinned by hash.
 * Stage 12 local parts (written earlier, now tested): shared PostgreSQL rate limit, guarded worker with run record, alerts command; 14 + 19 tests pass.
-* Phases 3, 4, 5: not yet done in this run (Phase 3 items were largely done in Phase A: D-085 to D-087).
+* **Phase 3 done** (`phase3-agent-quality.md`, D-089: worker starts event cases as the branch Manager).
+* **Phase 4 done, local parts** (`phase4-hardening.md`, `docs/engineering/OPERATIONS.md`).
+* **Phase 5 done with stated limits** (`TEST_GUIDE.md`, `RELEASE_CHECKLIST.md`, `COURSE_SUBMISSION.md`). Added a review-link button on the invoice panel and fixed `dev_stack.py reset` when the demo database was still running. Limits: the full backend suite and the full browser suite were not repeated after the last fixes; see the checklist.
 
 ## Next
-* Phase 3 verify and status, Phase 4 hardening, Phase 5 clean full verification, `TEST_GUIDE.md`, `RELEASE_CHECKLIST.md`.
+* Owner: final test with `TEST_GUIDE.md`, then the owner items in `RELEASE_CHECKLIST.md`.
 
 ## Blockers / open items
 * **Credential rotation (D-017):** hard blocker before real data, any push, deployment, staging or other users. Do not connect to the hosted database.

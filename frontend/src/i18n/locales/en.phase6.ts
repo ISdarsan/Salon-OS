@@ -138,6 +138,8 @@ export const phase6 = {
       collect: 'Collect payment',
       refund: 'Refund',
       cancel: 'Cancel invoice',
+      reviewLink: 'Get review link',
+      reviewLinkHelp: 'Single-use link for this visit. Give it to the customer:',
       cancelDescription: 'Only an invoice with no net payment can be cancelled. Refund any payment first.',
       cancelReason: 'Reason for cancelling',
       refundReason: 'Reason for the refund',

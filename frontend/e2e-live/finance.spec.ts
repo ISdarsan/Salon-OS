@@ -118,12 +118,13 @@ test('payroll is prepared by HR, approved and finalized by the owner', async ({ 
   const runs = await ownerApi.get('/payroll/runs', { branch_id: A1, period: MONTH })
   expect(runs[0]).toMatchObject({ status: 'FINALIZED' })
   expect(runs[0].employee_count).toBeGreaterThanOrEqual(1) // everyone with a salary at the branch is on the run
-  // a branch-two manager cannot open it, even directly
-  expect(await (await Api.as('manager_a2')).status(`/payroll/runs/${runs[0].id}`)).toBe(404)
+  // a Manager holds no payroll rights at all since the role model (D-079): refused outright, in any branch, even by direct call
+  expect(await (await Api.as('manager_a2')).status(`/payroll/runs/${runs[0].id}`)).toBe(403)
+  expect(await (await Api.as('manager_a1')).status(`/payroll/runs/${runs[0].id}`)).toBe(403)
 
   // payments are recorded per employee: a partial payment leaves the payroll partly paid, never paid
   await owner.page.reload()
-  await owner.page.getByRole('button', { name: 'Record payment' }).click()
+  await owner.page.getByRole('button', { name: 'Record payment' }).first().click() // one button per payable employee
   let sheet = owner.page.getByRole('dialog')
   await sheet.getByLabel('Amount paid (₹)').fill('1000.00')
   await sheet.getByLabel(/^Reference/).fill('LIVE-UTR-1')
@@ -135,16 +136,21 @@ test('payroll is prepared by HR, approved and finalized by the owner', async ({ 
   expect(Number(partly.outstanding_total)).toBeGreaterThan(0)
   await expect(owner.page.getByRole('list', { name: 'Payments' })).toContainText('LIVE-UTR-1')
 
-  // the rest of what is payable (the amount defaults to the outstanding balance): now the payroll is paid
-  await owner.page.getByRole('button', { name: 'Record payment' }).click()
-  sheet = owner.page.getByRole('dialog')
-  await sheet.getByRole('button', { name: 'Record payment' }).click()
-  await expect(sheet).toBeHidden()
+  // the rest of what is payable, employee by employee (the amount defaults to that employee's outstanding balance): now the payroll is paid
+  for (let step = 0; step < 8; step++) {
+    if ((await ownerApi.get(`/payroll/runs/${runs[0].id}`)).status === 'PAID') break
+    await owner.page.reload()
+    await owner.page.getByRole('button', { name: 'Record payment' }).first().click()
+    sheet = owner.page.getByRole('dialog')
+    await sheet.getByRole('button', { name: 'Record payment' }).click()
+    await expect(sheet).toBeHidden()
+  }
   await expect.poll(async () => (await ownerApi.get(`/payroll/runs/${runs[0].id}`)).status).toBe('PAID')
   const paid = await ownerApi.get(`/payroll/runs/${runs[0].id}`)
   expect(paid.outstanding_total).toBe('0.00')
   expect(paid.paid_total).toBe(paid.payable_total)
-  expect(await ownerApi.get(`/payroll/runs/${runs[0].id}/payments`)).toHaveLength(2)
+  expect((await ownerApi.get(`/payroll/runs/${runs[0].id}/payments`)).length).toBeGreaterThanOrEqual(2)
+  await owner.page.reload()
   await expect(owner.page.getByRole('button', { name: 'Record payment' })).toHaveCount(0)
   await manager.context.close()
   await owner.context.close()

@@ -270,6 +270,26 @@ def seed_domain(url: str, api_base: str, tokens: dict[str, str], people: dict[st
         body["payments"] = [{"method": ("cash", "upi", "card")[i % 3], "amount": str(preview.get("total", preview.get("grand_total")))}]
         mgr[code].post(f"/branches/{bid}/invoices", body)
 
+    # --- one billed VISIT (an invoice tied to a completed appointment), so a review link can be created and the review page tried
+    found = mgr["D1"].get(f"/appointments?branch_id={d1}&status=COMPLETED&limit=100")
+    rows = found.get("items", found) if isinstance(found, dict) else found
+    done = [a for a in rows if str(a["status"]).upper() == "COMPLETED" and a.get("staff") and a["services"]]
+    if not done:
+        raise RuntimeError(f"no completed visit to bill; statuses seen: {sorted({a['status'] for a in rows})}")
+    visits = sorted(done, key=lambda a: a["starts_at"], reverse=True)
+    visit = visits[0]
+    service = visit["services"][0]
+    billed: dict[str, Any] = {
+        "appointment_id": visit["id"],
+        "customer_id": visit["customer"]["id"],
+        "lines": [{"variant_id": service.get("variant_id") or service.get("service_variant_id") or service["variant"]["id"],
+                   "quantity": 1, "staff_id": visit["staff"]["id"]}],
+        "payments": [],
+    }
+    preview = mgr["D1"].post(f"/branches/{d1}/invoices/preview", billed)
+    billed["payments"] = [{"method": "upi", "amount": str(preview.get("total", preview.get("grand_total")))}]
+    mgr["D1"].post(f"/branches/{d1}/invoices", billed)
+
     # --- expenses: one waiting, one verified, one paid, one above-limit candidate --------------------------------------
     categories = admin.get("/expense-categories")
     category = (categories if isinstance(categories, list) else categories.get("items", categories))[0]["id"]
