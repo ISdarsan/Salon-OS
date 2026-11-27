@@ -9,6 +9,9 @@ import { cn } from '@/lib/utils'
 import type { AgentResult, ItemAnalysis, LlmCall, Proposal, ReasoningMeta } from '@/types/agents'
 import { useAgt, type AgtKey } from './useAgt'
 
+/** Mirrors the server: the branch Manager may decide their own S2 and S3 proposals (audited, enforced by the database). */
+export const SELF_DECIDABLE = new Set(['scheduling.reassign_booking', 'cx.complaint_followup'])
+
 export const humanize = (key: string) => key.replace(/[._]/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 
 type Row = Record<string, unknown>
@@ -475,7 +478,7 @@ export function ProposalCard({
   let blocked: AgtKey | null = null
   if (!runCompleted) blocked = 'agents.detail.notDecidable'
   else if (!holdsRights) blocked = 'agents.proposals.lacksRight'
-  else if (own && !advisory) blocked = 'agents.proposals.needsAnother'
+  else if (own && !advisory && !SELF_DECIDABLE.has(proposal.action_key)) blocked = 'agents.proposals.needsAnother'
   const pending = proposal.status === 'pending'
   return (
     <li className="reveal lift space-y-2 rounded-2xl border bg-card p-4 shadow-card" data-org={org}>
@@ -491,6 +494,9 @@ export function ProposalCard({
       </p>
       {pending && own && advisory && !blocked ? (
         <p className="text-xs text-muted-foreground">{t('agents.proposals.ownAdvisory')}</p>
+      ) : null}
+      {pending && own && !advisory && !blocked ? (
+        <p className="text-xs text-muted-foreground">{t('agents.proposals.ownSelfDecidable')}</p>
       ) : null}
       {pending && blocked ? (
         <p role="status" className="text-sm text-muted-foreground">

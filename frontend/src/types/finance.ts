@@ -14,6 +14,8 @@ export interface FinanceSettings {
   manager_expense_limit: string | null
   allow_self_approval: boolean
   advance_limit_percent: string | null
+  /** Order value a Manager may approve for a reorder. null = not set: only the Admin approves a reorder. */
+  reorder_manager_limit: string | null
   discount_limit_percent: string | null
   refund_limit_amount: string | null
 }

@@ -39,10 +39,14 @@ export function SalariesPage() {
     !!org,
   )
   const canManage = !!selectedBranchId && permissions.can(Perm.SALARY_MANAGE, selectedBranchId)
+  // HR drafts (salary.draft); a draft changes nothing until the Admin (salary.manage) approves it
+  const canDraft = !!selectedBranchId && permissions.can(Perm.SALARY_DRAFT, selectedBranchId)
+  const canPropose = canManage || canDraft
+  const decide = useAction()
   const staff = useResource(
     (signal) => staffApi.list(org, { branch_id: selectedBranchId ?? '', limit: 200 }, signal),
     [org, selectedBranchId],
-    !!org && canManage,
+    !!org && canPropose,
   )
   const [staffId, setStaffId] = useState('')
   const [amount, setAmount] = useState('')
@@ -71,7 +75,7 @@ export function SalariesPage() {
   return (
     <section className="space-y-5">
       <PageHeader title={t('finance.salaries.title')} description={t('finance.salaries.description')} />
-      {canManage ? (
+      {canPropose ? (
         <form
           onSubmit={submit}
           className="grid max-w-3xl gap-3 rounded-2xl border bg-card p-5 shadow-card md:grid-cols-4 md:items-end"
@@ -104,8 +108,11 @@ export function SalariesPage() {
             required
           />
           <Button type="submit" disabled={save.busy || !staffId || !amount}>
-            {t('finance.salaries.add')}
+            {canManage ? t('finance.salaries.add') : t('finance.salaries.propose')}
           </Button>
+          {!canManage ? (
+            <p className="text-xs text-muted-foreground md:col-span-4">{t('finance.salaries.proposeHelp')}</p>
+          ) : null}
           <div className="md:col-span-4">
             <FormError error={save.failure} />
           </div>
@@ -143,10 +150,43 @@ export function SalariesPage() {
                     <Money value={s.monthly_salary} />
                   </span>
                   <Badge variant={s.effective_to || s.status !== 'active' ? 'outline' : 'default'}>
-                    {s.effective_to || s.status !== 'active'
-                      ? t('finance.salaries.ended')
-                      : t('finance.salaries.current')}
+                    {s.status === 'draft'
+                      ? t('finance.salaries.waiting')
+                      : s.status === 'rejected'
+                        ? t('finance.salaries.rejected')
+                        : s.effective_to || s.status !== 'active'
+                          ? t('finance.salaries.ended')
+                          : t('finance.salaries.current')}
                   </Badge>
+                  {s.status === 'draft' && permissions.can(Perm.SALARY_MANAGE, s.branch_id) ? (
+                    <>
+                      <Button
+                        size="sm"
+                        disabled={decide.busy}
+                        onClick={() =>
+                          void decide.run(async () => {
+                            await financeApi.approveSalary(org, s.id)
+                            list.reload()
+                          })
+                        }
+                      >
+                        {t('finance.salaries.approve')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={decide.busy}
+                        onClick={() =>
+                          void decide.run(async () => {
+                            await financeApi.rejectSalary(org, s.id)
+                            list.reload()
+                          })
+                        }
+                      >
+                        {t('finance.salaries.reject')}
+                      </Button>
+                    </>
+                  ) : null}
                   {permissions.can(Perm.SALARY_MANAGE, s.branch_id) && !s.effective_to && s.status === 'active' ? (
                     <Button size="sm" variant="ghost" onClick={() => setEnding(ending?.id === s.id ? null : s)}>
                       {t('finance.salaries.end')}
@@ -191,6 +231,7 @@ export function SalariesPage() {
           </CardList>
         )}
       </DataBoundary>
+      <FormError error={decide.failure} />
     </section>
   )
 }

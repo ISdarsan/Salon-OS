@@ -1,8 +1,11 @@
 import { ListChecks } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DataBoundary } from '@/components/DataBoundary'
 import { ProposalCard } from '@/components/agents/parts'
+import { ProposalExecutor } from '@/components/agents/ProposalExecutor'
 import { useAgt } from '@/components/agents/useAgt'
+import { SelectField } from '@/components/forms/SelectField'
 import { PageHeader } from '@/components/inventory/ui'
 import { useBranch } from '@/features/branch/useBranch'
 import { useOrganization } from '@/features/organization/useOrganization'
@@ -19,14 +22,11 @@ export function AgentProposalsPage() {
   const { current } = useOrganization()
   const { selectedBranchId } = useBranch()
   const org = current?.id ?? ''
+  const [status, setStatus] = useState<'pending' | 'approved'>('pending')
   const resource = useResource(
     (signal) =>
-      agentsApi.proposals(
-        org,
-        selectedBranchId ? { branchId: selectedBranchId, status: 'pending' } : { status: 'pending' },
-        signal,
-      ),
-    [org, selectedBranchId],
+      agentsApi.proposals(org, selectedBranchId ? { branchId: selectedBranchId, status } : { status }, signal),
+    [org, selectedBranchId, status],
     !!org,
   )
   const decide = async (proposal: Proposal, approve: boolean, note: string | null) => {
@@ -36,6 +36,16 @@ export function AgentProposalsPage() {
   return (
     <section className="space-y-5">
       <PageHeader title={t('agents.proposals.title')} description={t('agents.proposals.description')} />
+      <div className="max-w-xs">
+        <SelectField
+          label={t('agents.proposals.showing')}
+          value={status}
+          onChange={(e) => setStatus(e.target.value as 'pending' | 'approved')}
+        >
+          <option value="pending">{t('agents.proposals.filterPending')}</option>
+          <option value="approved">{t('agents.proposals.filterApproved')}</option>
+        </SelectField>
+      </div>
       <DataBoundary
         resource={resource}
         isEmpty={(page) => page.items.length === 0}
@@ -52,9 +62,12 @@ export function AgentProposalsPage() {
                 org={org}
                 onDecide={decide}
                 footer={
-                  <Link className="text-xs underline underline-offset-4" to={runPath(p.run_id)}>
-                    {t('agents.proposals.viewRun')}
-                  </Link>
+                  <>
+                    {p.status === 'approved' ? <ProposalExecutor proposal={p} org={org} /> : null}
+                    <Link className="text-xs underline underline-offset-4" to={runPath(p.run_id)}>
+                      {t('agents.proposals.viewRun')}
+                    </Link>
+                  </>
                 }
               />
             ))}

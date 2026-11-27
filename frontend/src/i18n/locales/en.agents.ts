@@ -178,6 +178,11 @@ export const agentsStrings = {
       decided: 'Decided',
       needsAnother: 'A different authorized person must approve this one.',
       ownAdvisory: 'You started this run; you may acknowledge your own advisory proposal.',
+      ownSelfDecidable:
+        'You started this case. For this action you may approve your own proposal; the decision is recorded.',
+      showing: 'Show',
+      filterPending: 'Waiting for a decision',
+      filterApproved: 'Approved, ready to carry out',
       lacksRight: 'You do not hold the right needed to decide this proposal.',
       viewRun: 'View run',
       decisionFailed: 'The decision could not be saved.',

@@ -44,6 +44,9 @@ import {
   Star,
   Tags,
   Wallet,
+  Workflow,
+  Camera,
+  Gauge,
   type LucideIcon,
 } from 'lucide-react'
 import type { ParseKeys } from 'i18next'
@@ -345,6 +348,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: ListChecks,
     permission: Perm.AGENT_APPROVE,
   },
+  {
+    id: 'cases',
+    labelKey: 'demo.nav.cases',
+    to: '/cases',
+    icon: Workflow,
+    anyPermission: [Perm.AGENT_READ, Perm.AGENT_RUN],
+  },
+  { id: 'shelf', labelKey: 'demo.nav.shelf', to: '/shelf', icon: Camera, permission: Perm.INVENTORY_READ },
+  {
+    id: 'kpis',
+    labelKey: 'demo.nav.kpis',
+    to: '/kpis',
+    icon: Gauge,
+    anyPermission: [Perm.AGENT_READ, Perm.AGENT_RUN],
+  },
   { id: 'access', labelKey: 'access.nav.title', to: '/access', icon: KeyRound, permission: Perm.USER_MANAGE_STAFF },
   {
     id: 'access-addons',
@@ -420,6 +438,9 @@ const GROUP_BY_ID: Record<string, NavGroupKey> = {
   reports: 'insights',
   agents: 'insights',
   'agent-proposals': 'insights',
+  cases: 'insights',
+  shelf: 'insights',
+  kpis: 'insights',
   access: 'admin',
   'access-addons': 'admin',
   'access-legacy': 'admin',

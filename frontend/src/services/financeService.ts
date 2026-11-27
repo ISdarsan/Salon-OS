@@ -68,6 +68,8 @@ export const financeApi = {
     org: string,
     body: { staff_id: string; branch_id: string; monthly_salary: string; effective_from: string; notes?: string },
   ) => apiPost<Salary>(`${base(org)}/salaries`, body),
+  approveSalary: (org: string, id: string) => apiPost<Salary>(`${base(org)}/salaries/${id}/approve`, {}),
+  rejectSalary: (org: string, id: string) => apiPost<Salary>(`${base(org)}/salaries/${id}/reject`, {}),
   endSalary: (org: string, id: string, body: { effective_to: string; reason: string }) =>
     apiPost<Salary>(`${base(org)}/salaries/${id}/end`, body),
 

@@ -152,6 +152,12 @@ export const financeStrings = {
       description:
         'Monthly fixed salary of each employee. A change starts a new salary from a date; the old one is kept as history and finalized payrolls never change.',
       add: 'Set salary',
+      propose: 'Propose salary',
+      proposeHelp: 'A proposal changes nothing until the Admin approves it.',
+      waiting: 'Waiting for the Admin',
+      rejected: 'Rejected',
+      approve: 'Approve',
+      reject: 'Reject',
       staff: 'Employee',
       monthly: 'Monthly salary (₹)',
       from: 'Effective from',
@@ -251,6 +257,9 @@ export const financeStrings = {
       selfApproval: 'Allow people to approve their own expenses',
       advanceLimit: 'Largest advance, as % of monthly salary',
       advanceLimitHelp: 'Empty means no limit.',
+      reorderLimit: 'Largest reorder a Manager may approve (₹)',
+      reorderLimitHelp:
+        'For a reorder the Admin has not set a limit on, only the Admin approves: empty means the Manager cannot approve any reorder.',
       discountLimit: 'Front desk discount limit (%)',
       refundLimit: 'Front desk refund limit (₹)',
       billingLimitsHelp:

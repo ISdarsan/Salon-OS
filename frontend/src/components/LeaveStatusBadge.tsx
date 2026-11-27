@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge'
 
 const VARIANT = {
   PENDING: 'warning',
+  MANAGER_APPROVED: 'warning',
   APPROVED: 'success',
   REJECTED: 'destructive',
   CANCELLED: 'secondary',

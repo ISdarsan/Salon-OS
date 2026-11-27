@@ -81,7 +81,7 @@ export function LeaveApprovalsPage() {
           }}
         >
           <option value="">{t('calendar.allStatuses')}</option>
-          {(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const).map((s) => (
+          {(['PENDING', 'MANAGER_APPROVED', 'APPROVED', 'REJECTED', 'CANCELLED'] as const).map((s) => (
             <option key={s} value={s}>
               {t(`leaveStatus.${s}`)}
             </option>
@@ -113,8 +113,19 @@ export function LeaveApprovalsPage() {
                   {r.attachment_reference ? (
                     <p className="text-muted-foreground">{t('leave.attachment', { ref: r.attachment_reference })}</p>
                   ) : null}
+                  {r.first_decided_at ? (
+                    <p className="text-muted-foreground">
+                      {t('leave.firstApprovedBy', { comment: r.first_comment ? `: “${r.first_comment}”` : '' })}
+                    </p>
+                  ) : null}
                   {r.manager_comment ? <p className="italic">“{r.manager_comment}”</p> : null}
-                  {r.status === 'PENDING' && permissions.canAnywhere(Perm.LEAVE_APPROVE) ? (
+                  {r.booking_clashes ? (
+                    <p role="alert" className="rounded-md border border-warning/50 bg-warning/10 p-2 font-medium">
+                      {t('leave.clashAlert', { count: r.booking_clashes })}
+                    </p>
+                  ) : null}
+                  {(r.status === 'PENDING' && permissions.canAnywhere(Perm.LEAVE_APPROVE)) ||
+                  (r.status === 'MANAGER_APPROVED' && permissions.canAnywhere(Perm.LEAVE_FINAL)) ? (
                     <div className="flex gap-2">
                       <Button size="sm" onClick={() => setDeciding({ request: r, decision: 'APPROVED' })}>
                         {t('leave.approve')}
@@ -172,8 +183,18 @@ export function LeaveApprovalsPage() {
 
       {deciding ? (
         <ConfirmDialog
-          title={deciding.decision === 'APPROVED' ? t('leave.approveTitle') : t('leave.rejectTitle')}
-          description={`${deciding.request.staff_name ?? ''} · ${range(deciding.request)}`}
+          title={
+            deciding.decision === 'REJECTED'
+              ? t('leave.rejectTitle')
+              : deciding.request.status === 'PENDING'
+                ? t('leave.approveFirstTitle')
+                : t('leave.approveTitle')
+          }
+          description={`${deciding.request.staff_name ?? ''} · ${range(deciding.request)}${
+            deciding.decision === 'APPROVED' && deciding.request.status === 'PENDING'
+              ? ` — ${t('leave.approveFirstHelp')}`
+              : ''
+          }`}
           confirmLabel={deciding.decision === 'APPROVED' ? t('leave.approve') : t('leave.reject')}
           askReason
           reasonRequired={deciding.decision === 'REJECTED'}

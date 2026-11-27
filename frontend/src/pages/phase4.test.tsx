@@ -753,7 +753,7 @@ describe('leave', () => {
       start_date: '2031-04-01',
       end_date: '2031-04-02',
     })
-    expect(await screen.findAllByText('Pending')).not.toHaveLength(0)
+    expect(await screen.findAllByText('Waiting for the Manager')).not.toHaveLength(0)
   })
 
   it('rejects an end date before the start date without calling the API', async () => {

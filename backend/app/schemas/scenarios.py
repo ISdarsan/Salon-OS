@@ -52,6 +52,17 @@ class CaseSummary(BaseModel):
     finished_at: datetime | None
 
 
+class AgentKpis(BaseModel):
+    """Measured from the database for the branches the caller may see (a rate with nothing behind it is null)."""
+
+    cases: dict[str, Any]
+    proposals: dict[str, Any]
+    timing: dict[str, Any]
+    routing: dict[str, Any]
+    safety: dict[str, Any]
+    model: dict[str, Any]
+
+
 class CaseDetail(CaseSummary):
     findings: dict[str, Any]  # computed by code before any agent ran
     steps: list[StepRead]

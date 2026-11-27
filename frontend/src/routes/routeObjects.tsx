@@ -31,6 +31,11 @@ import { FeedbackSettingsPage } from '@/pages/feedback/FeedbackSettingsPage'
 import { AgentProposalsPage } from '@/pages/agents/AgentProposalsPage'
 import { AgentRunPage } from '@/pages/agents/AgentRunPage'
 import { AgentsPage } from '@/pages/agents/AgentsPage'
+import { KpiPage } from '@/pages/demo/KpiPage'
+import { ScenarioCasePage } from '@/pages/demo/ScenarioCasePage'
+import { ScenarioCasesPage } from '@/pages/demo/ScenarioCasesPage'
+import { ShelfPage } from '@/pages/demo/ShelfPage'
+import { ShelfPhotoPage } from '@/pages/demo/ShelfPhotoPage'
 import { ReviewsPage } from '@/pages/feedback/ReviewsPage'
 import { ProfilePage } from '@/pages/portal/ProfilePage'
 import { ServicesPage } from '@/pages/portal/ServicesPage'
@@ -354,6 +359,21 @@ export const routeObjects: RouteObject[] = [
                     'agents.nav.run',
                     <AgentRunPage />,
                   ),
+                  permissionRoute(paths.shelf, Perm.INVENTORY_READ, 'demo.nav.shelf', <ShelfPage />),
+                  permissionRoute(paths.shelfPhoto, Perm.INVENTORY_READ, 'demo.nav.shelf', <ShelfPhotoPage />),
+                  anyPermissionRoute(
+                    paths.cases,
+                    [Perm.AGENT_READ, Perm.AGENT_RUN],
+                    'demo.nav.cases',
+                    <ScenarioCasesPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.scenarioCase,
+                    [Perm.AGENT_READ, Perm.AGENT_RUN],
+                    'demo.nav.cases',
+                    <ScenarioCasePage />,
+                  ),
+                  anyPermissionRoute(paths.kpis, [Perm.AGENT_READ, Perm.AGENT_RUN], 'demo.nav.kpis', <KpiPage />),
                   permissionRoute(paths.pos, Perm.INVOICE_CREATE, 'billing.nav.newBill', <PosPage />),
                   permissionRoute(paths.invoices, Perm.INVOICE_READ, 'billing.nav.invoices', <InvoicesPage />),
                   permissionRoute(

@@ -165,6 +165,7 @@ function OrganizationForm({ org, settings, onSaved }: { org: string; settings: F
   const [limit, setLimit] = useState(settings.manager_expense_limit ?? '')
   const [self, setSelf] = useState(settings.allow_self_approval)
   const [advance, setAdvance] = useState(settings.advance_limit_percent ?? '')
+  const [reorder, setReorder] = useState(settings.reorder_manager_limit ?? '')
   const save = useAction()
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -175,6 +176,7 @@ function OrganizationForm({ org, settings, onSaved }: { org: string; settings: F
         manager_expense_limit: blank(limit),
         allow_self_approval: self,
         advance_limit_percent: blank(advance),
+        reorder_manager_limit: blank(reorder),
       })
       onSaved()
     })
@@ -210,8 +212,15 @@ function OrganizationForm({ org, settings, onSaved }: { org: string; settings: F
         value={advance}
         onChange={(e) => setAdvance(e.target.value)}
       />
+      <FormField
+        label={t('finance.settings.reorderLimit')}
+        inputMode="decimal"
+        value={reorder}
+        onChange={(e) => setReorder(e.target.value)}
+      />
       <p className="text-xs text-muted-foreground md:col-span-2">
-        {t('finance.settings.expenseLimitHelp')} {t('finance.settings.advanceLimitHelp')}
+        {t('finance.settings.expenseLimitHelp')} {t('finance.settings.advanceLimitHelp')}{' '}
+        {t('finance.settings.reorderLimitHelp')}
       </p>
       <div className="md:col-span-2">
         <CheckField

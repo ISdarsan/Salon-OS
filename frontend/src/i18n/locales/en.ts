@@ -12,6 +12,7 @@ import { financeStrings } from './en.finance'
 import { feedbackStrings } from './en.feedback'
 import { reportsStrings } from './en.reports'
 import { agentsStrings } from './en.agents'
+import { demoStrings } from './en.demo'
 
 export const en = {
   ...phase3,
@@ -24,6 +25,7 @@ export const en = {
   ...feedbackStrings,
   ...reportsStrings,
   ...agentsStrings,
+  ...demoStrings,
   app: {
     name: 'SalonOS',
     tagline: 'Multi-branch salon management',

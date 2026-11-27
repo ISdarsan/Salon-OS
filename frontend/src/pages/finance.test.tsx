@@ -525,6 +525,7 @@ describe('advances and settings', () => {
         manager_expense_limit: '5000.00',
         allow_self_approval: false,
         advance_limit_percent: null,
+        reorder_manager_limit: '2500.00', // set by the Admin: saving other fields must not clear it
         discount_limit_percent: null,
         refund_limit_amount: null,
       },
@@ -548,6 +549,7 @@ describe('advances and settings', () => {
       manager_expense_limit: null,
       allow_self_approval: false,
       advance_limit_percent: null,
+      reorder_manager_limit: '2500.00',
     })
   })
 })

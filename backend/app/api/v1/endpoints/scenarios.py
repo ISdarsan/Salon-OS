@@ -12,13 +12,22 @@ from app.core.context import AuthContext
 from app.core.errors import NotFoundError
 from app.core.permissions import Perm
 from app.models import ScenarioCase
-from app.schemas.scenarios import CaseDetail, CaseSummary
-from app.services.scenarios import engine
+from app.schemas.scenarios import AgentKpis, CaseDetail, CaseSummary
+from app.services.scenarios import engine, kpis
 
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["scenarios"])
 Db = Annotated[Session, Depends(get_session)]
 Reader = Annotated[AuthContext, Depends(require_any_org_permission(Perm.AGENT_READ))]
 Runner = Annotated[AuthContext, Depends(require_any_org_permission(Perm.AGENT_RUN))]
+
+
+@router.get(
+    "/agent-kpis",
+    response_model=AgentKpis,
+    summary="Demo KPIs measured from real cases, proposals, executions and model calls",
+)
+def agent_kpis(organization_id: uuid.UUID, ctx: Reader, session: Db) -> dict:  # type: ignore[type-arg]
+    return kpis.agent_kpis(session, organization_id)
 
 
 @router.get(

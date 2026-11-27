@@ -4374,6 +4374,18 @@
  },
  {
   "method": "GET",
+  "path": "/organizations/{organization_id}/agent-kpis",
+  "handler": "agent_kpis",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read"
+  ],
+  "level": "any",
+  "note": "measured from rows row-level security lets the caller see; no free text, no customer data (C4 fixes)"
+ },
+ {
+  "method": "GET",
   "path": "/organizations/{organization_id}/scenario-cases",
   "handler": "list_cases",
   "action": "View",
