@@ -61,7 +61,11 @@ AttendanceUser = Annotated[
 ]
 LeaveUser = Annotated[
     AuthContext,
-    Depends(require_any_org_permission_of(Perm.LEAVE_READ, Perm.LEAVE_REQUEST, Perm.LEAVE_APPROVE)),
+    Depends(
+        require_any_org_permission_of(
+            Perm.LEAVE_READ, Perm.LEAVE_REQUEST, Perm.LEAVE_APPROVE, Perm.LEAVE_FINAL
+        )
+    ),
 ]
 DbSession = Annotated[Session, Depends(get_session)]
 
@@ -310,7 +314,8 @@ def list_leave(
     session: DbSession,
     staff_id: uuid.UUID | None = None,
     status_filter: Annotated[
-        str | None, Query(alias="status", pattern="^(PENDING|APPROVED|REJECTED|CANCELLED)$")
+        str | None,
+        Query(alias="status", pattern="^(PENDING|MANAGER_APPROVED|APPROVED|REJECTED|CANCELLED)$"),
     ] = None,
     mine: bool = False,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,

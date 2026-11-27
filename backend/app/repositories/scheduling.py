@@ -459,7 +459,7 @@ class LeaveRepository:
                 select(LeaveRequest).where(
                     LeaveRequest.organization_id == org,
                     LeaveRequest.staff_id == staff_id,
-                    LeaveRequest.status.in_(("PENDING", "APPROVED")),
+                    LeaveRequest.status.in_(("PENDING", "MANAGER_APPROVED", "APPROVED")),
                     LeaveRequest.start_date <= end,
                     LeaveRequest.end_date >= start,
                 )

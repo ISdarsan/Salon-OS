@@ -5,9 +5,9 @@ makes the person unavailable for booking (via the availability facts); it does n
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
@@ -89,8 +89,10 @@ def update_type(
 
 
 # --------------------------------------------------------------------------- requests
-def _can_decide(session: Session, ctx: AuthContext, org: uuid.UUID, staff_id: uuid.UUID) -> bool:
-    if ctx.has_permission(Perm.LEAVE_APPROVE, org, None):
+def _can(
+    session: Session, ctx: AuthContext, org: uuid.UUID, staff_id: uuid.UUID, permission: str
+) -> bool:
+    if ctx.has_permission(permission, org, None):
         return True
     branches = session.scalars(
         select(StaffBranchAssignment.branch_id).where(
@@ -99,7 +101,18 @@ def _can_decide(session: Session, ctx: AuthContext, org: uuid.UUID, staff_id: uu
             StaffBranchAssignment.status == "active",
         )
     )
-    return any(ctx.has_permission(Perm.LEAVE_APPROVE, org, b) for b in branches)
+    return any(ctx.has_permission(permission, org, b) for b in branches)
+
+
+def booking_clashes(
+    session: Session, org: uuid.UUID, staff_id: uuid.UUID, start: date, end: date
+) -> int:
+    """Open bookings of this person inside the leave dates (0 when the caller may not see them)."""
+    value = session.execute(
+        text("SELECT salonos_private.leave_booking_clashes(:o, :s, :f, :t)"),
+        {"o": org, "s": staff_id, "f": start, "t": end},
+    ).scalar_one()
+    return int(value or 0)
 
 
 def submit(
@@ -158,31 +171,71 @@ def submit(
 def decide(
     session: Session, ctx: AuthContext, org: uuid.UUID, request_id: uuid.UUID, data: LeaveDecision
 ) -> LeaveRequest:
+    """Two steps. The Manager (`leave.approve`) approves a PENDING request first (it becomes MANAGER_APPROVED and HR is
+    told); HR or the Admin (`leave.final`) approve it finally, and only then does the person become unavailable. Either
+    step may reject. When the final approval leaves open bookings inside the dates, the people who must act are alerted."""
     request = LeaveRepository(session).get(org, request_id)
     if request is None:
         raise NotFoundError()
     staff = session.get(StaffMember, request.staff_id)
     if staff is not None and staff.user_profile_id == ctx.profile_id:
         raise ForbiddenError("You cannot decide your own leave request.")
-    if not _can_decide(session, ctx, org, request.staff_id):
-        raise ForbiddenError()
-    if request.status != "PENDING":
+    first_step = request.status == "PENDING"
+    if request.status not in ("PENDING", "MANAGER_APPROVED"):
         raise LeaveNotDecidableError()
-    request.status = data.decision
-    request.decided_by = ctx.profile_id
-    request.decided_at = datetime.now(UTC)
-    request.manager_comment = data.comment
+    needed = Perm.LEAVE_APPROVE if first_step else Perm.LEAVE_FINAL
+    if first_step and data.decision == "REJECTED":
+        allowed = _can(session, ctx, org, request.staff_id, Perm.LEAVE_APPROVE) or _can(
+            session, ctx, org, request.staff_id, Perm.LEAVE_FINAL
+        )
+    else:
+        allowed = _can(session, ctx, org, request.staff_id, needed)
+    if not allowed:
+        raise ForbiddenError()
+    now = datetime.now(UTC)
+    if first_step and data.decision == "APPROVED":
+        request.status = "MANAGER_APPROVED"
+        request.first_decided_by = ctx.profile_id
+        request.first_decided_at = now
+        request.first_comment = data.comment
+        action = "leave.manager_approved"
+    else:
+        request.status = data.decision
+        request.decided_by = ctx.profile_id
+        request.decided_at = now
+        request.manager_comment = data.comment
+        action = f"leave.{data.decision.lower()}"
     session.flush()
+    clashes = booking_clashes(session, org, request.staff_id, request.start_date, request.end_date)
     record_audit_event(
         session,
         actor_user_id=ctx.profile_id,
-        action=f"leave.{data.decision.lower()}",
+        action=action,
         resource_type="leave_request",
         resource_id=request.id,
         organization_id=org,
-        metadata={"comment": data.comment, "staff_id": str(request.staff_id)},
+        metadata={
+            "comment": data.comment,
+            "staff_id": str(request.staff_id),
+            "booking_clashes": clashes,
+        },
     )
-    approved = data.decision == "APPROVED"
+    notifications = NotificationRepository(session)
+    if request.status == "MANAGER_APPROVED":
+        notify(
+            session,
+            actor=ctx.profile_id,
+            org=org,
+            branch_id=None,
+            recipients=notifications.recipients_for_staff(org, request.staff_id, Perm.LEAVE_FINAL),
+            kind=Kind.LEAVE_FINAL_WAITING,
+            title="Leave waiting for final approval",
+            body=f"{request.start_date.isoformat()} to {request.end_date.isoformat()}; {clashes} booking(s) clash",
+            resource_type="leave_request",
+            resource_id=request.id,
+        )
+        return request
+    approved = request.status == "APPROVED"
     notify(
         session,
         actor=ctx.profile_id,
@@ -195,6 +248,22 @@ def decide(
         resource_type="leave_request",
         resource_id=request.id,
     )
+    if approved and clashes:
+        # the scheduling alert: bookings of this person now need another stylist or a call to the customer
+        notify(
+            session,
+            actor=ctx.profile_id,
+            org=org,
+            branch_id=None,
+            recipients=notifications.recipients_for_staff(
+                org, request.staff_id, Perm.LEAVE_APPROVE
+            ),
+            kind=Kind.LEAVE_BOOKING_CLASH,
+            title="Approved leave clashes with bookings",
+            body=f"{clashes} open booking(s) fall inside {request.start_date.isoformat()} to {request.end_date.isoformat()}",
+            resource_type="leave_request",
+            resource_id=request.id,
+        )
     return request
 
 
@@ -205,7 +274,7 @@ def cancel_own(
     staff = session.get(StaffMember, request.staff_id) if request else None
     if request is None or staff is None or staff.user_profile_id != ctx.profile_id:
         raise NotFoundError()
-    if request.status not in ("PENDING", "APPROVED"):
+    if request.status not in ("PENDING", "MANAGER_APPROVED", "APPROVED"):
         raise LeaveNotDecidableError("Only a pending or approved request can be cancelled.")
     request.status = "CANCELLED"
     session.flush()
@@ -243,6 +312,14 @@ def to_read(session: Session, org: uuid.UUID, rows: list[LeaveRequest]) -> list[
             decided_at=r.decided_at,
             manager_comment=r.manager_comment,
             created_at=r.created_at,
+            first_decided_by=r.first_decided_by,
+            first_decided_at=r.first_decided_at,
+            first_comment=r.first_comment,
+            booking_clashes=(
+                booking_clashes(session, org, r.staff_id, r.start_date, r.end_date)
+                if r.status in ("PENDING", "MANAGER_APPROVED", "APPROVED")
+                else None
+            ),
         )
         for r in rows
     ]

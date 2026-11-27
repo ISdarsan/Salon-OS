@@ -145,7 +145,10 @@ class SalaryStructure(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         tenant_fk("branch_id", "branches", "fk_salary_structures_org_branch_id_branches"),
         CheckConstraint("monthly_salary > 0", name="salary"),
         CheckConstraint("effective_to IS NULL OR effective_to >= effective_from", name="dates"),
-        CheckConstraint("status IN ('active','inactive')", name="status"),
+        CheckConstraint("status IN ('active','inactive','draft','rejected')", name="status"),
+        CheckConstraint(
+            "approved_by IS NULL OR approved_by <> created_by", name="not_self_approved"
+        ),
         Index("ix_salary_structures_staff", "organization_id", "staff_id", "effective_from"),
         Index("ix_salary_structures_branch", "organization_id", "branch_id"),
     )
@@ -160,6 +163,10 @@ class SalaryStructure(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID] = profile_column(nullable=False)  # type: ignore[assignment]
     updated_by: Mapped[uuid.UUID | None] = profile_column()
+    approved_by: Mapped[uuid.UUID | None] = (
+        profile_column()
+    )  # the Admin who approved an HR draft (migration 0035)
+    approved_at: Mapped[datetime | None] = _tz()
 
 
 class PayrollRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):

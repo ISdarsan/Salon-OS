@@ -48,9 +48,14 @@ MATRIX: dict[str, set[str]] = {
     # Stage 8: the (legacy-named) Accountant role verifies and pays; the old add-on stays as it was
     "expense.verify": {"owner"},
     "expense.pay": {"owner"},
-    "payroll.read": {"owner", "manager", "hr", "accountant"},
-    "payroll.generate": {"owner", "manager", "hr"},
-    "payroll.review": {"owner", "manager", "hr"},
+    # C4 fixes (D-055): the Manager has NO payroll or advance rights (master 2.1)
+    "payroll.read": {"owner", "hr", "accountant"},
+    "payroll.generate": {"owner", "hr"},
+    "payroll.review": {"owner", "hr"},
+    "payroll.resolve_day": {"owner", "hr"},
+    "schedule.read": {"owner", "manager", "hr"},  # HR reads schedules to prepare payroll (C4 fixes)
+    "salary.draft": {"hr"},
+    "leave.final": {"owner", "hr"},
     "payroll.approve": {"owner"},
     "payroll.finalize": {"owner"},
     "payroll.pay": {"owner"},
@@ -64,9 +69,9 @@ MATRIX: dict[str, set[str]] = {
     "attendance.punch": {"hr", "accountant", "staff"},  # Staff self-service, through the Staff base
     "leave.approve": {"owner", "manager", "hr"},
     "leave.read": {"owner", "manager", "hr"},
-    "advance.read": {"owner", "manager", "hr", "accountant"},
-    "advance.approve": {"owner", "manager"},
-    "advance.pay": {"owner", "manager"},
+    "advance.read": {"owner", "hr", "accountant"},
+    "advance.approve": {"owner"},
+    "advance.pay": {"owner"},
     "complaint.read": {"owner", "manager"},
     "complaint.manage": {"owner", "manager"},
     "review.read": {"owner", "manager"},

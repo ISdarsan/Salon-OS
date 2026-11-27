@@ -12,6 +12,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.db.session import Database
 from tests.access_helpers import run_as
+from tests.api_helpers import add_custom_role
 from tests.finance_helpers import Fin, one
 from tests.helpers import Person, World
 
@@ -165,9 +166,10 @@ def test_branch_and_organization_isolation_of_financial_rows(
     assert rows(database, world.owner_b, sql, o=world.org_a) == []
     assert rows(database, fin.front_desk, sql, o=world.org_a) == []
     assert {r[0] for r in rows(database, fin.submitter, sql, o=world.org_a)} == {a1}  # own only
-    # salaries: managers see their branch, employees and the front desk see none
+    # salaries: HR sees its branch (the Manager none since C4 fixes), employees and the front desk see none
     sal = "SELECT staff_id FROM salonos.salary_structures WHERE organization_id = :o"
-    assert {r[0] for r in rows(database, world.manager_a1, sal, o=world.org_a)} == {
+    assert rows(database, world.manager_a1, sal, o=world.org_a) == []
+    assert {r[0] for r in rows(database, fin.hr_a1, sal, o=world.org_a)} == {
         fin.emp,
         fin.other_emp,
         fin.plain_emp,
@@ -212,7 +214,7 @@ def test_payroll_state_machine_permissions_and_immutability_in_the_database(
         "RETURNING id",
         o=world.org_a,
         b=world.branch_a1,
-        p=world.manager_a1.profile_id,
+        p=fin.hr_a1.profile_id,
     )
     admin.commit()
     with pytest.raises(DBAPIError, match="cannot move from DRAFT to PAID"):
@@ -224,14 +226,14 @@ def test_payroll_state_machine_permissions_and_immutability_in_the_database(
         )
     run_as(
         database,
-        world.manager_a1,
+        fin.hr_a1,
         "UPDATE salonos.payroll_runs SET status = 'REVIEWED' WHERE id = :r",
         r=run,
     )
     with pytest.raises(DBAPIError, match="payroll.approve"):
         run_as(
             database,
-            world.manager_a1,
+            fin.hr_a1,
             "UPDATE salonos.payroll_runs SET status = 'APPROVED' WHERE id = :r",
             r=run,
         )
@@ -313,7 +315,7 @@ def test_advances_cannot_be_self_approved_or_over_recovered(
     with pytest.raises(DBAPIError, match="cannot move from REQUESTED to PAID"):
         run_as(
             database,
-            world.manager_a1,
+            world.owner_a,
             "UPDATE salonos.salary_advances SET status = 'PAID', amount_approved = 1000, "
             "paid_amount = 1000 WHERE id = :a",
             a=adv,
@@ -322,10 +324,28 @@ def test_advances_cannot_be_self_approved_or_over_recovered(
     with pytest.raises(DBAPIError, match="HR has not reviewed"):
         run_as(
             database,
-            world.manager_a1,
+            world.owner_a,
             "UPDATE salonos.salary_advances SET status = 'APPROVED', amount_approved = 1000, "
             "decided_by = :p, decided_at = now() WHERE id = :a",
-            p=world.manager_a1.profile_id,
+            p=world.owner_a.profile_id,
+            a=adv,
+        )
+    # D-067 (b): even WITH a reason, skipping HR's review needs salary.manage (the Admin) in the database itself
+    approver = add_custom_role(
+        admin,
+        world,
+        key="fin_advance_approver_only",
+        permissions=["advance.approve", "advance.read", "organization.read"],
+        branch=world.branch_a1,
+        label="fin_adv_approver",
+    )
+    with pytest.raises(DBAPIError, match="only the Admin"):
+        run_as(
+            database,
+            approver,
+            "UPDATE salonos.salary_advances SET status = 'APPROVED', amount_approved = 1000, "
+            "decided_by = :p, decided_at = now(), override_reason = 'urgent' WHERE id = :a",
+            p=approver.profile_id,
             a=adv,
         )
     run_as(
@@ -338,18 +358,18 @@ def test_advances_cannot_be_self_approved_or_over_recovered(
     )
     run_as(
         database,
-        world.manager_a1,
+        world.owner_a,
         "UPDATE salonos.salary_advances SET status = 'APPROVED', amount_approved = 1000, "
         "decided_by = :p, decided_at = now() WHERE id = :a",
-        p=world.manager_a1.profile_id,
+        p=world.owner_a.profile_id,
         a=adv,
     )
     run_as(
         database,
-        world.manager_a1,
+        world.owner_a,
         "UPDATE salonos.salary_advances SET status = 'PAID', paid_amount = 600, "
         "paid_by = :p, paid_at = now() WHERE id = :a",
-        p=world.manager_a1.profile_id,
+        p=world.owner_a.profile_id,
         a=adv,
     )
     with pytest.raises(DBAPIError):  # more than paid

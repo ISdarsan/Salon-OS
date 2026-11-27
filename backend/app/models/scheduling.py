@@ -416,7 +416,15 @@ class LeaveRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "leave_type_id", "leave_types", "fk_leave_requests_org_leave_type_id_leave_types"
         ),
         CheckConstraint("end_date >= start_date", name="dates"),
-        CheckConstraint("status IN ('PENDING','APPROVED','REJECTED','CANCELLED')", name="status"),
+        CheckConstraint(
+            "status IN ('PENDING','MANAGER_APPROVED','APPROVED','REJECTED','CANCELLED')",
+            name="status",
+        ),
+        CheckConstraint(
+            "(status <> 'MANAGER_APPROVED' OR (first_decided_by IS NOT NULL AND first_decided_at IS NOT NULL)) "
+            "AND (first_decided_by IS NULL OR first_decided_by <> requested_by)",
+            name="first_step",
+        ),
         CheckConstraint(
             "status NOT IN ('APPROVED','REJECTED') OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)",
             name="decision",
@@ -434,7 +442,7 @@ class LeaveRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     end_date: Mapped[date] = mapped_column(Date, nullable=False)
     reason: Mapped[str | None] = mapped_column(Text)
     attachment_reference: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(12), nullable=False, server_default="PENDING")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="PENDING")
     requested_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey(f"{APP_SCHEMA}.user_profiles.id", ondelete="RESTRICT"),
@@ -443,6 +451,10 @@ class LeaveRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     decided_by: Mapped[uuid.UUID | None] = profile_column()
     decided_at: Mapped[datetime | None] = _tz()
     manager_comment: Mapped[str | None] = mapped_column(Text)
+    # two-step leave (migration 0035): the Manager's first approval; decided_* is the final one (HR or Admin)
+    first_decided_by: Mapped[uuid.UUID | None] = profile_column()
+    first_decided_at: Mapped[datetime | None] = _tz()
+    first_comment: Mapped[str | None] = mapped_column(Text)
 
 
 class Notification(UUIDPrimaryKeyMixin, Base):

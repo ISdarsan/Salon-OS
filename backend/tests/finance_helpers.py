@@ -19,6 +19,8 @@ JAN_1 = date(2026, 1, 1)
 @dataclass(frozen=True)
 class Fin:
     manager_a2: Person  # Manager at A2
+    hr_a1: Person  # Staff + HR add-on at A1: prepares payroll, reviews advances (C4 fixes: not the Manager)
+    hr_a2: Person  # the same at A2
     front_desk: Person  # Staff + billing-desk add-on (the reception duties) at A1
     emp_login: Person  # staff login at A1, linked to employee `emp`
     other_login: Person  # another staff login at A1, linked to `other_emp`
@@ -91,6 +93,12 @@ def fin(admin: Connection, world: World) -> Fin:
     a = world.org_a
     manager_a2 = _person(admin, "fin_manager_a2")
     _grant(admin, manager_a2, a, "branch_manager", world.branch_a2)
+    hr_a1 = _person(admin, "fin_hr_a1")
+    _grant(admin, hr_a1, a, "staff", world.branch_a1)
+    _grant(admin, hr_a1, a, "addon_hr", world.branch_a1)
+    hr_a2 = _person(admin, "fin_hr_a2")
+    _grant(admin, hr_a2, a, "staff", world.branch_a2)
+    _grant(admin, hr_a2, a, "addon_hr", world.branch_a2)
     front_desk = _person(admin, "fin_front_desk")
     # Reception work is Staff plus the technical billing-desk add-on (role consolidation, migration 0014).
     _grant(admin, front_desk, a, "staff", world.branch_a1)
@@ -131,6 +139,8 @@ def fin(admin: Connection, world: World) -> Fin:
     )
     return Fin(
         manager_a2=manager_a2,
+        hr_a1=hr_a1,
+        hr_a2=hr_a2,
         front_desk=front_desk,
         emp_login=emp_login,
         other_login=other_login,

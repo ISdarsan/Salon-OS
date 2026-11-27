@@ -41,14 +41,21 @@ from app.services import payroll_service as payroll
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["payroll"])
 DbSession = Annotated[Session, Depends(get_session)]
 PayrollReader = Annotated[
-    AuthContext, Depends(require_any_org_permission_of(Perm.PAYROLL_READ, Perm.SALARY_MANAGE))
+    AuthContext,
+    Depends(
+        require_any_org_permission_of(Perm.PAYROLL_READ, Perm.SALARY_MANAGE, Perm.SALARY_DRAFT)
+    ),
 ]
 RunReader = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_READ))]
 SalaryManager = Annotated[AuthContext, Depends(require_any_org_permission(Perm.SALARY_MANAGE))]
+SalaryWriter = Annotated[
+    AuthContext,
+    Depends(require_any_org_permission_of(Perm.SALARY_MANAGE, Perm.SALARY_DRAFT)),
+]
 Generator = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_GENERATE))]
 Reviewer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_REVIEW))]
 Approver = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_APPROVE))]
-DayResolver = Annotated[AuthContext, Depends(require_any_org_permission(Perm.ATTENDANCE_CORRECT))]
+DayResolver = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_RESOLVE_DAY))]
 AdvanceReviewer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.ADVANCE_REVIEW))]
 Finalizer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_FINALIZE))]
 Payer = Annotated[AuthContext, Depends(require_any_org_permission(Perm.PAYROLL_PAY))]
@@ -88,9 +95,24 @@ def list_salaries(
 
 @router.post("/salaries", response_model=SalaryRead, status_code=status.HTTP_201_CREATED)
 def create_salary(
-    organization_id: uuid.UUID, body: SalaryCreate, ctx: SalaryManager, session: DbSession
+    organization_id: uuid.UUID, body: SalaryCreate, ctx: SalaryWriter, session: DbSession
 ) -> SalaryRead:
     return payroll.create_salary(session, ctx, organization_id, body)
+
+
+@router.post("/salaries/{salary_id}/approve", response_model=SalaryRead)
+def approve_salary(
+    organization_id: uuid.UUID, salary_id: uuid.UUID, ctx: SalaryManager, session: DbSession
+) -> SalaryRead:
+    """The Admin approves a salary HR drafted: it becomes the employee's salary from its start date."""
+    return payroll.decide_salary(session, ctx, organization_id, salary_id, approve=True)
+
+
+@router.post("/salaries/{salary_id}/reject", response_model=SalaryRead)
+def reject_salary(
+    organization_id: uuid.UUID, salary_id: uuid.UUID, ctx: SalaryManager, session: DbSession
+) -> SalaryRead:
+    return payroll.decide_salary(session, ctx, organization_id, salary_id, approve=False)
 
 
 @router.post("/salaries/{salary_id}/end", response_model=SalaryRead)

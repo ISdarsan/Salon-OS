@@ -600,7 +600,9 @@ def test_the_manager_reports_removal_is_refused_until_every_manager_holds_the_ad
     assert can(
         database, both, o, a1, "invoice.create"
     )  # unrelated Manager permissions are untouched
-    assert can(database, both, o, a1, "payroll.read")
+    assert not can(
+        database, both, o, a1, "payroll.read"
+    )  # the Manager has no payroll rights (C4 fixes, D-055)
     assert not can(database, both, o, None, "report.financial")  # never organization-wide
     # a Manager WITHOUT the add-on is now refused (a Manager created later, or one whose add-on was revoked)
     late = None

@@ -108,7 +108,9 @@ def list_salaries(
     if staff_id:
         stmt = stmt.where(SalaryStructure.staff_id == staff_id)
     if not include_inactive:
-        stmt = stmt.where(SalaryStructure.status == "active")
+        stmt = stmt.where(
+            SalaryStructure.status.in_(("active", "draft"))
+        )  # a draft waits for the Admin
     rows = list(
         session.scalars(
             stmt.order_by(SalaryStructure.staff_id, SalaryStructure.effective_from.desc())
@@ -118,10 +120,57 @@ def list_salaries(
     return [_salary_read(r, names) for r in rows]
 
 
+def _close_previous(
+    session: Session, ctx: AuthContext, org: uuid.UUID, staff_id: uuid.UUID, effective_from: date
+) -> list[SalaryStructure]:
+    """A salary change closes the open salary the day before the new one starts."""
+    current = list(
+        session.scalars(
+            select(SalaryStructure)
+            .where(
+                SalaryStructure.organization_id == org,
+                SalaryStructure.staff_id == staff_id,
+                SalaryStructure.status == "active",
+                or_(
+                    SalaryStructure.effective_to.is_(None),
+                    SalaryStructure.effective_to >= effective_from,
+                ),
+            )
+            .with_for_update()
+        )
+    )
+    for previous in current:
+        if previous.effective_from >= effective_from:
+            raise ConflictError(
+                "A salary already starts on or after that date. End or deactivate it first."
+            )
+        old_to = previous.effective_to
+        previous.effective_to = effective_from - timedelta(days=1)
+        previous.updated_by = ctx.profile_id
+        audit(
+            session,
+            ctx,
+            org,
+            "salary.closed",
+            "salary_structure",
+            previous.id,
+            previous.branch_id,
+            staff_id=previous.staff_id,
+            effective_to_before=old_to.isoformat() if old_to else None,
+            effective_to_after=previous.effective_to.isoformat(),
+            reason="superseded by a new salary",
+        )
+    flush(session)
+    return current
+
+
 def create_salary(
     session: Session, ctx: AuthContext, org: uuid.UUID, body: SalaryCreate
 ) -> SalaryRead:
-    if not ctx.has_permission(Perm.SALARY_MANAGE, org, body.branch_id):
+    """The Admin (`salary.manage`) creates a salary that applies at once. HR (`salary.draft`) only drafts one: it
+    waits for the Admin's approval and is not used by payroll or advances until then."""
+    is_admin = ctx.has_permission(Perm.SALARY_MANAGE, org, body.branch_id)
+    if not is_admin and not ctx.has_permission(Perm.SALARY_DRAFT, org, body.branch_id):
         raise ForbiddenError()
     staff = session.scalars(
         select(StaffMember).where(
@@ -140,44 +189,9 @@ def create_salary(
     )
     if assigned is None:
         raise UnprocessableError("The employee is not assigned to that branch.")
-    # A salary change closes the open salary the day before the new one starts.
-    current = list(
-        session.scalars(
-            select(SalaryStructure)
-            .where(
-                SalaryStructure.organization_id == org,
-                SalaryStructure.staff_id == body.staff_id,
-                SalaryStructure.status == "active",
-                or_(
-                    SalaryStructure.effective_to.is_(None),
-                    SalaryStructure.effective_to >= body.effective_from,
-                ),
-            )
-            .with_for_update()
-        )
+    current = (
+        _close_previous(session, ctx, org, body.staff_id, body.effective_from) if is_admin else []
     )
-    for previous in current:
-        if previous.effective_from >= body.effective_from:
-            raise ConflictError(
-                "A salary already starts on or after that date. End or deactivate it first."
-            )
-        old_to = previous.effective_to
-        previous.effective_to = body.effective_from - timedelta(days=1)
-        previous.updated_by = ctx.profile_id
-        audit(
-            session,
-            ctx,
-            org,
-            "salary.closed",
-            "salary_structure",
-            previous.id,
-            previous.branch_id,
-            staff_id=previous.staff_id,
-            effective_to_before=old_to.isoformat() if old_to else None,
-            effective_to_after=previous.effective_to.isoformat(),
-            reason="superseded by a new salary",
-        )
-    flush(session)
     row = SalaryStructure(
         organization_id=org,
         staff_id=body.staff_id,
@@ -185,6 +199,7 @@ def create_salary(
         monthly_salary=body.monthly_salary,
         effective_from=body.effective_from,
         notes=body.notes,
+        status="active" if is_admin else "draft",
         created_by=ctx.profile_id,
     )
     session.add(row)
@@ -193,7 +208,7 @@ def create_salary(
         session,
         ctx,
         org,
-        "salary.created",
+        "salary.created" if is_admin else "salary.drafted",
         "salary_structure",
         row.id,
         row.branch_id,
@@ -203,6 +218,49 @@ def create_salary(
         previous_salary=current[0].monthly_salary if current else None,
     )
     return _salary_read(row, {staff.id: staff.full_name})
+
+
+def decide_salary(
+    session: Session, ctx: AuthContext, org: uuid.UUID, salary_id: uuid.UUID, *, approve: bool
+) -> SalaryRead:
+    """The Admin approves or rejects a salary draft (never their own: the database refuses it too)."""
+    row = session.scalars(
+        select(SalaryStructure)
+        .where(SalaryStructure.organization_id == org, SalaryStructure.id == salary_id)
+        .with_for_update()
+    ).first()
+    if row is None:
+        raise NotFoundError()
+    if not ctx.has_permission(Perm.SALARY_MANAGE, org, row.branch_id):
+        raise ForbiddenError()
+    if row.status != "draft":
+        raise ConflictError("Only a salary draft can be approved or rejected.")
+    if row.created_by == ctx.profile_id:
+        raise ForbiddenError("You cannot approve a salary you drafted yourself.")
+    previous: list[SalaryStructure] = []
+    if approve:
+        previous = _close_previous(session, ctx, org, row.staff_id, row.effective_from)
+        row.status = "active"
+    else:
+        row.status = "rejected"
+    row.approved_by, row.approved_at = ctx.profile_id, datetime.now(UTC)
+    row.updated_by = ctx.profile_id
+    flush(session)
+    audit(
+        session,
+        ctx,
+        org,
+        "salary.draft_approved" if approve else "salary.draft_rejected",
+        "salary_structure",
+        row.id,
+        row.branch_id,
+        staff_id=row.staff_id,
+        monthly_salary=row.monthly_salary,
+        effective_from=row.effective_from.isoformat(),
+        previous_salary=previous[0].monthly_salary if previous else None,
+    )
+    names = staff_names(session, org, [row.staff_id])
+    return _salary_read(row, names)
 
 
 def end_salary(
@@ -572,7 +630,7 @@ def resolve_day(
     session: Session, ctx: AuthContext, org: uuid.UUID, branch_id: uuid.UUID, body: DayResolve
 ) -> None:
     """HR decides a day the records left open. The decision is appended, never edited (the latest wins)."""
-    if not ctx.has_permission(Perm.ATTENDANCE_CORRECT, org, branch_id):
+    if not ctx.has_permission(Perm.PAYROLL_RESOLVE_DAY, org, branch_id):
         raise ForbiddenError()
     branch = _branch(session, org, branch_id)
     if body.work_date > _today_at(branch):

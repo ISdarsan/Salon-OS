@@ -69,23 +69,23 @@ def test_advance_request_approval_payment_recovery_and_payroll_to_paid(
         ).status_code
         == 200
     )
-    approved = api.post(world.manager_a1, f"/advances/{adv['id']}/approve", {})
+    approved = api.post(world.owner_a, f"/advances/{adv['id']}/approve", {})
     assert approved.status_code == 200 and approved.json()["status"] == "APPROVED"
 
     # approved but not paid: nothing is recovered
-    run = generate(api, world.manager_a1, world.branch_a1, THIS_MONTH)
+    run = generate(api, fin.hr_a1, world.branch_a1, THIS_MONTH)
     assert run.status_code == 200, run.text
     assert line_for(run.json(), fin.emp)["advance_recovery"] == "0.00"
 
     paid = api.post(
-        world.manager_a1,
+        world.owner_a,
         f"/advances/{adv['id']}/pay",
         {"amount": "5000.00", "payment_date": TODAY.isoformat(), "payment_method": "cash"},
     )
     assert paid.status_code == 200 and paid.json()["status"] == "PAID"
     assert (
         api.post(
-            world.manager_a1,
+            world.owner_a,
             f"/advances/{adv['id']}/pay",
             {"amount": "5000.00", "payment_date": TODAY.isoformat(), "payment_method": "cash"},
         ).status_code
@@ -93,7 +93,7 @@ def test_advance_request_approval_payment_recovery_and_payroll_to_paid(
     )  # no double payment
 
     run = generate(
-        api, world.manager_a1, world.branch_a1, THIS_MONTH
+        api, fin.hr_a1, world.branch_a1, THIS_MONTH
     ).json()  # recalculating the same draft
     line = line_for(run, fin.emp)
     assert (line["gross_earnings"], line["advance_recovery"], line["net_payable"]) == (
@@ -103,9 +103,9 @@ def test_advance_request_approval_payment_recovery_and_payroll_to_paid(
     )
     run_id = run["id"]
     payroll_flow.clear(api, world, run_id)
-    assert (
-        api.post(world.manager_a1, f"/payroll/runs/{run_id}/submit").json()["status"] == "REVIEWED"
-    )
+    submitted = api.post(fin.hr_a1, f"/payroll/runs/{run_id}/submit")
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()["status"] == "REVIEWED"
     assert api.post(world.manager_a1, f"/payroll/runs/{run_id}/approve").status_code == 403
     assert payroll_flow.step(api, world, run_id, "approve").json()["status"] == "APPROVED"
     assert payroll_flow.step(api, world, run_id, "approve").status_code == 409  # twice
@@ -113,10 +113,10 @@ def test_advance_request_approval_payment_recovery_and_payroll_to_paid(
     finalized = payroll_flow.step(api, world, run_id, "finalize")
     assert finalized.status_code == 200 and finalized.json()["status"] == "FINALIZED"
     assert (
-        generate(api, world.manager_a1, world.branch_a1, THIS_MONTH).status_code == 409
+        generate(api, fin.hr_a1, world.branch_a1, THIS_MONTH).status_code == 409
     )  # no recalculation
 
-    advance = next(a for a in api.get(world.manager_a1, "/advances").json() if a["id"] == adv["id"])
+    advance = next(a for a in api.get(fin.hr_a1, "/advances").json() if a["id"] == adv["id"])
     assert (advance["status"], advance["recovered_amount"], advance["outstanding"]) == (
         "RECOVERED",
         "5000.00",
@@ -265,9 +265,18 @@ def test_partial_recovery_carries_the_rest_and_self_decisions_are_refused(
         world.manager_a1, "/advances", {"amount": "1000.00", "reason": "own request"}
     ).json()
     refused = api.post(world.manager_a1, f"/advances/{own['id']}/approve", {})
-    assert refused.status_code == 403
+    assert (
+        refused.status_code == 403
+    )  # no advance rights at all since C4 fixes, and never their own
     assert (
         api.post(world.manager_a1, f"/advances/{own['id']}/reject", {"reason": "no"}).status_code
+        == 403
+    )
+    assert (
+        api.post(world.owner_a, f"/advances/{own['id']}/approve", {}).status_code == 409
+    )  # the Admin still needs HR's review first (or an override reason)
+    assert (
+        api.post(world.owner_a, f"/advances/{own['id']}/reject", {"reason": "no"}).status_code
         == 422
     )
     assert (
@@ -336,7 +345,7 @@ def test_unpaid_leave_and_unapproved_absence_reduce_salary_and_reject_returns_to
         )
     admin.commit()
     # Stage 7 (F10): the Monday with no record is UNRESOLVED (not deducted); HR decides it, then payroll is recalculated
-    first = generate(api, world.manager_a1, world.branch_a1).json()
+    first = generate(api, fin.hr_a1, world.branch_a1).json()
     assert line_for(first, fin.plain_emp)["absence_days"] == 0
     resolved = api.post(
         world.owner_a,
@@ -349,7 +358,7 @@ def test_unpaid_leave_and_unapproved_absence_reduce_salary_and_reject_returns_to
         },
     )
     assert resolved.status_code == 204, resolved.text
-    run = generate(api, world.manager_a1, world.branch_a1).json()
+    run = generate(api, fin.hr_a1, world.branch_a1).json()
     plain = line_for(run, fin.plain_emp)
     assert (
         plain["unpaid_leave_days"],
@@ -372,7 +381,7 @@ def test_unpaid_leave_and_unapproved_absence_reduce_salary_and_reject_returns_to
     assert run["net_total"] == str(Decimal("25000.00") + Decimal("18000.00") + Decimal("26129.03"))
 
     payroll_flow.clear(api, world, run["id"])
-    api.post(world.manager_a1, f"/payroll/runs/{run['id']}/submit")
+    api.post(fin.hr_a1, f"/payroll/runs/{run['id']}/submit")
     assert (
         api.post(world.owner_a, f"/payroll/runs/{run['id']}/reject", {}).status_code == 422
     )  # reason required
@@ -380,7 +389,7 @@ def test_unpaid_leave_and_unapproved_absence_reduce_salary_and_reject_returns_to
         world.owner_a, f"/payroll/runs/{run['id']}/reject", {"reason": "check the absence"}
     ).json()
     assert (rejected["status"], rejected["rejection_reason"]) == ("DRAFT", "check the absence")
-    again = generate(api, world.manager_a1, world.branch_a1).json()
+    again = generate(api, fin.hr_a1, world.branch_a1).json()
     assert (
         again["id"] == run["id"]
     )  # one payroll per branch and month: recalculated, not duplicated
@@ -393,10 +402,11 @@ def test_payroll_is_branch_limited_and_hidden_from_other_roles(
 ) -> None:
     api = fapi
     a1 = generate(api, world.owner_a, world.branch_a1).json()
-    a2 = generate(api, fin.manager_a2, world.branch_a2).json()
+    a2 = generate(api, fin.hr_a2, world.branch_a2).json()
     assert [line["staff_id"] for line in a2["lines"]] == [str(fin.emp_a2)]
-    assert generate(api, fin.manager_a2, world.branch_a1).status_code == 403
-    assert api.get(fin.manager_a2, f"/payroll/runs/{a1['id']}").status_code == 404
+    assert generate(api, fin.hr_a2, world.branch_a1).status_code == 403
+    assert api.get(fin.hr_a2, f"/payroll/runs/{a1['id']}").status_code == 404
+    assert api.get(fin.manager_a2, f"/payroll/runs/{a1['id']}").status_code in (403, 404)
     assert api.get(world.accountant_a_a2, f"/payroll/runs/{a1['id']}").status_code == 404
     assert {r["id"] for r in api.get(world.accountant_a_a2, "/payroll/runs").json()} == {a2["id"]}
     assert (
@@ -447,7 +457,10 @@ def test_salary_changes_keep_history_and_need_salary_manage(
         api.post(world.owner_a, "/salaries", {**body, "effective_from": "2026-06-01"}).status_code
         == 409
     )
-    assert {s["branch_id"] for s in api.get(world.manager_a1, "/salaries").json()} == {
+    assert (
+        api.get(world.manager_a1, "/salaries").status_code == 403
+    )  # the Manager has no payroll rights (D-055)
+    assert {s["branch_id"] for s in api.get(fin.hr_a1, "/salaries").json()} == {
         str(world.branch_a1)
     }
     assert (
@@ -522,7 +535,9 @@ def test_expense_within_the_limit_is_verified_by_the_accountant_paid_and_reporte
     branch = api.get(
         world.manager_a1, "/finance/summary", month=THIS_MONTH, branch_id=str(world.branch_a1)
     ).json()
-    assert branch["expenses"]["paid"] == "3000.00" and branch["can_see"]["payroll"] is True
+    assert (
+        branch["expenses"]["paid"] == "3000.00" and branch["can_see"]["payroll"] is False
+    )  # the Manager has no payroll rights (D-055)
     owner = api.get(world.owner_a, "/finance/summary", month=THIS_MONTH).json()
     assert any(
         b["branch_id"] == str(world.branch_a1) and b["expenses"] == "3000.00"
@@ -788,13 +803,13 @@ def test_a_paid_advance_cannot_be_recovered_twice_even_directly(
     api = fapi
     adv = api.post(fin.emp_login, "/advances", {"amount": "1000.00", "reason": "test"}).json()
     api.post(world.owner_a, f"/advances/{adv['id']}/review", {"note": "HR checked the request"})
-    api.post(world.manager_a1, f"/advances/{adv['id']}/approve", {})
+    api.post(world.owner_a, f"/advances/{adv['id']}/approve", {})
     api.post(
-        world.manager_a1,
+        world.owner_a,
         f"/advances/{adv['id']}/pay",
         {"amount": "800.00", "payment_date": TODAY.isoformat(), "payment_method": "cash"},
     )  # partial payment
-    detail = api.get(world.manager_a1, "/advances", staff_id=str(fin.emp)).json()[0]
+    detail = api.get(fin.hr_a1, "/advances", staff_id=str(fin.emp)).json()[0]
     assert (detail["amount_approved"], detail["paid_amount"], detail["outstanding"]) == (
         "1000.00",
         "800.00",
@@ -806,6 +821,4 @@ def test_a_paid_advance_cannot_be_recovered_twice_even_directly(
             {"a": adv["id"]},
         )
     admin.rollback()
-    assert (
-        error_code(api.post(world.manager_a1, f"/advances/{adv['id']}/approve", {})) == "conflict"
-    )
+    assert error_code(api.post(world.owner_a, f"/advances/{adv['id']}/approve", {})) == "conflict"

@@ -1850,6 +1850,7 @@
   "enforcement": "route",
   "permissions": [
    "leave.approve",
+   "leave.final",
    "leave.read",
    "leave.request"
   ],
@@ -1864,6 +1865,7 @@
   "enforcement": "route",
   "permissions": [
    "leave.approve",
+   "leave.final",
    "leave.read",
    "leave.request"
   ],
@@ -1878,6 +1880,7 @@
   "enforcement": "route",
   "permissions": [
    "leave.approve",
+   "leave.final",
    "leave.read",
    "leave.request"
   ],
@@ -1892,11 +1895,12 @@
   "enforcement": "route",
   "permissions": [
    "leave.approve",
+   "leave.final",
    "leave.read",
    "leave.request"
   ],
   "level": "any",
-  "note": ""
+  "note": "two steps: Manager (leave.approve) then HR or Admin (leave.final); C4 fixes"
  },
  {
   "method": "GET",
@@ -2117,7 +2121,7 @@
   "action": "Edit",
   "enforcement": "route",
   "permissions": [
-   "attendance.correct"
+   "payroll.resolve_day"
   ],
   "level": "any",
   "note": ""
@@ -2617,6 +2621,7 @@
   "enforcement": "route",
   "permissions": [
    "payroll.read",
+   "salary.draft",
    "salary.manage"
   ],
   "level": "any",
@@ -2629,10 +2634,11 @@
   "action": "Create",
   "enforcement": "route",
   "permissions": [
+   "salary.draft",
    "salary.manage"
   ],
   "level": "any",
-  "note": ""
+  "note": "Admin creates an active salary; HR (salary.draft) only a draft (C4 fixes)"
  },
  {
   "method": "POST",
@@ -4065,103 +4071,103 @@
   "level": "org",
   "note": "owner-only: explicitly loads the local model; never runs automatically"
  },
-  {
-    "method": "GET",
-    "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/executions",
-    "handler": "list_agent_proposal_executions",
-    "action": "View",
-    "enforcement": "route",
-    "permissions": [
-      "agent.read",
-      "agent.run"
-    ],
-    "level": "any",
-    "note": ""
-  },
-  {
-    "method": "POST",
-    "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/execute",
-    "handler": "execute_agent_proposal",
-    "action": "Approve/Execute",
-    "enforcement": "route",
-    "permissions": [
-      "agent.approve"
-    ],
-    "level": "any",
-    "note": "service re-checks agent.approve and the action's own permission at the proposal's branch, expiry, approval state and single execution"
-  },
-  {
-    "method": "GET",
-    "path": "/organizations/{organization_id}/branches/{branch_id}/business-hours",
-    "handler": "get_business_hours",
-    "action": "View",
-    "enforcement": "service",
-    "permissions": [
-      "branch.read"
-    ],
-    "level": "branch",
-    "note": ""
-  },
-  {
-    "method": "PUT",
-    "path": "/organizations/{organization_id}/branches/{branch_id}/business-hours",
-    "handler": "set_business_hours",
-    "action": "Configure",
-    "enforcement": "service",
-    "permissions": [
-      "branch.manage"
-    ],
-    "level": "org",
-    "note": ""
-  },
-  {
-    "method": "GET",
-    "path": "/organizations/{organization_id}/branches/{branch_id}/readiness",
-    "handler": "get_readiness",
-    "action": "View",
-    "enforcement": "service",
-    "permissions": [
-      "staff.read"
-    ],
-    "level": "branch",
-    "note": ""
-  },
-  {
-    "method": "GET",
-    "path": "/organizations/{organization_id}/branches/{branch_id}/closures",
-    "handler": "list_closures",
-    "action": "View",
-    "enforcement": "service",
-    "permissions": [
-      "staff.read"
-    ],
-    "level": "branch",
-    "note": ""
-  },
-  {
-    "method": "POST",
-    "path": "/organizations/{organization_id}/branches/{branch_id}/closures",
-    "handler": "create_closure",
-    "action": "Configure",
-    "enforcement": "service",
-    "permissions": [
-      "branch.manage"
-    ],
-    "level": "org",
-    "note": ""
-  },
-  {
-    "method": "POST",
-    "path": "/organizations/{organization_id}/branches/{branch_id}/closures/{closure_id}/cancel",
-    "handler": "cancel_closure",
-    "action": "Configure",
-    "enforcement": "service",
-    "permissions": [
-      "branch.manage"
-    ],
-    "level": "org",
-    "note": ""
-  },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/executions",
+  "handler": "list_agent_proposal_executions",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/execute",
+  "handler": "execute_agent_proposal",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "agent.approve"
+  ],
+  "level": "any",
+  "note": "service re-checks agent.approve and the action's own permission at the proposal's branch, expiry, approval state and single execution"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/business-hours",
+  "handler": "get_business_hours",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "branch.read"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/business-hours",
+  "handler": "set_business_hours",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "branch.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/readiness",
+  "handler": "get_readiness",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "staff.read"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/closures",
+  "handler": "list_closures",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "staff.read"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/closures",
+  "handler": "create_closure",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "branch.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/closures/{closure_id}/cancel",
+  "handler": "cancel_closure",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "branch.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
  {
   "method": "GET",
   "path": "/public/{slug}/branches",
@@ -4497,5 +4503,29 @@
   ],
   "level": "branch",
   "note": "vision counts against verified counts (Stage 11)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/salaries/{salary_id}/approve",
+  "handler": "approve_salary",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "salary.manage"
+  ],
+  "level": "any",
+  "note": "the Admin decides a salary HR drafted; never their own (C4 fixes)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/salaries/{salary_id}/reject",
+  "handler": "reject_salary",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "salary.manage"
+  ],
+  "level": "any",
+  "note": "the Admin decides a salary HR drafted; never their own (C4 fixes)"
  }
 ]

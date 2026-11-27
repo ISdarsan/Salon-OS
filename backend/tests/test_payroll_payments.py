@@ -640,11 +640,15 @@ def test_payment_rows_are_isolated_by_branch_organization_and_employee(
         return [str(r[0]) for r in _db_rows(database, who, sql, o=world.org_a)]
 
     assert amounts(world.owner_a) == ["100.00", "200.00", "300.00"]
-    assert amounts(world.manager_a1) == ["100.00", "200.00"]  # payroll.read at A1 only
+    assert amounts(fin.hr_a1) == ["100.00", "200.00"]  # payroll.read at A1 only (HR)
+    assert (
+        amounts(world.manager_a1) == []
+    )  # the Manager has no payroll rights since C4 fixes (D-055)
     assert amounts(world.accountant_a_a2) == ["300.00"]
     assert amounts(fin.emp_login) == ["100.00"]  # an employee: their own payments only
     assert amounts(fin.other_login) == ["200.00"]
-    assert amounts(fin.manager_a2) == ["300.00"]  # the manager of A2 sees A2 only
+    assert amounts(fin.hr_a2) == ["300.00"]  # HR of A2 sees A2 only
+    assert amounts(fin.manager_a2) == []
     assert amounts(fin.front_desk) == []
     assert amounts(world.owner_b) == []
 

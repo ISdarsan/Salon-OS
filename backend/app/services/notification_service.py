@@ -27,6 +27,8 @@ class Kind:
     LEAVE_REQUESTED = "leave_requested"
     LEAVE_APPROVED = "leave_approved"
     LEAVE_REJECTED = "leave_rejected"
+    LEAVE_FINAL_WAITING = "leave_final_waiting"
+    LEAVE_BOOKING_CLASH = "leave_booking_clash"
     LINK_REQUESTED = "link_requested"
     PRIVACY_REQUEST = "privacy_request"
     PRIVACY_DECISION = "privacy_decision"

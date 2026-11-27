@@ -44,7 +44,8 @@ class Perm:
     ATTENDANCE_CORRECT: Final = "attendance.correct"
     LEAVE_READ: Final = "leave.read"
     LEAVE_REQUEST: Final = "leave.request"
-    LEAVE_APPROVE: Final = "leave.approve"
+    LEAVE_APPROVE: Final = "leave.approve"  # first step (Manager)
+    LEAVE_FINAL: Final = "leave.final"  # final step (HR, Admin)
     LEAVE_MANAGE: Final = "leave.manage"
     NOTIFICATION_READ: Final = "notification.read"
     PRIVACY_REQUEST: Final = "privacy.request"
@@ -85,6 +86,8 @@ class Perm:
     PAYROLL_READ: Final = "payroll.read"
     PAYROLL_READ_OWN: Final = "payroll.read_own"
     SALARY_MANAGE: Final = "salary.manage"
+    SALARY_DRAFT: Final = "salary.draft"
+    PAYROLL_RESOLVE_DAY: Final = "payroll.resolve_day"
     PAYROLL_GENERATE: Final = "payroll.generate"
     PAYROLL_REVIEW: Final = "payroll.review"
     PAYROLL_APPROVE: Final = "payroll.approve"

@@ -228,8 +228,20 @@ def test_the_margin_needs_revenue_expense_and_payroll_access_for_the_branch(
     assert any(c["code"] == "margin_permissions" for c in result["completeness"]), result[
         "completeness"
     ]
-    # the manager of A1 has all three permissions for their branch
-    full = _money_report(api, world.manager_a1, "financial-profitability")
+    # since C4 fixes (D-055) the Manager has no payroll rights, so the margin (which includes payroll) is not theirs
+    manager = _money_report(api, world.manager_a1, "financial-profitability")
+    assert manager["branches"] == []
+    assert any(c["code"] == "margin_permissions" for c in manager["completeness"])
+    # a person with all three permissions for the branch still gets it
+    all_three = add_custom_role(
+        admin,
+        world,
+        key="rp_all_three",
+        permissions=["report.financial", "branch.read", "expense.read", "payroll.read"],
+        branch=world.branch_a1,
+        label="rp_all_three",
+    )
+    full = _money_report(api, all_three, "financial-profitability")
     assert [b["name"] for b in full["branches"]] == ["Test Branch A1"]
     assert full["metrics"][5]["value"] is not None
 

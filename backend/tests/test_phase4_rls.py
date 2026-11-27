@@ -612,9 +612,22 @@ def test_nobody_approves_their_own_leave(
             {"i": other},
         )
     admin.rollback()
-    # a genuine approver still works
-    assert not _denied(
+    # a genuine approver still works, in two steps (C4 fixes): the Manager's first approval, then the Admin's final one
+    first = (
+        "UPDATE salonos.leave_requests SET status = 'MANAGER_APPROVED', first_decided_by = :d, "
+        "first_decided_at = now() WHERE id = :i"
+    )
+    assert _denied(
         database, world.manager_a1, approve, d=world.manager_a1.profile_id, i=s4.leave_self
+    )
+    assert not _denied(
+        database, world.manager_a1, first, d=world.manager_a1.profile_id, i=s4.leave_self
+    )
+    assert _denied(
+        database, world.manager_a1, approve, d=world.manager_a1.profile_id, i=s4.leave_self
+    )
+    assert not _denied(
+        database, world.owner_a, approve, d=world.owner_a.profile_id, i=s4.leave_self
     )
 
 

@@ -495,6 +495,12 @@ class LeaveRead(BaseModel):
     decided_at: datetime | None
     manager_comment: str | None
     created_at: datetime
+    # two-step leave: the Manager's first approval, then HR or the Admin decides finally
+    first_decided_by: uuid.UUID | None = None
+    first_decided_at: datetime | None = None
+    first_comment: str | None = None
+    # open bookings of this person inside the leave dates (an alert for the people who approve; None when not shown)
+    booking_clashes: int | None = None
 
 
 # --------------------------------------------------------------------------- notifications
