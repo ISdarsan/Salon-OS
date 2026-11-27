@@ -409,6 +409,10 @@ def main() -> None:
             "PUBLIC_OTP_COOLDOWN_SECONDS": "0",
             "PUBLIC_OTP_PHONE_PER_HOUR": "100",
             "PUBLIC_OTP_IP_PER_HOUR": "1000",
+            # the shared (PostgreSQL) limiter runs here, so the real-stack suite also exercises it. The per-address limit is
+            # raised only because every browser test comes from one address and a full sweep makes thousands of calls a minute.
+            "RATE_LIMIT_BACKEND": "postgres",
+            "RATE_LIMIT_IP_PER_MINUTE": "20000",
         }
     )
     for name in ("SUPABASE_SECRET_KEY", "SUPABASE_JWT_SECRET", "SUPABASE_JWKS_URL"):

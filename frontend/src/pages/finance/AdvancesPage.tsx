@@ -29,7 +29,7 @@ import { Perm } from '@/lib/permissions'
 import { financeApi, saveBlob } from '@/services/financeService'
 import type { Advance } from '@/types/finance'
 
-/** Branch advances: decide, pay, follow the outstanding balance. Recovery happens when payroll is finalized. */
+/** Branch advances: HR reviews, the Admin approves, the Accountant pays; follow the outstanding balance. Recovery happens when payroll is finalized. */
 export function AdvancesPage() {
   const { t } = useFin()
   useDocumentTitle('finance.nav.advances')
@@ -53,6 +53,7 @@ export function AdvancesPage() {
   )
   const act = useAction()
   const [rejecting, setRejecting] = useState<Advance | null>(null)
+  const [reviewing, setReviewing] = useState<Advance | null>(null)
   const [paying, setPaying] = useState<Advance | null>(null)
   const reload = () => {
     list.reload()
@@ -77,6 +78,7 @@ export function AdvancesPage() {
         <SelectField label={t('finance.common.status')} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{t('finance.advances.filterAll')}</option>
           <option value="REQUESTED">{t('finance.state.REQUESTED')}</option>
+          <option value="REVIEWED">{t('finance.state.REVIEWED')}</option>
           <option value="APPROVED">{t('finance.state.APPROVED')}</option>
           <option value="outstanding">{t('finance.advances.filterOutstanding')}</option>
           <option value="RECOVERED">{t('finance.state.RECOVERED')}</option>
@@ -105,6 +107,7 @@ export function AdvancesPage() {
           <CardList>
             {rows.map((a) => {
               const mine = a.requested_by === myProfileId
+              const canReview = !mine && permissions.can(Perm.ADVANCE_REVIEW, a.branch_id)
               const canDecide = !mine && permissions.can(Perm.ADVANCE_APPROVE, a.branch_id)
               const canPay = !mine && permissions.can(Perm.ADVANCE_PAY, a.branch_id)
               return (
@@ -127,7 +130,20 @@ export function AdvancesPage() {
                       </span>
                     ) : null}
                     <StateBadge state={a.status} />
+                    {a.status === 'REQUESTED' && canReview ? (
+                      <Button size="sm" disabled={act.busy} onClick={() => setReviewing(a)}>
+                        {t('finance.advances.review')}
+                      </Button>
+                    ) : null}
                     {a.status === 'REQUESTED' && canDecide ? (
+                      <Button size="sm" variant="outline" onClick={() => setRejecting(a)}>
+                        {t('finance.common.reject')}
+                      </Button>
+                    ) : null}
+                    {a.status === 'REVIEWED' ? (
+                      <span className="text-xs text-muted-foreground">{t('finance.advances.reviewedByHr')}</span>
+                    ) : null}
+                    {a.status === 'REVIEWED' && canDecide ? (
                       <>
                         <Button
                           size="sm"
@@ -158,6 +174,21 @@ export function AdvancesPage() {
           </CardList>
         )}
       </DataBoundary>
+      {reviewing ? (
+        <ConfirmDialog
+          title={t('finance.advances.reviewTitle')}
+          description={`${reviewing.staff_name ?? ''} · ₹${reviewing.amount_requested}`}
+          confirmLabel={t('finance.advances.review')}
+          askReason
+          reasonRequired
+          reasonLabel={t('finance.advances.reviewNote')}
+          onConfirm={async (note) => {
+            await financeApi.reviewAdvance(org, reviewing.id, note)
+            reload()
+          }}
+          onClose={() => setReviewing(null)}
+        />
+      ) : null}
       {rejecting ? (
         <ConfirmDialog
           title={t('finance.advances.rejectTitle')}

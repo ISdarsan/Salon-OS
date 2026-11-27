@@ -22,6 +22,7 @@ const TONE: Record<string, 'default' | 'secondary' | 'destructive' | 'outline' |
   REQUESTED: 'warning',
   SUBMITTED: 'warning',
   REVIEWED: 'info',
+  VERIFIED: 'info',
   APPROVED: 'success',
   FINALIZED: 'success',
   PARTIALLY_PAID: 'info',

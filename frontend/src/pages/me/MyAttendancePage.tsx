@@ -69,7 +69,14 @@ export function MyAttendancePage() {
     <section className="mx-auto max-w-xl space-y-6">
       <PageHeader title={t('myAttendance.title')} description={t('myAttendance.description')} />
 
-      <DataBoundary resource={me} isEmpty={() => false} emptyTitle="" loadFailed={t('myDay.noStaffRecord')}>
+      <DataBoundary
+        resource={me}
+        isEmpty={() => false}
+        notFoundAsEmpty
+        emptyTitle={t('myDay.noStaffTitle')}
+        emptyDescription={t('myDay.noStaffRecord')}
+        loadFailed={t('errors.generic')}
+      >
         {() => (
           <div
             className={cn(

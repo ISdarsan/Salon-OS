@@ -11,7 +11,11 @@ async function fits(page: import('@playwright/test').Page) {
   const small = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('button, a[href], input:not([type=hidden]), select')]
       .filter((el) => el.offsetParent !== null)
-      .map((el) => ({ name: el.textContent?.trim() || el.getAttribute('aria-label') || el.tagName, h: el.getBoundingClientRect().height }))
+      // a checkbox inside a <label> is touched through the whole label, so the label's height is its touch target
+      .map((el) => ({
+        name: el.textContent?.trim() || el.getAttribute('aria-label') || el.tagName,
+        h: (el.closest('label') ?? el).getBoundingClientRect().height,
+      }))
       .filter((el) => el.h < 32),
   )
   expect(small, 'controls smaller than 32 px tall').toEqual([])

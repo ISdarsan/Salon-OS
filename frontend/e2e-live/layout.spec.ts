@@ -30,9 +30,9 @@ const SCREENS: { path: string; heading: string; who?: 'owner' | 'manager_a1' }[]
   { path: '/access/legacy', heading: 'Legacy accounts', who: 'owner' },
   { path: '/finance', heading: 'Finance' },
   { path: '/expenses', heading: 'Expenses' },
-  { path: '/payroll', heading: 'Payroll' },
+  { path: '/payroll', heading: 'Payroll', who: 'hr_role' }, // payroll preparation belongs to HR since the role model of migration 0023
   { path: '/payroll/salaries', heading: 'Salaries', who: 'owner' },
-  { path: '/advances', heading: 'Salary advances' },
+  { path: '/advances', heading: 'Salary advances', who: 'hr_role' },
   { path: '/finance/settings', heading: 'Financial settings', who: 'owner' },
   { path: '/expenses/categories', heading: 'Expense categories', who: 'owner' },
 ]

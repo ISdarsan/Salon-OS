@@ -42,6 +42,8 @@ const FIN_OWNER = [
   'finance.configure',
 ]
 const owner = membership('owner', null, FIN_OWNER)
+const accountant = membership('accountant', null, [...BASIC, 'expense.read', 'expense.verify', 'expense.pay'])
+const hr = membership('hr', null, [...BASIC, 'advance.read', 'advance.review'])
 const manager = membership('branch_manager', BRANCH_1, [
   ...BASIC,
   'payroll.read',
@@ -94,7 +96,10 @@ function expense(over: Partial<Expense>): Expense {
     paid_at: null,
     payment_date: null,
     payment_reference: null,
-    needs_owner_approval: false,
+    decided_by: null,
+    admin_approved_by: null,
+    admin_approved_at: null,
+    override_reason: null,
     ...over,
   }
 }
@@ -210,32 +215,65 @@ describe('finance navigation follows permissions', () => {
 })
 
 describe('expenses', () => {
-  it('lets a manager approve within the limit but not above it', async () => {
+  it('lets the Accountant verify, and waits for the Admin above the limit before payment is offered', async () => {
     const spy = mockApi(
-      backend([manager], {
+      backend([accountant], {
         [`${BASE}/expenses`]: [
           expense({ id: 'small', title: 'Towels' }),
-          expense({ id: 'big', title: 'New chair', amount: '7000.00', needs_owner_approval: true }),
+          expense({
+            id: 'big',
+            title: 'New chair',
+            amount: '7000.00',
+            status: 'VERIFIED',
+            approval_basis: 'needs_admin',
+          }),
+          expense({ id: 'ok', title: 'Soap', status: 'VERIFIED', approval_basis: 'within_limit' }),
         ],
-        [`${BASE}/expenses/small/approve`]: () => json(expense({ id: 'small', status: 'APPROVED' })),
+        [`${BASE}/expenses/small/verify`]: () => json(expense({ id: 'small', status: 'VERIFIED' })),
       }),
     )
     const { user } = renderApp({ path: '/expenses', client: signedIn() })
     const small = (await screen.findByText('Towels')).closest('li')!
     const big = screen.getByText('New chair').closest('li')!
-    expect(within(big).getByText(/needs an owner/i)).toBeInTheDocument()
-    expect(within(big).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
-    await user.click(within(small).getByRole('button', { name: 'Approve' }))
-    await waitFor(() => expect(sent(spy, `${BASE}/expenses/small/approve`)).toHaveLength(1))
+    const ok = screen.getByText('Soap').closest('li')!
+    expect(within(big).getByText(/waiting for the Admin/i)).toBeInTheDocument()
+    expect(within(big).queryByRole('button', { name: 'Record payment' })).not.toBeInTheDocument()
+    expect(within(big).queryByRole('button', { name: /Approve/ })).not.toBeInTheDocument() // only the Admin approves
+    expect(within(ok).getByRole('button', { name: 'Record payment' })).toBeInTheDocument()
+    await user.click(within(small).getByRole('button', { name: 'Verify' }))
+    await waitFor(() => expect(sent(spy, `${BASE}/expenses/small/verify`)).toHaveLength(1))
+  })
+
+  it('lets the Admin approve a verified expense above the limit', async () => {
+    const spy = mockApi(
+      backend([owner], {
+        [`${BASE}/expenses`]: [
+          expense({
+            id: 'big',
+            title: 'New chair',
+            amount: '7000.00',
+            status: 'VERIFIED',
+            approval_basis: 'needs_admin',
+          }),
+        ],
+        [`${BASE}/expenses/big/admin-approve`]: () => json(expense({ id: 'big', status: 'VERIFIED' })),
+      }),
+    )
+    const { user } = renderApp({ path: '/expenses', client: signedIn() })
+    const big = (await screen.findByText('New chair')).closest('li')!
+    await user.click(within(big).getByRole('button', { name: 'Approve (above limit)' }))
+    await waitFor(() => expect(sent(spy, `${BASE}/expenses/big/admin-approve`)).toHaveLength(1))
   })
 
   it('never offers approval of your own expense', async () => {
     mockApi(
-      backend([manager], { [`${BASE}/expenses`]: [expense({ id: 'own', title: 'My own', created_by: 'profile-1' })] }),
+      backend([manager, accountant], {
+        [`${BASE}/expenses`]: [expense({ id: 'own', title: 'My own', created_by: 'profile-1' })],
+      }),
     )
     renderApp({ path: '/expenses', client: signedIn() })
     const own = (await screen.findByText('My own')).closest('li')!
-    expect(within(own).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    expect(within(own).queryByRole('button', { name: 'Verify' })).not.toBeInTheDocument()
     expect(within(own).getByRole('button', { name: 'Cancel expense' })).toBeInTheDocument()
   })
 
@@ -266,7 +304,7 @@ describe('expenses', () => {
 
   it('needs a written reason to reject', async () => {
     const spy = mockApi(
-      backend([manager], {
+      backend([accountant], {
         [`${BASE}/expenses`]: [expense({})],
         [`${BASE}/expenses/e1/reject`]: () => json(expense({ status: 'REJECTED' })),
       }),
@@ -502,6 +540,49 @@ describe('payroll payments (per employee)', () => {
 })
 
 describe('advances and settings', () => {
+  it('lets HR review an advance; only the Admin approves it afterwards', async () => {
+    const adv = (over: object) => ({
+      id: 'a1',
+      staff_id: 's1',
+      staff_name: 'Test Employee',
+      branch_id: BRANCH_1,
+      requested_by: 'someone-else',
+      amount_requested: '2000.00',
+      amount_approved: null,
+      reason: 'family',
+      notes: null,
+      request_date: '2026-11-10',
+      target_period: '2026-11-01',
+      status: 'REQUESTED',
+      decided_at: null,
+      rejection_reason: null,
+      paid_amount: null,
+      payment_date: null,
+      payment_method: null,
+      recovered_amount: '0.00',
+      outstanding: '0.00',
+      created_at: '2026-11-10T10:00:00Z',
+      ...over,
+    })
+    const spy = mockApi(
+      backend([hr], {
+        [`${BASE}/advances`]: [adv({}), adv({ id: 'a2', staff_name: 'Second Employee', status: 'REVIEWED' })],
+        [`${BASE}/advances/summary`]: { total: 2, requested: 1, approved: 0, rejected: 0, outstanding_amount: '0.00' },
+        [`${BASE}/advances/a1/review`]: () => json(adv({ status: 'REVIEWED' })),
+      }),
+    )
+    const { user } = renderApp({ path: '/advances', client: signedIn() })
+    const first = (await screen.findByText('Test Employee')).closest('li')!
+    const second = screen.getByText('Second Employee').closest('li')!
+    expect(within(first).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    expect(within(second).getByText(/waiting for the Admin/i)).toBeInTheDocument()
+    await user.click(within(first).getByRole('button', { name: 'Review' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Your note for the Admin'), 'checked attendance')
+    await user.click(within(dialog).getByRole('button', { name: 'Review' }))
+    await waitFor(() => expect(sent(spy, `${BASE}/advances/a1/review`)).toEqual([{ note: 'checked attendance' }]))
+  })
+
   it('lets an employee request an advance', async () => {
     const spy = mockApi(
       backend([staff], {

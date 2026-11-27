@@ -34,10 +34,18 @@ The older per-person lookup throttle (20 per 10 minutes, `app/core/throttle.py`)
 * **No authorization bypass:** the middleware only ever *refuses*; it grants nothing and skips no check.
 
 ## Limits you must know about
-* **Per process.** Counters live in memory: with N API workers/instances the effective allowance is up to N times larger and
-  counters reset on restart. A shared store (Redis) is the follow-up for multi-instance deployments. The backend sits behind
-  the `RateLimitBackend` protocol (`hit`, `reset`), so Redis is an additional implementation, not a rewrite. It is **not** a
-  required dependency and nothing silently depends on it.
+* **Per process by default.** With `RATE_LIMIT_BACKEND=memory` (the default) counters live in memory: with N API workers the
+  effective allowance is up to N times larger and counters reset on restart. Fine for one instance.
+* **Shared: `RATE_LIMIT_BACKEND=postgres`** (migration 0038). A sliding-window counter in `salonos_private.rate_limit_counters`,
+  reached only through the definer function `salonos_private.rate_limit_hit` (the application role cannot read the table).
+  Every API instance shares one allowance and a restart does not reset it. It stores only the opaque bucket key, a window
+  number and a count; old windows are deleted as a side effect. Cost: one short database round trip per limited request (run
+  in a worker thread, never on the event loop). **It fails open:** if the database cannot answer, the request is allowed and an
+  ERROR is logged at most once a minute, because a limiter outage must not become a product outage. Verified in
+  `tests/test_shared_limits_and_worker.py` (shared allowance across instances, concurrency, grants, fail-open, middleware).
+  Not verified: behaviour under real multi-process load and the latency it adds on the hosted database.
+* The backend sits behind the `RateLimitBackend` protocol (`hit`, `reset`); Redis would be another implementation. Nothing
+  requires it.
 * Users behind one NAT share the `ip` and `unauth` buckets; raise `RATE_LIMIT_IP_PER_MINUTE` if that matters.
 * JWT verification happens twice per limited request (middleware and endpoint). Keys are cached; the cost is small but real.
 * Reads other than exports are only subject to the `ip` limit.

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorScreen } from '@/components/feedback/ErrorScreen'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ApiError } from '@/services/apiClient'
 import type { ResourceState } from '@/hooks/useResource'
 
 interface DataBoundaryProps<T> {
@@ -13,6 +14,8 @@ interface DataBoundaryProps<T> {
   emptyTitle: string
   emptyDescription?: string
   loadFailed: string
+  /** A 404 is an expected state here (nothing exists for this person yet): show the empty state, not an error. */
+  notFoundAsEmpty?: boolean
   children: (data: T) => ReactNode
 }
 
@@ -24,6 +27,7 @@ export function DataBoundary<T>({
   emptyTitle,
   emptyDescription,
   loadFailed,
+  notFoundAsEmpty = false,
   children,
 }: DataBoundaryProps<T>) {
   const { t } = useTranslation()
@@ -36,10 +40,11 @@ export function DataBoundary<T>({
       </div>
     )
   }
-  if (resource.error) {
+  const expectedMissing = notFoundAsEmpty && resource.error instanceof ApiError && resource.error.status === 404
+  if (resource.error && !expectedMissing) {
     return <ErrorScreen fullScreen={false} error={resource.error} description={loadFailed} onRetry={resource.reload} />
   }
-  if (resource.data === null || isEmpty(resource.data)) {
+  if (expectedMissing || resource.data === null || isEmpty(resource.data)) {
     return (
       <EmptyState
         {...(emptyIcon ? { icon: emptyIcon } : {})}

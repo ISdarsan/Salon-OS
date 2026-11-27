@@ -5,8 +5,9 @@ export type SalaryDivisor = 'calendar_days' | 'fixed_30'
 export type PayrollStatus = 'DRAFT' | 'REVIEWED' | 'APPROVED' | 'FINALIZED' | 'PARTIALLY_PAID' | 'PAID'
 export type LinePaymentStatus = 'unpaid' | 'partially_paid' | 'paid'
 export type AdvanceStatus =
-  'REQUESTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'PAID' | 'PARTIALLY_RECOVERED' | 'RECOVERED'
-export type ExpenseStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'PAID'
+  'REQUESTED' | 'REVIEWED' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'PAID' | 'PARTIALLY_RECOVERED' | 'RECOVERED'
+/** SUBMITTED -> VERIFIED (Accountant) -> [Admin approval above the Admin's limit] -> PAID. */
+export type ExpenseStatus = 'DRAFT' | 'SUBMITTED' | 'VERIFIED' | 'REJECTED' | 'CANCELLED' | 'PAID'
 
 export interface FinanceSettings {
   payroll_processing_day: number | null
@@ -176,6 +177,7 @@ export interface Advance {
   status: AdvanceStatus
   decided_at: string | null
   rejection_reason: string | null
+  review_note?: string | null
   paid_amount: string | null
   payment_date: string | null
   payment_method: PaymentMethod | null
@@ -226,7 +228,10 @@ export interface Expense {
   paid_at: string | null
   payment_date: string | null
   payment_reference: string | null
-  needs_owner_approval: boolean
+  decided_by: string | null
+  admin_approved_by: string | null
+  admin_approved_at: string | null
+  override_reason: string | null
 }
 
 export interface ExpenseFields {

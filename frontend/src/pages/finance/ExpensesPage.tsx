@@ -24,9 +24,9 @@ import { Perm } from '@/lib/permissions'
 import { financeApi, saveBlob } from '@/services/financeService'
 import type { Expense, ExpenseCategory, ExpenseStatus, PaymentMethod } from '@/types/finance'
 
-const STATES: ExpenseStatus[] = ['DRAFT', 'SUBMITTED', 'APPROVED', 'PAID', 'REJECTED', 'CANCELLED']
+const STATES: ExpenseStatus[] = ['DRAFT', 'SUBMITTED', 'VERIFIED', 'PAID', 'REJECTED', 'CANCELLED']
 
-/** Branch expenses: record, submit, approve within limits, pay. The server enforces every limit. */
+/** Branch expenses: record, submit, verify (Accountant), approve above the limit (Admin), pay. The server enforces every limit. */
 export function ExpensesPage() {
   const { t } = useFin()
   useDocumentTitle('finance.nav.expenses')
@@ -57,7 +57,7 @@ export function ExpensesPage() {
   const act = useAction()
   const canCreate = !!selectedBranchId && permissions.can(Perm.EXPENSE_CREATE, selectedBranchId)
   const canDecideSomewhere =
-    permissions.canAnywhere(Perm.EXPENSE_APPROVE) || permissions.canAnywhere(Perm.EXPENSE_APPROVE_ANY)
+    permissions.canAnywhere(Perm.EXPENSE_VERIFY) || permissions.canAnywhere(Perm.EXPENSE_APPROVE_ANY)
 
   const run = (work: () => Promise<unknown>) =>
     void act.run(async () => {
@@ -129,8 +129,10 @@ export function ExpensesPage() {
               const decide =
                 e.status === 'SUBMITTED' &&
                 (!isMine || allowSelf) &&
-                (permissions.can(Perm.EXPENSE_APPROVE_ANY, e.branch_id) ||
-                  (permissions.can(Perm.EXPENSE_APPROVE, e.branch_id) && !e.needs_owner_approval))
+                (permissions.can(Perm.EXPENSE_VERIFY, e.branch_id) ||
+                  permissions.can(Perm.EXPENSE_APPROVE_ANY, e.branch_id))
+              const waitingAdmin = e.status === 'VERIFIED' && e.approval_basis === 'needs_admin' && !e.admin_approved_by
+              const canAdminApprove = waitingAdmin && !isMine && permissions.can(Perm.EXPENSE_APPROVE_ANY, e.branch_id)
               return (
                 <CardRow key={e.id}>
                   <div className="min-w-0 flex-1 basis-56">
@@ -140,11 +142,9 @@ export function ExpensesPage() {
                       {e.payee ? ` · ${e.payee}` : ''}
                       {e.receipt_reference ? ` · ${t('finance.expenses.receipt')}: ${e.receipt_reference}` : ''}
                     </div>
-                    {e.needs_owner_approval && e.status === 'SUBMITTED' ? (
-                      <div className="text-xs">{t('finance.expenses.needsOwner')}</div>
-                    ) : null}
-                    {e.approval_basis === 'owner' ? (
-                      <div className="text-xs text-muted-foreground">{t('finance.expenses.basisOwner')}</div>
+                    {waitingAdmin ? <div className="text-xs">{t('finance.expenses.waitingAdmin')}</div> : null}
+                    {e.admin_approved_by ? (
+                      <div className="text-xs text-muted-foreground">{t('finance.expenses.adminApproved')}</div>
                     ) : null}
                     {e.rejection_reason ? <div className="text-xs">{e.rejection_reason}</div> : null}
                   </div>
@@ -163,15 +163,20 @@ export function ExpensesPage() {
                     ) : null}
                     {decide ? (
                       <>
-                        <Button size="sm" onClick={() => run(() => financeApi.expenseAction(org, e.id, 'approve'))}>
-                          {t('finance.common.approve')}
+                        <Button size="sm" onClick={() => run(() => financeApi.expenseAction(org, e.id, 'verify'))}>
+                          {t('finance.expenses.verify')}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setRejecting(e)}>
                           {t('finance.common.reject')}
                         </Button>
                       </>
                     ) : null}
-                    {e.status === 'APPROVED' && permissions.can(Perm.EXPENSE_PAY, e.branch_id) ? (
+                    {canAdminApprove ? (
+                      <Button size="sm" onClick={() => run(() => financeApi.expenseAction(org, e.id, 'admin-approve'))}>
+                        {t('finance.expenses.adminApprove')}
+                      </Button>
+                    ) : null}
+                    {e.status === 'VERIFIED' && !waitingAdmin && permissions.can(Perm.EXPENSE_PAY, e.branch_id) ? (
                       <Button size="sm" onClick={() => setPaying(e)}>
                         {t('finance.common.recordPayment')}
                       </Button>

@@ -11,7 +11,9 @@ const PHONE = '+15550100321'
 async function codeFor(phone: string): Promise<string> {
   const lookup = await request.newContext()
   for (let i = 0; i < 20; i++) {
-    const body = (await (await lookup.get(`${pub().codes}/otp`, { params: { phone } })).json()) as { code: string | null }
+    const body = (await (await lookup.get(`${pub().codes}/otp`, { params: { phone } })).json()) as {
+      code: string | null
+    }
     if (body.code) return body.code
     await new Promise((r) => setTimeout(r, 250))
   }
@@ -82,7 +84,10 @@ test('the manage link shows the booking, takes a change request, and cancels onl
 
   await page.goto(`/booking/${pub().public.booking_cancel}`)
   await page.getByRole('button', { name: 'Cancel this booking' }).click()
-  await page.getByRole('button', { name: 'Keep it' }).or(page.getByRole('button', { name: 'Cancel' }).first()).click()
+  await page
+    .getByRole('button', { name: 'Keep it' })
+    .or(page.getByRole('button', { name: 'Cancel' }).first())
+    .click()
   expect((await viewOf(pub().public.booking_cancel)).body.status).toBe('PENDING') // backing out cancelled nothing
   await page.getByRole('button', { name: 'Cancel this booking' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Yes, cancel' }).click()

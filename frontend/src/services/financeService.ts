@@ -104,6 +104,8 @@ export const financeApi = {
     apiGet<Advance[]>(`${base(org)}/advances`, opts(params, signal)),
   advanceSummary: (org: string, params: Params, signal?: AbortSignal) =>
     apiGet<AdvanceSummary>(`${base(org)}/advances/summary`, opts(params, signal)),
+  reviewAdvance: (org: string, id: string, note: string) =>
+    apiPost<Advance>(`${base(org)}/advances/${id}/review`, { note }),
   approveAdvance: (org: string, id: string, amount?: string) =>
     apiPost<Advance>(`${base(org)}/advances/${id}/approve`, amount ? { amount_approved: amount } : {}),
   rejectAdvance: (org: string, id: string, reason: string) =>
@@ -126,7 +128,7 @@ export const financeApi = {
   createExpense: (org: string, body: ExpenseFields & { branch_id: string; submit: boolean }) =>
     apiPost<Expense>(`${base(org)}/expenses`, body),
   updateExpense: (org: string, id: string, body: ExpenseFields) => apiPut<Expense>(`${base(org)}/expenses/${id}`, body),
-  expenseAction: (org: string, id: string, action: 'submit' | 'approve' | 'cancel') =>
+  expenseAction: (org: string, id: string, action: 'submit' | 'verify' | 'admin-approve' | 'cancel') =>
     apiPost<Expense>(`${base(org)}/expenses/${id}/${action}`),
   rejectExpense: (org: string, id: string, reason: string) =>
     apiPost<Expense>(`${base(org)}/expenses/${id}/reject`, { reason }),

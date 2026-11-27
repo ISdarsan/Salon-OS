@@ -117,7 +117,7 @@ test('3. with no policy set, completing a visit and issuing an invoice deduct no
   // setup (not under test): a service with an APPROVED fixed mapping, a completed appointment and an invoice
   const service = await owner.post(
     '/services',
-    { name: 'Live Colour Service', status: 'active', variants: [{ regular_price: '1500.00' }] },
+    { name: 'Live Colour Service', status: 'active', variants: [{ regular_price: '1500.00', duration_minutes: 60 }] },
     201,
   )
   serviceId = service.id

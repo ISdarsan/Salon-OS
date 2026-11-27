@@ -307,6 +307,14 @@ describe('appointment panel', () => {
     )
   })
 
+  it('says plainly, not as an error, that a login has no staff record yet', async () => {
+    mockApi(backend([staffUser], { [`${BASE}/me/staff`]: () => errorResponse(404, 'not_found') }))
+    renderApp({ path: '/my/day', client: signedIn() })
+    expect(await screen.findByText('No staff record yet')).toBeInTheDocument()
+    expect(screen.getByText(/not linked to a staff record/)).toBeInTheDocument()
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument()
+  })
+
   it('shows staff only the progress actions they hold, and no internal notes', async () => {
     mockApi(backend([staffUser]))
     mockApi(backend([staffUser], { [`${BASE}/attendance/me`]: {} }))

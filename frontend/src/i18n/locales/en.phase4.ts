@@ -333,6 +333,7 @@ export const phase4 = {
   myDay: {
     title: 'My day',
     description: 'Your appointments for the next week and your working hours.',
+    noStaffTitle: 'No staff record yet',
     noStaffRecord: 'Your login is not linked to a staff record yet. Ask a manager to link it.',
     upcoming: 'Upcoming appointments',
     emptyTitle: 'Nothing booked',

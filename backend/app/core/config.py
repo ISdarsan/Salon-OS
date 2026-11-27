@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     # --- Rate limiting (see app/core/ratelimit.py and docs/engineering/RATE_LIMITING.md) -----------------
     # Requests per 60-second window. Limits are per client address (ip, unauth) or per verified user (the rest).
     rate_limit_enabled: bool = True
+    # "memory": per process (one API instance). "postgres": one shared allowance for every instance (migration 0038).
+    rate_limit_backend: Literal["memory", "postgres"] = "memory"
     rate_limit_ip_per_minute: int = Field(default=600, ge=1, le=100_000)
     rate_limit_unauth_per_minute: int = Field(default=30, ge=1, le=10_000)
     rate_limit_agent_per_minute: int = Field(default=60, ge=1, le=10_000)

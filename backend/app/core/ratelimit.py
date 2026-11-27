@@ -22,10 +22,15 @@ Client address: ``request.client.host`` only. ``X-Forwarded-For`` is ignored unl
 (the number of proxies you operate in front of the API); then the entry that many hops from the right is used, because
 only the entries your own proxies appended can be trusted.
 
-Storage: process memory (a sliding-window log per key). With N API workers the effective allowance is up to N times
-larger and counters reset on restart. That is acceptable for a single instance and is a documented limit; a shared
-store (Redis) implementing ``RateLimitBackend`` is the follow-up for a multi-instance deployment, and is deliberately
-not a mandatory dependency.
+Storage (``RATE_LIMIT_BACKEND``):
+
+* ``memory`` (default): process memory, a sliding-window log per key. With N API workers the effective allowance is up
+  to N times larger and counters reset on restart. Fine for one instance.
+* ``postgres``: a sliding-window counter kept in the database (``salonos_private.rate_limit_hit``, migration 0038), so
+  every API instance shares one allowance and a restart does not reset it. No new infrastructure. The counter holds
+  only the opaque bucket key. If the database cannot answer, the limiter FAILS OPEN (the request is allowed and the
+  failure is logged at ERROR, at most once a minute): a limiter outage must not become a product outage, and the
+  authorization layer does not depend on it.
 """
 
 from __future__ import annotations
@@ -42,10 +47,13 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from fastapi import FastAPI, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.db.session import Database
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +125,46 @@ class MemoryBackend:
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
+
+
+class PostgresBackend:
+    """Shared sliding-window counter in PostgreSQL. Synchronous: the middleware runs it in a worker thread."""
+
+    _ERROR_EVERY = 60.0
+
+    def __init__(self, database: Database | None = None) -> None:
+        self._database = database
+        self._last_error = 0.0
+
+    def _db(self) -> Database:
+        if self._database is None:
+            from app.db.session import get_database
+
+            self._database = get_database()
+        return self._database
+
+    def hit(self, key: str, limit: int, window: int, now: float | None = None) -> Verdict:
+        moment = time.time() if now is None else now
+        try:
+            with self._db().transaction(None) as session:
+                row = session.execute(
+                    text(
+                        "SELECT allowed, retry_after FROM salonos_private.rate_limit_hit(:k, :l, :w, :n)"
+                    ),
+                    {"k": key, "l": limit, "w": window, "n": moment},
+                ).one()
+            return Verdict(bool(row.allowed), int(row.retry_after))
+        except Exception:  # noqa: BLE001 - fail open, see the module docstring
+            clock = time.monotonic()
+            if clock - self._last_error >= self._ERROR_EVERY:
+                self._last_error = clock
+                logger.error("shared rate limit unavailable; allowing the request", exc_info=True)
+            return Verdict(True)
+
+    def reset(self) -> None:
+        with self._db().admin_connection() as connection:
+            connection.execute(text("DELETE FROM salonos_private.rate_limit_counters"))
+            connection.commit()
 
 
 class RateLimitedError(AppError):
@@ -204,8 +252,19 @@ def install(app: FastAPI, settings: Settings) -> None:
     """Register the middleware. It must be registered before (inside) the request-id middleware and CORS."""
     if not settings.rate_limit_enabled:
         return
+    global _backend
     limits = limits_for(settings)
     hops = settings.rate_limit_trusted_proxy_hops
+    shared = settings.rate_limit_backend == "postgres"
+    if shared:
+        _backend = PostgresBackend()
+    elif isinstance(_backend, PostgresBackend):  # a later app in the same process asked for memory
+        _backend = MemoryBackend()
+
+    async def hit(key: str, limit: int) -> Verdict:
+        if shared:  # a database round trip: never on the event loop
+            return await run_in_threadpool(_backend.hit, key, limit, WINDOW_SECONDS)
+        return _backend.hit(key, limit, WINDOW_SECONDS)
 
     @app.middleware("http")
     async def rate_limit_middleware(
@@ -219,7 +278,7 @@ def install(app: FastAPI, settings: Settings) -> None:
             return await call_next(request)
 
         address = client_address(request, hops)
-        verdict = _backend.hit(f"ip:{address}", limits["ip"], WINDOW_SECONDS)
+        verdict = await hit(f"ip:{address}", limits["ip"])
         if not verdict.allowed:
             return _too_many(request, verdict.retry_after, "ip")
 
@@ -231,15 +290,15 @@ def install(app: FastAPI, settings: Settings) -> None:
         subject = _verified_subject(request)
         if subject is None:
             # Not a signed-in caller: only the address-keyed unauthenticated bucket applies.
-            verdict = _backend.hit(f"unauth:{address}", limits["unauth"], WINDOW_SECONDS)
+            verdict = await hit(f"unauth:{address}", limits["unauth"])
             if not verdict.allowed:
                 return _too_many(request, verdict.retry_after, "unauth")
             return await call_next(request)
 
         limit = limits[klass]
-        verdict = _backend.hit(f"{klass}:u:{subject}", limit * 2, WINDOW_SECONDS)
+        verdict = await hit(f"{klass}:u:{subject}", limit * 2)
         if verdict.allowed and org is not None:
-            verdict = _backend.hit(f"{klass}:o:{org}:u:{subject}", limit, WINDOW_SECONDS)
+            verdict = await hit(f"{klass}:o:{org}:u:{subject}", limit)
         if not verdict.allowed:
             return _too_many(request, verdict.retry_after, klass)
         return await call_next(request)

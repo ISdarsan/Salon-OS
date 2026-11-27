@@ -113,7 +113,9 @@ export function MyLeavePage() {
           resource={mine}
           isEmpty={(page) => page.items.length === 0}
           emptyIcon={CalendarOff}
+          notFoundAsEmpty
           emptyTitle={t('myLeave.emptyTitle')}
+          emptyDescription={t('myDay.noStaffRecord')}
           loadFailed={t('leave.loadFailed')}
         >
           {(page) => (

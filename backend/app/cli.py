@@ -341,19 +341,30 @@ def _warmup(tier: str) -> int:
 
 def _worker(loop: bool, interval: int) -> int:
     """Run the background worker once, or repeatedly until stopped (Ctrl+C). Only the fake provider exists."""
-    import time
+    import signal
+    import threading
 
     from app.core.config import get_settings
     from app.services.notification_provider import get_provider
-    from app.services.notification_worker import run_cycle
     from app.services.vision.detector import build_detector
+    from app.services.worker_ops import run_guarded_cycle
 
     settings = get_settings()
     provider = get_provider(settings)
     detector = build_detector(settings)  # None when vision is not configured
+    stop = threading.Event()
+    # A deploy or `docker stop` sends SIGTERM: finish the cycle that is running, release the lock, then exit cleanly.
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
     try:
-        while True:
-            report = run_cycle(get_database(), settings, provider, detector=detector)
+        while not stop.is_set():
+            report = run_guarded_cycle(get_database(), settings, provider, detector=detector)
+            if report is None:
+                print("worker: another worker holds the lock; cycle skipped")
+                if not loop:
+                    return 0
+                stop.wait(interval)
+                continue
             print(
                 f"worker: expired {report.expired_bookings}, escalated {report.escalated}, churn rows {report.churn_rows}, "
                 f"review links queued {report.review_links_queued}, messages handled {report.messages_handled}, "
@@ -363,13 +374,23 @@ def _worker(loop: bool, interval: int) -> int:
             )
             if not loop:
                 return 1 if report.errors else 0
-            try:
-                time.sleep(interval)
-            except KeyboardInterrupt:
-                return 0
+            stop.wait(interval)
+        return 0
     finally:
         if detector is not None:
             detector.close()
+
+
+def _alerts() -> int:
+    """Exit 0 when healthy, 1 on warnings, 2 on a critical finding: any scheduler or monitor can alert on the exit code."""
+    from app.services.worker_ops import check_alerts
+
+    found = check_alerts(get_database())
+    for alert in found:
+        print(f"{alert.severity.upper()} {alert.code}: {alert.message}")
+    if not found:
+        print("OK: worker recent, no failed steps, nothing stuck.")
+    return 2 if any(a.severity == "critical" for a in found) else (1 if found else 0)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -422,6 +443,10 @@ def main(argv: list[str] | None = None) -> int:
     worker.add_argument("--loop", action="store_true", help="keep running until stopped")
     worker.add_argument(
         "--interval", type=int, default=60, help="seconds between cycles with --loop"
+    )
+    commands.add_parser(
+        "alerts",
+        help="health check for a monitor: worker recent, no failed steps, nothing stuck (exit 0/1/2)",
     )
     warm = commands.add_parser(
         "warmup", help="demo warm-up: load the local language model before the first scenario run"
@@ -485,6 +510,8 @@ def main(argv: list[str] | None = None) -> int:
         return _expire_pending()
     if args.command == "worker":
         return _worker(args.loop, args.interval)
+    if args.command == "alerts":
+        return _alerts()
     if args.command == "warmup":
         return _warmup(args.tier)
     if args.command == "process-outbox":

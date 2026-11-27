@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { signedIn, type Who } from './support'
 import { EXPECTED } from './roles.expected'
 
@@ -9,18 +9,69 @@ import { EXPECTED } from './roles.expected'
  * reach what fails here. Set ROLES_DUMP=<file> to record what the stack currently allows (used to review, never to pass).
  */
 const ROUTES = [
-  '/branches', '/catalogue', '/team', '/products', '/schedule', '/bookings', '/walk-ins', '/staff-schedules',
-  '/attendance', '/leave-approvals', '/my/day', '/my/attendance', '/my/leave', '/my/advances', '/my/payslips',
-  '/billing/new', '/billing/invoices', '/billing/memberships', '/billing/collections', '/billing/settings',
-  '/inventory', '/inventory/products', '/inventory/stock', '/inventory/inward', '/inventory/outward',
-  '/inventory/adjustments', '/inventory/consumption', '/inventory/suppliers', '/inventory/purchasing',
-  '/inventory/transfers', '/inventory/expiry', '/inventory/import', '/inventory/reports', '/inventory/settings',
-  '/finance', '/finance/settings', '/expenses', '/expenses/categories', '/payroll', '/payroll/salaries', '/advances',
-  '/complaints', '/reviews', '/feedback/settings',
-  '/reports', '/reports/financial', '/reports/appointments', '/reports/customers', '/reports/inventory',
-  '/reports/staff', '/reports/experience', '/reports/me', '/reports/insights',
-  '/agents', '/agents/proposals', '/cases', '/shelf', '/kpis',
-  '/access', '/access/legacy', '/access/addons', '/customer-portal', '/notifications',
+  '/branches',
+  '/catalogue',
+  '/team',
+  '/products',
+  '/schedule',
+  '/bookings',
+  '/walk-ins',
+  '/staff-schedules',
+  '/attendance',
+  '/leave-approvals',
+  '/my/day',
+  '/my/attendance',
+  '/my/leave',
+  '/my/advances',
+  '/my/payslips',
+  '/billing/new',
+  '/billing/invoices',
+  '/billing/memberships',
+  '/billing/collections',
+  '/billing/settings',
+  '/inventory',
+  '/inventory/products',
+  '/inventory/stock',
+  '/inventory/inward',
+  '/inventory/outward',
+  '/inventory/adjustments',
+  '/inventory/consumption',
+  '/inventory/suppliers',
+  '/inventory/purchasing',
+  '/inventory/transfers',
+  '/inventory/expiry',
+  '/inventory/import',
+  '/inventory/reports',
+  '/inventory/settings',
+  '/finance',
+  '/finance/settings',
+  '/expenses',
+  '/expenses/categories',
+  '/payroll',
+  '/payroll/salaries',
+  '/advances',
+  '/complaints',
+  '/reviews',
+  '/feedback/settings',
+  '/reports',
+  '/reports/financial',
+  '/reports/appointments',
+  '/reports/customers',
+  '/reports/inventory',
+  '/reports/staff',
+  '/reports/experience',
+  '/reports/me',
+  '/reports/insights',
+  '/agents',
+  '/agents/proposals',
+  '/cases',
+  '/shelf',
+  '/kpis',
+  '/access',
+  '/access/legacy',
+  '/access/addons',
+  '/customer-portal',
+  '/notifications',
 ] as const
 
 const ROLES: Record<string, Who> = {
@@ -37,10 +88,14 @@ const ROLES: Record<string, Who> = {
 
 type Seen = 'ok' | 'denied' | 'error'
 
-async function look(page: Page, path: string): Promise<{ seen: Seen; failedCalls: string[] }> {
+async function look(
+  page: Page,
+  path: string,
+): Promise<{ seen: Seen; failedCalls: string[]; snippet: string; why: string }> {
   const failed: string[] = []
   const onResponse = (response: import('@playwright/test').Response) => {
-    if (response.url().includes('/api/') && response.status() >= 500) failed.push(`${response.status()} ${response.url()}`)
+    if (response.url().includes('/api/') && response.status() >= 500)
+      failed.push(`${response.status()} ${response.url()}`)
   }
   page.on('response', onResponse)
   await page.goto(path)
@@ -49,10 +104,31 @@ async function look(page: Page, path: string): Promise<{ seen: Seen; failedCalls
   await expect(denied.or(heading).or(page.getByRole('alert').first())).toBeVisible()
   await page.waitForLoadState('networkidle')
   page.off('response', onResponse)
-  if (await denied.isVisible()) return { seen: 'denied', failedCalls: failed }
+  if (await denied.isVisible()) return { seen: 'denied', failedCalls: failed, snippet: '', why: '' }
   const crashed = await page.getByText(/something went wrong|unexpected error/i).count()
   const hasHeading = await heading.isVisible()
-  return { seen: crashed === 0 && hasHeading && failed.length === 0 ? 'ok' : 'error', failedCalls: failed }
+  const snippet = (
+    (await page
+      .locator('main')
+      .first()
+      .innerText()
+      .catch(() => '')) || ''
+  )
+    .replace(/\s+/g, ' ')
+    .slice(0, 160)
+  const why = [
+    crashed > 0
+      ? `crash text: ${await page
+          .getByText(/something went wrong|unexpected error/i)
+          .first()
+          .evaluate((el) => el.parentElement?.outerHTML.slice(0, 200) ?? '')}`
+      : '',
+    hasHeading ? '' : 'no h1',
+    failed.length ? 'server error' : '',
+  ]
+    .filter(Boolean)
+    .join(', ')
+  return { seen: why === '' ? 'ok' : 'error', failedCalls: failed, snippet, why }
 }
 
 const observed: Record<string, Record<string, Seen>> = {}
@@ -66,15 +142,22 @@ for (const [role, who] of Object.entries(ROLES)) {
     for (const path of ROUTES) {
       const result = await look(page, path)
       seen[path] = result.seen
-      if (result.seen === 'error') problems.push(`${path}: error ${result.failedCalls.join(', ')}`)
+      if (result.seen === 'error')
+        problems.push(`${path}: error [${result.why}] ${result.failedCalls.join(', ')} | ${result.snippet}`)
     }
     await context.close()
     observed[role] = seen
-    if (process.env.ROLES_DUMP) writeFileSync(process.env.ROLES_DUMP, JSON.stringify(observed, null, 1))
+    if (process.env.ROLES_DUMP) {
+      const file = process.env.ROLES_DUMP
+      const merged = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as typeof observed) : {}
+      writeFileSync(file, JSON.stringify({ ...merged, [role]: seen, [`${role}__problems`]: problems }, null, 1))
+    }
     expect(problems, 'screens that crashed or hit a server error').toEqual([])
     if (!process.env.ROLES_DUMP) {
       const expected = EXPECTED[role] ?? {}
-      const differences = ROUTES.filter((p) => seen[p] !== expected[p]).map((p) => `${p}: expected ${expected[p]}, saw ${seen[p]}`)
+      const differences = ROUTES.filter((p) => seen[p] !== expected[p]).map(
+        (p) => `${p}: expected ${expected[p]}, saw ${seen[p]}`,
+      )
       expect(differences).toEqual([])
     }
   })

@@ -54,7 +54,14 @@ export function MyDayPage() {
     <section className="space-y-6">
       <PageHeader title={t('myDay.title')} description={t('myDay.description')} />
 
-      <DataBoundary resource={me} isEmpty={() => false} emptyTitle="" loadFailed={t('myDay.noStaffRecord')}>
+      <DataBoundary
+        resource={me}
+        isEmpty={() => false}
+        notFoundAsEmpty
+        emptyTitle={t('myDay.noStaffTitle')}
+        emptyDescription={t('myDay.noStaffRecord')}
+        loadFailed={t('errors.generic')}
+      >
         {() => (
           <>
             <section aria-labelledby="my-appointments" className="space-y-3">
