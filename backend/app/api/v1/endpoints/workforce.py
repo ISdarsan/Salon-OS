@@ -107,9 +107,11 @@ def today_view(
         branch = BranchRepository(session).get_visible(branch_id)
         if branch is None:
             raise NotFoundError()
-        if not ctx.has_permission(Perm.SCHEDULE_READ, organization_id, branch_id) and not ctx.has_permission(
-            Perm.ATTENDANCE_READ, organization_id, branch_id
-        ) and not ctx.has_permission(Perm.LEAVE_READ, organization_id, branch_id):
+        if (
+            not ctx.has_permission(Perm.SCHEDULE_READ, organization_id, branch_id)
+            and not ctx.has_permission(Perm.ATTENDANCE_READ, organization_id, branch_id)
+            and not ctx.has_permission(Perm.LEAVE_READ, organization_id, branch_id)
+        ):
             raise ForbiddenError()
         branches = [branch]
     else:
@@ -133,7 +135,13 @@ def today_view(
         schedule_weekday = local_today.isoweekday()  # 1 Monday ... 7 Sunday
         overview = sched.overview(session, organization_id, branch.id, None)
         attendance_rows, _ = AttendanceRepository(session).list_page(
-            organization_id, staff_id=None, branch_id=branch.id, start=local_today, end=local_today, limit=200, offset=0
+            organization_id,
+            staff_id=None,
+            branch_id=branch.id,
+            start=local_today,
+            end=local_today,
+            limit=200,
+            offset=0,
         )
         by_staff_attendance = {row.staff_id: row for row in attendance_rows}
         for person in overview:
@@ -160,7 +168,11 @@ def today_view(
             if override is not None:
                 scheduled = override.kind != "day_off"
             attendance = by_staff_attendance.get(person.staff_id)
-            present = bool(attendance and attendance.status in ("PRESENT", "LATE") and attendance.punched_out_at is None)
+            present = bool(
+                attendance
+                and attendance.status in ("PRESENT", "LATE")
+                and attendance.punched_out_at is None
+            )
             if on_leave:
                 state = "approved_leave"
             elif present:
@@ -200,6 +212,8 @@ def today_view(
         },
         "people": out,
     }
+
+
 @router.get(
     "/branches/{branch_id}/schedules",
     response_model=list[StaffScheduleOverview],

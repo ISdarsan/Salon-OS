@@ -17,8 +17,8 @@ from app.schemas.audit import AuditLogRead
 from app.schemas.branch import (
     BranchCreate,
     BranchRead,
-    BranchUpdate,
     BranchReadiness,
+    BranchUpdate,
     BusinessHoursRead,
     BusinessHoursWrite,
     ClosureCreate,

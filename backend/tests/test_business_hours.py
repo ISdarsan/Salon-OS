@@ -50,7 +50,11 @@ def test_workflow_a_an_owner_provisions_a_branch_with_zone_hours_and_tax_setting
     created = api.post(
         world.owner_a,
         "/branches",
-        {"name": f"Onboarding Branch {uuid.uuid4().hex[:8]}", "branch_code": f"ONB-{uuid.uuid4().hex[:8].upper()}", "city": "Testville"},
+        {
+            "name": f"Onboarding Branch {uuid.uuid4().hex[:8]}",
+            "branch_code": f"ONB-{uuid.uuid4().hex[:8].upper()}",
+            "city": "Testville",
+        },
     )
     assert created.status_code == 201, created.text
     branch = uuid.UUID(created.json()["id"])
@@ -111,12 +115,17 @@ def test_owner_can_edit_branch_details_but_other_roles_cannot(api: Api, world: W
         assert denied.status_code in (403, 404), (who, denied.text)
 
 
-def test_today_view_requires_branch_permission_and_never_calls_missing_record_absent(api: Api, world: World) -> None:
+def test_today_view_requires_branch_permission_and_never_calls_missing_record_absent(
+    api: Api, world: World
+) -> None:
     response = api.get(world.owner_a, "/today", branch_id=str(world.branch_a1))
     assert response.status_code == 200, response.text
     body = response.json()
     assert {"scheduled", "present", "approved_leave", "not_marked_yet"} <= set(body["counts"])
-    assert all(person["state"] in ("present", "approved_leave", "not_marked_yet") for person in body["people"])
+    assert all(
+        person["state"] in ("present", "approved_leave", "not_marked_yet")
+        for person in body["people"]
+    )
     denied = api.get(world.manager_a1, "/today", branch_id=str(world.branch_a2))
     assert denied.status_code in (403, 404), denied.text
 

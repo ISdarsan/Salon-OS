@@ -172,9 +172,12 @@ def test_s1_shelf_discrepancy_end_to_end(ag: AG) -> None:
     # nothing changed in the ledger until a person decides
     def level() -> Any:
         return ag.admin.execute(
-            text("SELECT quantity FROM salonos.stock_levels WHERE product_id = :p AND branch_id = :b"),
+            text(
+                "SELECT quantity FROM salonos.stock_levels WHERE product_id = :p AND branch_id = :b"
+            ),
             {"p": product, "b": ag.world.branch_a1},
         ).scalar_one()
+
     assert level() == 10
     pid = proposals[0]["id"]
     assert ag.api.post(ag.world.owner_a, f"/agent-proposals/{pid}/approve", {}).status_code == 200
@@ -521,6 +524,7 @@ def test_s5_churn_winback_end_to_end_consent_decides_who_is_messaged(ag: AG, p4:
         ag.api.post(ag.world.owner_a, f"/agent-proposals/{prop['id']}/approve", {}).status_code
         == 200
     )
+
     def sent(customer_id: uuid.UUID) -> Any:
         return ag.admin.execute(
             text(
@@ -529,6 +533,7 @@ def test_s5_churn_winback_end_to_end_consent_decides_who_is_messaged(ag: AG, p4:
             ),
             {"o": ag.world.org_a, "c": customer_id},
         ).scalar_one()
+
     assert sent(yes) == 0  # approval alone queues nothing
     done = ag.api.post(
         ag.world.owner_a, f"/agent-proposals/{prop['id']}/execute", {"parameters": {}}
@@ -610,10 +615,12 @@ def test_s2_stylist_on_leave_end_to_end_only_a_named_free_stylist_can_take_the_b
         {"parameters": {"staff_id": str(away)}},
     )
     assert wrong.status_code >= 400
+
     def staff_of() -> Any:
         return ag.admin.execute(
             text("SELECT staff_id FROM salonos.appointments WHERE id = :a"), {"a": appt[0]}
         ).scalar_one()
+
     assert staff_of() == away
     done = ag.api.post(
         ag.world.manager_a1,
@@ -1022,6 +1029,7 @@ def test_reorder_conflict_rules_over_the_limit_and_the_estimated_value() -> None
 
     def kinds(**facts: Any) -> list[str]:
         return [c.kind for c in _reorder_conflicts(facts)]
+
     assert kinds(reorder_manager_limit=None, order_value_estimate="10.00") == [
         "reorder_limit_not_set"
     ]

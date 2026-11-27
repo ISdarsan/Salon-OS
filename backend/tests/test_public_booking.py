@@ -533,12 +533,14 @@ def test_resend_cooldown_and_per_phone_and_per_address_limits(
         public_otp_cooldown_seconds=30, public_otp_phone_per_hour=3, public_otp_ip_per_hour=4
     )
     with TestClient(app) as limited:
+
         def ask(phone: str, ip: str = "198.51.100.1") -> Any:
             return limited.post(
                 _url(salon, "/otp/request"),
                 json={"phone": phone},
                 headers={"X-Forwarded-For": ip},
             )
+
         assert ask("+14155550201").status_code == 202
         assert ask("+14155550201").status_code == 429  # cooldown: resend too soon
         assert "retry-after" in {k.lower() for k in ask("+14155550201").headers}
