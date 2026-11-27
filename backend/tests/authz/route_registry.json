@@ -4305,5 +4305,65 @@
   "permissions": [],
   "level": null,
   "note": "leaves a review through the single-use link; a rating of 3 or below also opens one complaint; the same public review link is returned for every rating (Stage 8; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/churn",
+  "handler": "list_churn",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "churn.view"
+  ],
+  "level": "any",
+  "note": "rows are narrowed by row-level security to the branch of the last visit (Stage 9)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/churn/refresh",
+  "handler": "refresh_churn",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "churn.view"
+  ],
+  "level": "any",
+  "note": "the service and the database function need the permission organization-wide (Admin) (Stage 9)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/churn/queue-winback",
+  "handler": "queue_winback",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "marketing.send"
+  ],
+  "level": "any",
+  "note": "Admin only; consent is checked again at queueing and at sending (Stage 9)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/customers/{customer_id}/marketing-consent",
+  "handler": "get_marketing_consent",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "marketing.send"
+  ],
+  "level": "any",
+  "note": "Admin only (Stage 9)"
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/customers/{customer_id}/marketing-consent",
+  "handler": "record_marketing_consent",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "privacy.manage"
+  ],
+  "level": "any",
+  "note": "append-only record of the customer's marketing consent or withdrawal; needs a published marketing text (Stage 9)"
  }
 ]

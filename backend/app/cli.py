@@ -327,6 +327,31 @@ def _process_outbox() -> int:
     return 0
 
 
+def _worker(loop: bool, interval: int) -> int:
+    """Run the background worker once, or repeatedly until stopped (Ctrl+C). Only the fake provider exists."""
+    import time
+
+    from app.core.config import get_settings
+    from app.services.notification_provider import get_provider
+    from app.services.notification_worker import run_cycle
+
+    settings = get_settings()
+    provider = get_provider(settings)
+    while True:
+        report = run_cycle(get_database(), settings, provider)
+        print(
+            f"worker: expired {report.expired_bookings}, escalated {report.escalated}, churn rows {report.churn_rows}, "
+            f"review links queued {report.review_links_queued}, messages handled {report.messages_handled}"
+            + (f", errors: {'; '.join(report.errors)}" if report.errors else "")
+        )
+        if not loop:
+            return 1 if report.errors else 0
+        try:
+            time.sleep(interval)
+        except KeyboardInterrupt:
+            return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -370,6 +395,14 @@ def main(argv: list[str] | None = None) -> int:
         "--plan", required=True, type=Path, help="JSON plan: confirmed_by_owner + mappings"
     )
 
+    worker = commands.add_parser(
+        "worker",
+        help="background jobs: expire requests, escalate complaints, refresh churn, queue review links, send messages",
+    )
+    worker.add_argument("--loop", action="store_true", help="keep running until stopped")
+    worker.add_argument(
+        "--interval", type=int, default=60, help="seconds between cycles with --loop"
+    )
     mr_report = commands.add_parser(
         "manager-reports-report", help="dry run: which Managers hold the financial reports add-on"
     )
@@ -426,6 +459,8 @@ def main(argv: list[str] | None = None) -> int:
         return _manager_reports(args.command.removeprefix("manager-reports-"), None)
     if args.command == "expire-pending":
         return _expire_pending()
+    if args.command == "worker":
+        return _worker(args.loop, args.interval)
     if args.command == "process-outbox":
         return _process_outbox()
     if args.command == "notify-upcoming":

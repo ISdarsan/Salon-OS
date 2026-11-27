@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import APP_SCHEMA, Base, UUIDPrimaryKeyMixin
+from app.models._helpers import tenant_fk
 
 
 class OtpChallenge(UUIDPrimaryKeyMixin, Base):
@@ -63,7 +64,22 @@ class NotificationOutbox(UUIDPrimaryKeyMixin, Base):
 
     __tablename__ = "notification_outbox"
     __table_args__ = (
-        CheckConstraint("status IN ('pending','sent','failed')", name="status"),
+        CheckConstraint("status IN ('pending','sent','failed','suppressed')", name="status"),
+        CheckConstraint("category IN ('transactional','marketing')", name="category"),
+        CheckConstraint(
+            "category = 'transactional' OR customer_id IS NOT NULL", name="marketing_customer"
+        ),
+        CheckConstraint(
+            "(status = 'suppressed') = (suppressed_reason IS NOT NULL)", name="suppressed"
+        ),
+        tenant_fk("customer_id", "customers", "fk_notification_outbox_org_customer_id_customers"),
+        Index(
+            "uq_notification_outbox_key",
+            "organization_id",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=text("idempotency_key IS NOT NULL"),
+        ),
         Index(
             "ix_notification_outbox_pending",
             "available_at",
@@ -78,6 +94,14 @@ class NotificationOutbox(UUIDPrimaryKeyMixin, Base):
     )
     appointment_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    category: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default="transactional"
+    )
+    template: Mapped[str] = mapped_column(String(60), nullable=False)
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    idempotency_key: Mapped[str | None] = mapped_column(String(120))
+    last_error: Mapped[str | None] = mapped_column(String(200))
+    suppressed_reason: Mapped[str | None] = mapped_column(String(40))
     recipient_phone: Mapped[str | None] = mapped_column(String(20))
     payload: Mapped[dict[str, object]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")

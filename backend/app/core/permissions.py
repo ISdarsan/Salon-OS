@@ -122,6 +122,8 @@ class Perm:
     REVIEW_INVITE: Final = "review.invite"
     REVIEW_RESPOND: Final = "review.respond"
     FEEDBACK_CONFIGURE: Final = "feedback.configure"
+    CHURN_VIEW: Final = "churn.view"
+    MARKETING_SEND: Final = "marketing.send"
 
     REPORT_OPERATIONS: Final = "report.operations"
     REPORT_STAFF: Final = "report.staff"

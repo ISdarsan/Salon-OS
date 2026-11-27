@@ -378,5 +378,5 @@ class ReviewInvite(UUIDPrimaryKeyMixin, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = _tz()
     review_id: Mapped[uuid.UUID | None] = uuid_column(nullable=True)
-    created_by: Mapped[uuid.UUID] = profile_column(nullable=False)  # type: ignore[assignment]
+    created_by: Mapped[uuid.UUID | None] = profile_column()  # empty: issued by the worker
     created_at: Mapped[datetime] = _created_at()

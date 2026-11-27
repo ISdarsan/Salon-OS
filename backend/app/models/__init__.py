@@ -72,6 +72,7 @@ from app.models.inventory import (
     UnitConversion,
 )
 from app.models.membership import Membership
+from app.models.notifications import ChurnStatus
 from app.models.organization import Organization
 from app.models.portal import (
     ConsentVersion,
@@ -168,6 +169,7 @@ __all__ = [
     "FeedbackBranchSettings",
     "FeedbackSettings",
     "Review",
+    "ChurnStatus",
     "ReviewInvite",
     "ReviewModerationHistory",
     "ReviewResponse",
