@@ -77,6 +77,10 @@ class AgentRuntime:
         return self.params
 
     @property
+    def agent_key(self) -> str:
+        return self._agent.key
+
+    @property
     def organization_id(self) -> uuid.UUID:
         return self._run.organization_id
 

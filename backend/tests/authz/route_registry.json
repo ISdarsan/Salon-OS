@@ -4365,5 +4365,41 @@
   ],
   "level": "any",
   "note": "append-only record of the customer's marketing consent or withdrawal; needs a published marketing text (Stage 9)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/scenario-cases",
+  "handler": "list_cases",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read"
+  ],
+  "level": "any",
+  "note": "rows are narrowed by row-level security to the branches the caller may read (Stage 10)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/scenario-cases/{case_id}",
+  "handler": "get_case",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read"
+  ],
+  "level": "any",
+  "note": "findings are computed by code; free text from customers is never copied into a case (Stage 10)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/scenario-cases/{case_id}/start",
+  "handler": "start_case",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.run"
+  ],
+  "level": "any",
+  "note": "needs agent.run at the case's branch (checked again by the database function); the worker runs the agents as this person (Stage 10)"
  }
 ]

@@ -27,7 +27,8 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from decimal import Decimal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import func, select, text
@@ -38,9 +39,19 @@ from app.core.config import get_settings
 from app.core.context import AuthContext
 from app.core.errors import AppError
 from app.core.permissions import Perm
-from app.models import AgentProposal, AgentProposalExecution
-from app.schemas.inventory import Cost, Note, PoLineIn, PurchaseOrderCreate, Qty, Unit
-from app.services import inventory_service
+from app.models import AgentProposal, AgentProposalExecution, StockLevel
+from app.schemas.inventory import (
+    Cost,
+    EntryLine,
+    Note,
+    PoLineIn,
+    PurchaseOrderCreate,
+    Qty,
+    StockEntry,
+    Unit,
+)
+from app.schemas.scheduling import AssignBody
+from app.services import appointment_service, inventory_service
 from app.services.agents import approval_service as approvals
 from app.services.agents.errors import (
     InvalidAgentInputError,
@@ -115,8 +126,160 @@ def _draft_purchase_order(
     return "purchase_order", order.id
 
 
+class NoParams(BaseModel):
+    """Actions whose every detail comes from the approved proposal: a person adds nothing."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+def _payload_uuid(proposal: AgentProposal, key: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(str((proposal.payload or {}).get(key)))
+    except ValueError:
+        raise ProposalNotExecutableError() from None
+
+
+class ShelfRecountParams(BaseModel):
+    """S1: a person has looked at the shelf. `adjust` needs the count they verified; `recount` asks for another count."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["adjust", "recount"]
+    verified_quantity: Qty | None = None
+    note: Note | None = None
+
+
+def _shelf_recount(
+    session: Session, ctx: AuthContext, proposal: AgentProposal, params: ShelfRecountParams
+) -> tuple[str, uuid.UUID]:
+    """A shelf count is evidence, not stock: stock changes only by the count a person verified, through the normal
+    adjustment service, once (the key comes from the proposal)."""
+    product_id = _payload_uuid(proposal, "product_id")
+    if params.decision == "recount":
+        record_audit_event(
+            session,
+            actor_user_id=ctx.profile_id,
+            action="inventory.recount_requested",
+            resource_type="agent_proposal",
+            resource_id=proposal.id,
+            organization_id=proposal.organization_id,
+            branch_id=proposal.branch_id,
+            metadata={"product_id": str(product_id)},
+        )
+        return "recount_request", proposal.id
+    if params.verified_quantity is None:
+        raise ProposalNotExecutableError()
+    facts = inventory_service.product_facts(session, proposal.organization_id, product_id)
+    current = session.scalar(
+        select(StockLevel.quantity).where(
+            StockLevel.organization_id == proposal.organization_id,
+            StockLevel.branch_id == proposal.branch_id,
+            StockLevel.product_id == product_id,
+        )
+    ) or Decimal(0)
+    delta = Decimal(params.verified_quantity) - current
+    if delta == 0:
+        return "no_adjustment_needed", proposal.id
+    movements, _created = inventory_service.record_entry(
+        session,
+        ctx,
+        proposal.organization_id,
+        proposal.branch_id,
+        StockEntry(
+            movement_type="adjustment",
+            direction="increase" if delta > 0 else "decrease",
+            reason=f"Shelf count verified by a person (agent proposal {proposal.id})",
+            lines=[EntryLine(product_id=product_id, quantity=abs(delta), unit=facts.base_unit)],
+        ),
+        f"agent-proposal-{proposal.id}",
+    )
+    return "stock_movement", movements[0].id
+
+
+class ReassignParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    staff_id: uuid.UUID
+
+
+def _reassign_booking(
+    session: Session, ctx: AuthContext, proposal: AgentProposal, params: ReassignParams
+) -> tuple[str, uuid.UUID]:
+    """S2: only a stylist the proposal named as available can be chosen; the normal assignment service re-checks the
+    schedule, then the customer's transactional message is queued (once)."""
+    appointment_id = _payload_uuid(proposal, "appointment_id")
+    candidates = {str(c) for c in (proposal.payload or {}).get("candidate_staff_ids", [])}
+    if str(params.staff_id) not in candidates:
+        raise ProposalNotExecutableError()
+    appointment_service.assign(
+        session,
+        ctx,
+        proposal.organization_id,
+        appointment_id,
+        AssignBody(staff_id=params.staff_id),
+    )
+    session.execute(
+        text("SELECT salonos_private.queue_booking_staff_change(:a, :k)"),
+        {"a": appointment_id, "k": f"staff_change:{proposal.id}"},
+    )
+    return "appointment", appointment_id
+
+
+def _complaint_followup(
+    session: Session, ctx: AuthContext, proposal: AgentProposal, params: NoParams
+) -> tuple[str, uuid.UUID]:
+    """S3: queues the follow-up message template for the customer of the opened complaint (no wording is invented here)."""
+    complaint_id = _payload_uuid(proposal, "complaint_id")
+    outcome = session.execute(
+        text("SELECT salonos_private.queue_complaint_followup(:c, :k)"),
+        {"c": complaint_id, "k": f"complaint_followup:{proposal.id}"},
+    ).scalar_one()
+    if outcome not in ("queued",):
+        raise ProposalNotExecutableError()
+    return "complaint_followup", complaint_id
+
+
+def _winback_offer(
+    session: Session, ctx: AuthContext, proposal: AgentProposal, params: NoParams
+) -> tuple[str, uuid.UUID]:
+    """S5: one marketing message per customer, each checked for consent by the database when queued and again when sent."""
+    payload = proposal.payload or {}
+    slots = [str(x) for x in payload.get("slots", [])][:6]
+    queued = 0
+    for raw in payload.get("customer_ids", [])[:200]:
+        outcome = session.execute(
+            text(
+                "SELECT o_outcome FROM salonos_private.enqueue_notification("
+                ":o, 'winback_offer', 'marketing', 'winback_offer', cast(:c as uuid), NULL, "
+                "jsonb_build_object('slots', cast(:s as jsonb)), :k, NULL, NULL)"
+            ),
+            {
+                "o": proposal.organization_id,
+                "c": str(raw),
+                "s": json.dumps(slots),
+                "k": f"winback_offer:{proposal.id}:{raw}",
+            },
+        ).scalar_one()
+        queued += 1 if outcome == "queued" else 0
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="marketing.offer_queued",
+        resource_type="agent_proposal",
+        resource_id=proposal.id,
+        organization_id=proposal.organization_id,
+        branch_id=proposal.branch_id,
+        metadata={"queued": queued, "customers": len(payload.get("customer_ids", []))},
+    )
+    return "marketing_batch", proposal.id
+
+
 EXECUTORS: dict[str, Executor] = {
     "inventory.reorder_review": Executor(ReorderParams, _draft_purchase_order),
+    "inventory.shelf_recount": Executor(ShelfRecountParams, _shelf_recount),
+    "scheduling.reassign_booking": Executor(ReassignParams, _reassign_booking),
+    "cx.complaint_followup": Executor(NoParams, _complaint_followup),
+    "cx.winback_offer": Executor(NoParams, _winback_offer),
 }
 
 

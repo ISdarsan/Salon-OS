@@ -87,6 +87,7 @@ from app.models.product import Product, ProductGroup, ProductGroupMember, Servic
 from app.models.public_booking import NotificationOutbox, OtpChallenge, PublicRateEvent
 from app.models.reports import ReportInsightSetting
 from app.models.role import Permission, Role, RolePermission, RolePermissionSwitch
+from app.models.scenarios import BusinessEvent, ScenarioCase, ScenarioStep, ShelfObservation
 from app.models.scheduling import (
     Appointment,
     AppointmentInternalNote,
@@ -169,7 +170,11 @@ __all__ = [
     "FeedbackBranchSettings",
     "FeedbackSettings",
     "Review",
+    "BusinessEvent",
     "ChurnStatus",
+    "ScenarioCase",
+    "ScenarioStep",
+    "ShelfObservation",
     "ReviewInvite",
     "ReviewModerationHistory",
     "ReviewResponse",

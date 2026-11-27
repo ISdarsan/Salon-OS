@@ -212,6 +212,7 @@ def test_rebalancing_is_consequential_and_a_capacity_note_is_advisory(ag: AG) ->
         "scheduling.appointment_facts",
         "scheduling.staff_facts",
         "scheduling.leave_facts",
+        "scenario.case",
     }
 
 

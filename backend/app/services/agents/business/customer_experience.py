@@ -9,6 +9,7 @@ short, truncated subject for the authorized reader. It does not guess customer p
 from __future__ import annotations
 
 import re
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -17,6 +18,7 @@ from sqlalchemy import select
 
 from app.core.permissions import Perm
 from app.models import Complaint, ComplaintCategory, Customer, Review, ReviewResponse, Service
+from app.services.agents.business.case_support import CASE_TOOL_KEY, propose_for_case
 from app.services.agents.business.common import (
     AgentReport,
     Confidence,
@@ -161,6 +163,7 @@ TOOLS = (
 
 # ----------------------------------------------------------------------------------------------- models
 class CustomerExperienceInput(Strict):
+    case_id: uuid.UUID | None = None  # set when the run belongs to a scenario case
     window_days: int = Field(default=30, ge=7, le=90)
     question: str | None = Field(default=None, max_length=300)
 
@@ -416,7 +419,7 @@ def run(rt: AgentRuntime) -> dict[str, Any]:
                 analysis.draft
             )  # model-written and already checked; otherwise the fixed template stays
             draft.notes += " Wording written by the model and checked by code (no offer, promise, link or figure)."
-    proposal_ids: list[str] = []
+    proposal_ids: list[str] = list(propose_for_case(rt, params.case_id))
     for o in shown_opps:
         if item_ref[id(o)] not in reasoned.proposals:
             continue  # a proposal needs the model's validated judgement that a person should act
@@ -459,11 +462,13 @@ AGENT = AgentDefinition(
     ),
     version="1.0.0",
     handler=run,
-    allowed_tools=frozenset({t.key for t in TOOLS}),
+    allowed_tools=frozenset({t.key for t in TOOLS} | {CASE_TOOL_KEY}),
     data_permissions=(Perm.COMPLAINT_READ,),
     input_model=CustomerExperienceInput,
     output_model=CustomerExperienceOutput,
     proposable_actions={
+        "cx.complaint_followup": ActionSpec(Perm.COMPLAINT_MANAGE, "consequential"),
+        "cx.winback_offer": ActionSpec(Perm.MARKETING_SEND, "consequential"),
         "cx.service_recovery_contact": ActionSpec(Perm.COMPLAINT_MANAGE, "consequential"),
     },
 )

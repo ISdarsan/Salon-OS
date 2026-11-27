@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+import uuid
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, model_validator
@@ -51,6 +52,7 @@ Goal = Literal[
     "schedule_review",
     "quality_review",
     "customer_followup",
+    "shelf_discrepancy",
 ]
 # Fixed routing table. Order is the order of invocation.
 GOALS: dict[str, tuple[tuple[str, str], ...]] = {
@@ -72,6 +74,11 @@ GOALS: dict[str, tuple[tuple[str, str], ...]] = {
     "schedule_review": ((scheduling.KEY, "the goal is a schedule review"),),
     "quality_review": ((quality.KEY, "the goal is a quality review"),),
     "customer_followup": ((customer_experience.KEY, "the goal is customer follow-up"),),
+    # scenario S1: a shelf count below the ledger needs the stock facts and the quality view
+    "shelf_discrepancy": (
+        (inventory.KEY, "a shelf count below the ledger is a stock question"),
+        (quality.KEY, "recurring causes (usage variance, wastage) belong to quality"),
+    ),
 }
 SUB_AGENTS = frozenset(k for route in GOALS.values() for k, _why in route)
 
@@ -80,6 +87,7 @@ class OrchestratorInput(Strict):
     goal: Goal | None = None
     request: str | None = Field(default=None, min_length=3, max_length=500)
     schedule_days: int = Field(default=1, ge=1, le=7)
+    case_id: uuid.UUID | None = None  # the scenario case this run belongs to
 
     @model_validator(mode="after")
     def _needs_one(self) -> Self:
@@ -382,6 +390,8 @@ def run(rt: AgentRuntime) -> dict[str, Any]:  # noqa: C901, PLR0915
         child_input: dict[str, Any] = (
             {"days": params.schedule_days} if agent_key == scheduling.KEY else {}
         )
+        if params.case_id is not None and agent_key == inventory.KEY:
+            child_input["case_id"] = str(params.case_id)  # the designated proposer of scenario S1
         if question:
             child_input["question"] = (
                 question  # the model's own sub-question; the child validates it as any input

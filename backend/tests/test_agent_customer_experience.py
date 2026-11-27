@@ -191,10 +191,15 @@ def test_contacting_a_customer_is_consequential_and_needs_complaint_manage(ag: A
         "consequential",
         "complaint.manage",
     )
-    assert set(agent.proposable_actions) == {
-        "cx.service_recovery_contact"
-    }  # no refund / discount / send action exists
-    assert agent.allowed_tools == {"cx.open_complaints", "cx.low_reviews"}
+    assert (
+        set(agent.proposable_actions)
+        == {
+            "cx.service_recovery_contact",
+            "cx.complaint_followup",  # S3 (Stage 10): queues a follow-up template after a person approves
+            "cx.winback_offer",  # S5 (Stage 10): queues consented marketing messages after a person approves
+        }
+    )  # no refund / discount action exists
+    assert agent.allowed_tools == {"cx.open_complaints", "cx.low_reviews", "scenario.case"}
 
 
 @covers(A, "proposal_approval")

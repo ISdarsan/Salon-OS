@@ -113,7 +113,9 @@ def test_business_agents_have_disjoint_tools_and_only_the_orchestrator_orchestra
     seen: dict[str, str] = {}
     for agent in reg.agents():
         for tool in agent.allowed_tools:
-            if agent.key != "runtime_probe":
+            if (
+                agent.key != "runtime_probe" and tool != "scenario.case"
+            ):  # the one shared read-only case tool
                 assert tool not in seen, f"{tool} is shared by {seen[tool]} and {agent.key}"
                 seen[tool] = agent.key
         if agent.key != "orchestrator":

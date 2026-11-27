@@ -8,6 +8,7 @@ missing it says so ("unverified") instead of guessing availability.
 
 from __future__ import annotations
 
+import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
@@ -28,6 +29,7 @@ from app.models import (
     StaffScheduleOverride,
 )
 from app.services import availability as rules
+from app.services.agents.business.case_support import CASE_TOOL_KEY, propose_for_case
 from app.services.agents.business.common import (
     MAX_ITEMS,
     AgentReport,
@@ -250,6 +252,7 @@ TOOLS = (
 
 # ----------------------------------------------------------------------------------------------- models
 class SchedulingInput(Strict):
+    case_id: uuid.UUID | None = None  # set when the run belongs to a scenario case
     start_date: date | None = None
     days: int = Field(default=1, ge=1, le=7)
     min_gap_minutes: int = Field(
@@ -657,7 +660,7 @@ def run(rt: AgentRuntime) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
     shown, _cut = limit_items(findings, MAX_ITEMS * 3)
     total = sum(d.appointments for d in day_summaries)
     reasoned, item_ref = _reason_about(rt, params, tools, shown, total)
-    proposal_ids: list[str] = []
+    proposal_ids: list[str] = list(propose_for_case(rt, params.case_id))
     for f in shown:
         if item_ref.get(id(f)) not in reasoned.proposals:
             continue  # a proposal needs the model's validated judgement that a person should act
@@ -704,11 +707,12 @@ AGENT = AgentDefinition(
     ),
     version="1.0.0",
     handler=run,
-    allowed_tools=frozenset({t.key for t in TOOLS}),
+    allowed_tools=frozenset({t.key for t in TOOLS} | {CASE_TOOL_KEY}),
     data_permissions=(Perm.APPOINTMENT_READ, Perm.SCHEDULE_READ),
     input_model=SchedulingInput,
     output_model=SchedulingOutput,
     proposable_actions={
+        "scheduling.reassign_booking": ActionSpec(Perm.APPOINTMENT_ASSIGN, "consequential"),
         "scheduling.rebalance_review": ActionSpec(Perm.APPOINTMENT_ASSIGN, "consequential"),
         "scheduling.capacity_note": ActionSpec(None, "advisory"),
     },

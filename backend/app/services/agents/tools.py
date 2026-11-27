@@ -18,6 +18,7 @@ from app.services.agents.business import (
     quality,
     scheduling,
 )
+from app.services.agents.business.case_support import CASE_TOOL
 from app.services.agents.registry import (
     AgentDefinition,
     AgentRegistry,
@@ -62,6 +63,7 @@ def build_default_registry() -> AgentRegistry:
             allowed_tools=frozenset({"branch.describe"}),
         )
     )
+    registry.register_tool(CASE_TOOL)
     for module in BUSINESS_AGENTS:
         for tool in module.TOOLS:
             registry.register_tool(tool)

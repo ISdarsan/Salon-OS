@@ -26,8 +26,13 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.db.session import Database
 from app.services import public_security as sec
+from app.services.agents.registry import AgentRegistry
+from app.services.agents.tools import build_default_registry
 from app.services.audit_service import record_audit_event
 from app.services.notification_provider import Provider, process_outbox
+from app.services.scenarios.cases import dispatch_events
+from app.services.scenarios.detectors import detect_all
+from app.services.scenarios.engine import run_queued_cases
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +48,9 @@ class CycleReport:
     churn_rows: int = 0
     review_links_queued: int = 0
     messages_handled: int = 0
+    events_detected: int = 0
+    cases_created: int = 0
+    cases_run: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -179,7 +187,12 @@ def expire_bookings(database: Database, now: datetime) -> int:
 
 
 def run_cycle(
-    database: Database, settings: Settings, provider: Provider, *, now: datetime | None = None
+    database: Database,
+    settings: Settings,
+    provider: Provider,
+    *,
+    now: datetime | None = None,
+    registry: AgentRegistry | None = None,
 ) -> CycleReport:
     now = now or datetime.now(UTC)
     report = CycleReport()
@@ -191,6 +204,13 @@ def run_cycle(
             "review_links",
             lambda: queue_review_links(database, settings, now),
             "review_links_queued",
+        ),
+        ("detect", lambda: detect_all(database, now), "events_detected"),
+        ("dispatch", lambda: dispatch_events(database, now), "cases_created"),
+        (
+            "cases",
+            lambda: run_queued_cases(database, registry or build_default_registry()),
+            "cases_run",
         ),
         ("outbox", lambda: process_outbox(database, provider, now=now), "messages_handled"),
     )

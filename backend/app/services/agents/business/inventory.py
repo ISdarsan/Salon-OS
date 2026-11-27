@@ -9,6 +9,7 @@ Thresholds are the owner's existing `branch_stock_settings.min_stock`; a product
 from __future__ import annotations
 
 import re
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any, Literal
@@ -19,6 +20,7 @@ from sqlalchemy import func, select
 from app.core.permissions import Perm
 from app.models import StockMovement
 from app.services import inventory_service
+from app.services.agents.business.case_support import CASE_TOOL_KEY, propose_for_case
 from app.services.agents.business.common import (
     MAX_ITEMS,
     AgentReport,
@@ -161,6 +163,7 @@ TOOLS = (
 
 # ----------------------------------------------------------------------------------------------- models
 class InventoryInput(Strict):
+    case_id: uuid.UUID | None = None  # set when the run belongs to a scenario case
     window_days: int = Field(default=30, ge=7, le=90)
     include_unusual_stock: bool = True
     question: str | None = Field(default=None, max_length=300)
@@ -457,7 +460,7 @@ def run(rt: AgentRuntime) -> dict[str, Any]:
     reasoned, item_ref = _reason_about(
         rt, params, tools, low_out, unusual_out, len(products), no_threshold
     )
-    proposal_ids: list[str] = []
+    proposal_ids: list[str] = list(propose_for_case(rt, params.case_id))
     for item in low_out:
         if item_ref.get(id(item)) not in reasoned.proposals:
             continue  # a proposal needs the model's validated judgement that a person should act
@@ -503,11 +506,12 @@ AGENT = AgentDefinition(
     ),
     version="1.0.0",
     handler=run,
-    allowed_tools=frozenset({t.key for t in TOOLS}),
+    allowed_tools=frozenset({t.key for t in TOOLS} | {CASE_TOOL_KEY}),
     data_permissions=(Perm.INVENTORY_READ,),
     input_model=InventoryInput,
     output_model=InventoryOutput,
     proposable_actions={
+        "inventory.shelf_recount": ActionSpec(Perm.INVENTORY_ADJUST, "consequential"),
         "inventory.reorder_review": ActionSpec(Perm.INVENTORY_PURCHASE_CREATE, "consequential"),
     },
 )

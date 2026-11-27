@@ -160,8 +160,12 @@ def test_reorder_proposals_are_consequential_and_need_a_purchasing_right(ag: AG)
     spec = agent.action("inventory.reorder_review")
     assert spec is not None
     assert (spec.risk, spec.required_permission) == ("consequential", "inventory.purchase.create")
-    assert set(agent.proposable_actions) == {"inventory.reorder_review"}
-    assert agent.allowed_tools == {"inventory.stock_snapshot", "inventory.movement_summary"}
+    assert set(agent.proposable_actions) == {"inventory.reorder_review", "inventory.shelf_recount"}
+    assert agent.allowed_tools == {
+        "inventory.stock_snapshot",
+        "inventory.movement_summary",
+        "scenario.case",
+    }
 
 
 @covers(A, "proposal_approval")

@@ -30,6 +30,8 @@ Last updated: 2026-11-27.
 * Credit notes: waiting for the accountant's answers (D-007).
 * Not pushed: all branches are local only.
 
+* Stage 10 (agents, S1 to S5) done locally: 1937 tests pass; see `stage-10.md`. Latency numbers come with Stage 11.
+
 ## Branches (local, none pushed)
 `ui/premium-redesign` (f03b368) -> `stage-00-baseline` -> `stage-01-verify-plan` -> `stage-02-branches-menu` -> `stage-03-roles-access` -> `stage-04-public-booking`.
 

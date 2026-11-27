@@ -327,6 +327,18 @@ def _process_outbox() -> int:
     return 0
 
 
+def _warmup(tier: str) -> int:
+    """Demo warm-up: load the local model now so the first scenario run is not a cold start. Explicit, never automatic."""
+    from app.services.llm.gateway import get_gateway
+
+    result = get_gateway().warmup("quality" if tier == "quality" else "default")
+    print(
+        f"Model ready: {result['provider']} / {result['model']} ({result['tier']}); "
+        f"load {result['load_ms']} ms, first reply {result['total_ms']} ms."
+    )
+    return 0
+
+
 def _worker(loop: bool, interval: int) -> int:
     """Run the background worker once, or repeatedly until stopped (Ctrl+C). Only the fake provider exists."""
     import time
@@ -341,7 +353,8 @@ def _worker(loop: bool, interval: int) -> int:
         report = run_cycle(get_database(), settings, provider)
         print(
             f"worker: expired {report.expired_bookings}, escalated {report.escalated}, churn rows {report.churn_rows}, "
-            f"review links queued {report.review_links_queued}, messages handled {report.messages_handled}"
+            f"review links queued {report.review_links_queued}, messages handled {report.messages_handled}, "
+            f"events {report.events_detected}, cases {report.cases_created}, cases run {report.cases_run}"
             + (f", errors: {'; '.join(report.errors)}" if report.errors else "")
         )
         if not loop:
@@ -403,6 +416,10 @@ def main(argv: list[str] | None = None) -> int:
     worker.add_argument(
         "--interval", type=int, default=60, help="seconds between cycles with --loop"
     )
+    warm = commands.add_parser(
+        "warmup", help="demo warm-up: load the local language model before the first scenario run"
+    )
+    warm.add_argument("--tier", choices=("default", "quality"), default="default")
     mr_report = commands.add_parser(
         "manager-reports-report", help="dry run: which Managers hold the financial reports add-on"
     )
@@ -461,6 +478,8 @@ def main(argv: list[str] | None = None) -> int:
         return _expire_pending()
     if args.command == "worker":
         return _worker(args.loop, args.interval)
+    if args.command == "warmup":
+        return _warmup(args.tier)
     if args.command == "process-outbox":
         return _process_outbox()
     if args.command == "notify-upcoming":

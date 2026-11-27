@@ -63,6 +63,7 @@ def test_each_goal_routes_to_its_fixed_agents_only(ag: AG) -> None:
         "schedule_review": ["scheduling"],
         "quality_review": ["quality"],
         "customer_followup": ["customer_experience"],
+        "shelf_discrepancy": ["inventory", "quality"],  # scenario S1 (Stage 10)
     }
     for goal, agents in expected.items():
         result = checked(run_agent(ag, ag.world.manager_a1, A, {"goal": goal}))
