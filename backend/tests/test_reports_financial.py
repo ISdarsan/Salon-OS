@@ -3,6 +3,7 @@ the code under test) and reconciled against the billing module's own daily colle
 
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from sqlalchemy import Connection, text
@@ -347,12 +348,13 @@ def test_the_summary_equals_a_plain_sql_recount_of_the_source_rows(
         }
 
     for branch in (None, world.branch_a1, world.branch_a2):
+        extra: dict[str, Any] = {"branch_id": str(branch)} if branch else {}
         mine = metrics(
             rep(
                 api,
                 world.owner_a,
                 "financial-summary",
-                **({"branch_id": str(branch)} if branch else {}),
+                **extra,
             ).json()
         )
         expected = source(branch)

@@ -94,8 +94,15 @@ def auto_start_cases(database: Database, *, limit: int = AUTO_START_LIMIT) -> in
     with database.admin_connection() as conn:
         open_cases = conn.execute(
             text(
-                "SELECT id, organization_id, branch_id FROM salonos.scenario_cases WHERE status = 'open' "
-                "ORDER BY detected_at LIMIT :n"
+                # Only cases that CAN be started are taken, so open cases that cannot (the owner has not opted the Orchestrator in, or
+                # the branch has no active Manager) never fill the batch and starve the others.
+                "SELECT c.id, c.organization_id, c.branch_id FROM salonos.scenario_cases c WHERE c.status = 'open' "
+                "AND EXISTS (SELECT 1 FROM salonos.agent_organization_settings s WHERE s.organization_id = c.organization_id "
+                "AND s.agent_key = 'orchestrator' AND s.enabled) "
+                "AND EXISTS (SELECT 1 FROM salonos.memberships m JOIN salonos.roles r ON r.id = m.role_id AND r.key = 'branch_manager' "
+                "JOIN salonos.user_profiles up ON up.id = m.user_id AND up.status = 'active' "
+                "WHERE m.organization_id = c.organization_id AND m.branch_id = c.branch_id AND m.status = 'active') "
+                "ORDER BY c.detected_at LIMIT :n"
             ),
             {"n": limit},
         ).all()

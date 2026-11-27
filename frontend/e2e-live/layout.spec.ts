@@ -11,7 +11,7 @@ test.beforeAll(async () => {
   tube = await productIdByName(await Api.as('owner'), 'Live Test Tube')
 })
 
-const SCREENS: { path: string; heading: string; who?: 'owner' | 'manager_a1' }[] = [
+const SCREENS: { path: string; heading: string; who?: 'owner' | 'manager_a1' | 'hr_role' }[] = [
   { path: '/inventory', heading: 'Inventory' },
   { path: '/inventory/products', heading: 'Products & stock' },
   { path: '/inventory/stock', heading: 'Branch stock' },

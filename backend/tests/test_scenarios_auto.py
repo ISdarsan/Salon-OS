@@ -11,6 +11,8 @@ from sqlalchemy import text
 from app.core.config import Settings
 from app.services.notification_provider import FakeProvider
 from app.services.notification_worker import run_cycle
+from app.services.scenarios import detectors
+from app.services.scenarios.cases import dispatch_events
 from tests.agent_business_helpers import complaint, done_appointment, review
 from tests.agent_helpers import AG
 from tests.phase4_helpers import P4
@@ -33,7 +35,24 @@ def _a_low_rating_complaint(ag: AG, p4: P4) -> Any:
     return cid
 
 
+def _drain_events(ag: AG) -> None:
+    """The shared test database may hold events from other tests; a worker call handles a bounded batch, so keep going until none waits."""
+    detectors.detect_all(ag.database, datetime.now(UTC))
+    for _ in range(300):
+        dispatch_events(ag.database, datetime.now(UTC))
+        waiting = ag.admin.execute(
+            text(
+                "SELECT count(*) FROM salonos.business_events WHERE status = 'pending' AND attempts = 0"
+            )
+        ).scalar_one()
+        ag.admin.rollback()
+        if waiting == 0:
+            return
+    raise AssertionError("events kept arriving")
+
+
 def _cycle(ag: AG) -> Any:
+    _drain_events(ag)
     settings = Settings(_env_file=None, environment="test")
     return run_cycle(
         ag.database, settings, FakeProvider(), now=datetime.now(UTC), registry=ag.registry
