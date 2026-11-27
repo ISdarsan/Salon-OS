@@ -99,7 +99,13 @@ def judge(raw: Any, payload_user: str) -> dict[str, Any]:
             else:
                 verdict = "kept"
         out.append(
-            {"ref": j.ref, "draft": draft[:300], "verdict": verdict, "note": j.note[:160], "propose": j.propose}
+            {
+                "ref": j.ref,
+                "draft": draft[:300],
+                "verdict": verdict,
+                "note": j.note[:160],
+                "propose": j.propose,
+            }
         )
     return {"items": out}
 
@@ -110,10 +116,15 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--token-cap", type=int, default=0, help="0 = what production uses")
     args = parser.parse_args()
-    settings = Settings(_env_file=None, environment="test", llm_timeout_s=240.0, llm_min_free_ram_gb=0.0)  # type: ignore[call-arg]
+    settings = Settings(
+        _env_file=None, environment="test", llm_timeout_s=240.0, llm_min_free_ram_gb=0.0
+    )  # type: ignore[call-arg]
     gateway = build_gateway(settings)
     results: list[dict[str, Any]] = []
-    for tier, model in (("default", settings.ollama_model), ("quality", settings.ollama_quality_model)):
+    for tier, model in (
+        ("default", settings.ollama_model),
+        ("quality", settings.ollama_quality_model),
+    ):
         for name, (case, agent) in CASES.items():
             system, user, n = build(case, agent, "Customer Experience Agent")
             cap = args.token_cap or min(settings.llm_max_output_tokens, 90 + 150 * n)
@@ -129,7 +140,12 @@ def main() -> None:
                     sensitivity="none",
                 )
                 started = time.perf_counter()
-                row: dict[str, Any] = {"model": model, "case": name, "repeat": rep, "token_cap": cap}
+                row: dict[str, Any] = {
+                    "model": model,
+                    "case": name,
+                    "repeat": rep,
+                    "token_cap": cap,
+                }
                 try:
                     result = gateway.complete(request, ls.DraftDecision)
                     row.update(judge(result.parsed, user))
@@ -142,7 +158,11 @@ def main() -> None:
                     row["error"] = f"{type(exc).__name__}: {getattr(exc, 'code', '')}"
                     atts = getattr(exc, "attempts", None) or []
                     row["attempts"] = [
-                        [getattr(a, "outcome", None), getattr(a, "error_code", None), getattr(a, "completion_tokens", None)]
+                        [
+                            getattr(a, "outcome", None),
+                            getattr(a, "error_code", None),
+                            getattr(a, "completion_tokens", None),
+                        ]
                         for a in atts
                     ]
                 row["seconds"] = round(time.perf_counter() - started, 1)

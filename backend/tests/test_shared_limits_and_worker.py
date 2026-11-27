@@ -27,7 +27,9 @@ def shared(database: Database) -> PostgresBackend:
 
 
 # ------------------------------------------------------------------------------------------- shared rate limit
-def test_the_shared_counter_allows_the_limit_then_refuses_with_a_retry_time(shared: PostgresBackend) -> None:
+def test_the_shared_counter_allows_the_limit_then_refuses_with_a_retry_time(
+    shared: PostgresBackend,
+) -> None:
     verdicts = [shared.hit("t:basic", 3, 60, now=1_000_000.0) for _ in range(5)]
     assert [v.allowed for v in verdicts] == [True, True, True, False, False]
     assert verdicts[3].retry_after >= 1
@@ -42,7 +44,9 @@ def test_refused_hits_are_not_counted_and_the_window_slides(shared: PostgresBack
     assert shared.hit("t:slide", 3, 60, now=600.0 + 130).allowed
 
 
-def test_two_backend_instances_share_one_allowance(database: Database, shared: PostgresBackend) -> None:
+def test_two_backend_instances_share_one_allowance(
+    database: Database, shared: PostgresBackend
+) -> None:
     other = PostgresBackend(database)  # a second API worker process
     assert shared.hit("t:two", 2, 60, now=5000.0).allowed
     assert other.hit("t:two", 2, 60, now=5000.0).allowed
@@ -50,7 +54,9 @@ def test_two_backend_instances_share_one_allowance(database: Database, shared: P
     assert not other.hit("t:two", 2, 60, now=5000.0).allowed
 
 
-def test_concurrent_hits_never_exceed_the_limit(database: Database, shared: PostgresBackend) -> None:
+def test_concurrent_hits_never_exceed_the_limit(
+    database: Database, shared: PostgresBackend
+) -> None:
     allowed: list[bool] = []
     lock = threading.Lock()
 
@@ -73,9 +79,8 @@ def test_the_application_role_can_call_the_function_but_not_read_the_counters(
     database: Database, shared: PostgresBackend
 ) -> None:
     shared.hit("t:grant", 5, 60, now=100.0)
-    with database.transaction(None) as session:
-        with pytest.raises(Exception, match="permission denied"):
-            session.execute(text("SELECT * FROM salonos_private.rate_limit_counters"))
+    with database.transaction(None) as session, pytest.raises(Exception, match="permission denied"):
+        session.execute(text("SELECT * FROM salonos_private.rate_limit_counters"))
 
 
 def test_the_counter_holds_only_the_opaque_key(database: Database, shared: PostgresBackend) -> None:
@@ -103,7 +108,9 @@ def test_when_the_database_fails_the_limiter_fails_open_and_logs(
     backend = PostgresBackend(Broken())  # type: ignore[arg-type]
     with caplog.at_level("ERROR"):
         assert all(backend.hit("t:open", 1, 60).allowed for _ in range(3))
-    assert sum("shared rate limit unavailable" in r.message for r in caplog.records) == 1  # logged once a minute
+    assert (
+        sum("shared rate limit unavailable" in r.message for r in caplog.records) == 1
+    )  # logged once a minute
 
 
 def test_the_middleware_limits_through_the_shared_store(
@@ -111,7 +118,7 @@ def test_the_middleware_limits_through_the_shared_store(
 ) -> None:
     monkeypatch.setattr(ratelimit, "_backend", ratelimit._backend)  # restored after the test
     monkeypatch.setattr(PostgresBackend, "_db", lambda self: database)
-    settings = Settings(_env_file=None, rate_limit_backend="postgres", rate_limit_ip_per_minute=3)  # type: ignore[call-arg]
+    settings = Settings(_env_file=None, rate_limit_backend="postgres", rate_limit_ip_per_minute=3)
     app = FastAPI()
     ratelimit.install(app, settings)
 
@@ -132,7 +139,7 @@ def test_the_middleware_limits_through_the_shared_store(
 
 # --------------------------------------------------------------------------------------- guarded worker cycle
 def _settings() -> Settings:
-    return Settings(_env_file=None, environment="test", public_booking_enabled=True)  # type: ignore[call-arg]
+    return Settings(_env_file=None, environment="test", public_booking_enabled=True)
 
 
 def test_a_guarded_cycle_records_the_run_and_releases_the_lock(database: Database) -> None:
@@ -146,7 +153,9 @@ def test_a_guarded_cycle_records_the_run_and_releases_the_lock(database: Databas
                 "ORDER BY id DESC LIMIT 1"
             )
         ).one()
-        free = connection.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": WORKER_LOCK_KEY}).scalar_one()
+        free = connection.execute(
+            text("SELECT pg_try_advisory_lock(:k)"), {"k": WORKER_LOCK_KEY}
+        ).scalar_one()
         connection.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": WORKER_LOCK_KEY})
         connection.commit()
     assert row.finished_at >= row.started_at >= before - timedelta(seconds=1)
@@ -156,7 +165,9 @@ def test_a_guarded_cycle_records_the_run_and_releases_the_lock(database: Databas
 
 def test_a_second_worker_skips_the_cycle_while_the_first_holds_the_lock(database: Database) -> None:
     with database.admin_connection() as holder:
-        assert holder.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": WORKER_LOCK_KEY}).scalar_one()
+        assert holder.execute(
+            text("SELECT pg_try_advisory_lock(:k)"), {"k": WORKER_LOCK_KEY}
+        ).scalar_one()
         holder.commit()
         try:
             assert run_guarded_cycle(database, _settings(), FakeProvider()) is None
@@ -187,7 +198,9 @@ def test_a_failing_step_is_recorded_and_the_lock_is_still_released(
 
 
 # ---------------------------------------------------------------------------------------------------- alerts
-def test_alerts_report_a_missing_or_stale_worker_and_clear_after_a_cycle(database: Database) -> None:
+def test_alerts_report_a_missing_or_stale_worker_and_clear_after_a_cycle(
+    database: Database,
+) -> None:
     with database.admin_connection() as connection:
         connection.execute(text("DELETE FROM salonos_private.worker_runs"))
         connection.commit()
@@ -224,7 +237,9 @@ def test_the_cli_alert_command_uses_exit_codes(
 
     monkeypatch.setattr(cli, "get_database", lambda: database)
     monkeypatch.setattr(
-        worker_ops, "check_alerts", lambda _db: [worker_ops.Alert("worker_stale", "critical", "too old")]
+        worker_ops,
+        "check_alerts",
+        lambda _db: [worker_ops.Alert("worker_stale", "critical", "too old")],
     )
     assert cli.main(["alerts"]) == 2
     assert "CRITICAL worker_stale" in capsys.readouterr().out

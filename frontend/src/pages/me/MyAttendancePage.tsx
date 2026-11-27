@@ -140,37 +140,39 @@ export function MyAttendancePage() {
         )}
       </DataBoundary>
 
-      <section aria-labelledby="attendance-history" className="space-y-3">
-        <h2 id="attendance-history" className="text-base font-semibold tracking-tight">
-          {t('myAttendance.history')}
-        </h2>
-        <DataBoundary
-          resource={history}
-          isEmpty={(page) => page.items.length === 0}
-          emptyIcon={Clock}
-          emptyTitle={t('myAttendance.emptyTitle')}
-          loadFailed={t('attendance.loadFailed')}
-        >
-          {(page) => (
-            <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card text-sm">
-              {page.items.map((row) => (
-                <li key={row.id} className="flex flex-wrap justify-between gap-2 px-4 py-3">
-                  <span>{formatDateKey(row.attendance_date, i18n.language, { year: undefined })}</span>
-                  <span>
-                    {row.punched_in_at ? formatTimeIn(row.punched_in_at, zone(row.timezone), i18n.language) : '—'} –{' '}
-                    {row.punched_out_at
-                      ? formatTimeIn(row.punched_out_at, zone(row.timezone), i18n.language)
-                      : row.punched_in_at
-                        ? t('attendance.open')
-                        : '—'}
-                  </span>
-                  <span className="text-muted-foreground">{t(`attendanceStatus.${row.status}`)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </DataBoundary>
-      </section>
+      {me.data ? (
+        <section aria-labelledby="attendance-history" className="space-y-3">
+          <h2 id="attendance-history" className="text-base font-semibold tracking-tight">
+            {t('myAttendance.history')}
+          </h2>
+          <DataBoundary
+            resource={history}
+            isEmpty={(page) => page.items.length === 0}
+            emptyIcon={Clock}
+            emptyTitle={t('myAttendance.emptyTitle')}
+            loadFailed={t('attendance.loadFailed')}
+          >
+            {(page) => (
+              <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card text-sm">
+                {page.items.map((row) => (
+                  <li key={row.id} className="flex flex-wrap justify-between gap-2 px-4 py-3">
+                    <span>{formatDateKey(row.attendance_date, i18n.language, { year: undefined })}</span>
+                    <span>
+                      {row.punched_in_at ? formatTimeIn(row.punched_in_at, zone(row.timezone), i18n.language) : '—'} –{' '}
+                      {row.punched_out_at
+                        ? formatTimeIn(row.punched_out_at, zone(row.timezone), i18n.language)
+                        : row.punched_in_at
+                          ? t('attendance.open')
+                          : '—'}
+                    </span>
+                    <span className="text-muted-foreground">{t(`attendanceStatus.${row.status}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DataBoundary>
+        </section>
+      ) : null}
     </section>
   )
 }

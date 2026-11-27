@@ -16,6 +16,7 @@ export interface State {
   org: string
   a1: string
   a2: string
+  a7: string
   stylist: string
   customer: string
   people: Record<

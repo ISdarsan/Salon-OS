@@ -48,3 +48,8 @@ scripts/.exposed_fingerprints
 
 # private shelf photos (Stage 11)
 backend/var/
+
+# Local test stack (scripts/dev_stack.py): data, accounts, build output
+.devdata/
+frontend/dist-dev/
+*.local.md

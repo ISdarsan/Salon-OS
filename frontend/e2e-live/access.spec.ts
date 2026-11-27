@@ -44,14 +44,14 @@ test('the owner gives a signed-in person Manager access at one branch (UI), and 
   expect(options).toEqual(['Choose a role', 'Admin', 'Manager', 'Staff', 'Accountant', 'HR']) // exactly the five business roles: retired, delegation and add-on roles are never offered
   await sheet.getByLabel('Role').selectOption('branch_manager')
   await expect(sheet.getByRole('button', { name: 'Give access' })).toBeDisabled() // a branch is required
-  await sheet.getByLabel('Live Branch One').check()
+  await sheet.getByLabel('Live Branch Seven').check() // the other branches already have their one Manager
   await sheet.getByRole('button', { name: 'Give access' }).click()
   await expect(page.getByRole('heading', { name: 'Live Newcomer One' })).toBeVisible() // the person's panel opens
 
   // verified independently in the real backend and database
   const owner = await Api.as('owner')
   const detail = await owner.get(`/access/users/${NEWCOMER_ONE.profile_id}`)
-  expect(detail.memberships).toMatchObject([{ role_key: 'branch_manager', branch_id: A1, status: 'active' }])
+  expect(detail.memberships).toMatchObject([{ role_key: 'branch_manager', branch_id: state.a7, status: 'active' }])
   const history = await owner.get(`/access/users/${NEWCOMER_ONE.profile_id}/history`)
   expect(history[0]).toMatchObject({
     action: 'access.granted',

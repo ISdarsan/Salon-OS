@@ -94,6 +94,7 @@ def seed(url: str) -> dict[str, object]:
         # one active Manager per branch (migration 0023): the extra Manager personas each get their own branch
         a3, a4 = branch("Live Branch Three", "L3"), branch("Live Branch Four", "L4")
         a5, a6 = branch("Live Branch Five", "L5"), branch("Live Branch Six", "L6")
+        a7 = branch("Live Branch Seven", "L7")  # no Manager yet: the access test gives the first one
         people = {
             "owner": (_person(c, "live_owner"), "owner", None),
             "manager_a1": (_person(c, "live_manager_one"), "branch_manager", a1),
@@ -199,7 +200,7 @@ def seed(url: str) -> dict[str, object]:
             {"c": customer, "b": a1, "o": org},
         )
     engine.dispose()
-    return {"org": str(org), "a1": str(a1), "a2": str(a2), "stylist": str(stylist), "customer": str(customer), "people": people}
+    return {"org": str(org), "a1": str(a1), "a2": str(a2), "a7": str(a7), "stylist": str(stylist), "customer": str(customer), "people": people}
 
 
 def make_keys():
@@ -454,6 +455,7 @@ def main() -> None:
         "org": seeded["org"],
         "a1": seeded["a1"],
         "a2": seeded["a2"],
+        "a7": seeded["a7"],
         "stylist": seeded["stylist"],
         "customer": seeded["customer"],
         "people": people,

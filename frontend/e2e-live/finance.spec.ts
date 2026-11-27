@@ -59,6 +59,7 @@ test('payroll is prepared by HR, approved and finalized by the owner', async ({ 
   )
   const manager = await signedIn(browser, 'hr_role') // HR prepares payroll since the role model of migration 0023
   await manager.page.goto('/payroll')
+  await manager.page.getByRole('banner').getByLabel('Branch').selectOption({ label: 'Live Branch One' }) // HR works across branches: pick one
   await manager.page.getByLabel('Payroll month').fill(MONTH)
   await manager.page.getByRole('button', { name: 'Calculate payroll' }).click()
   await expect(manager.page.getByText('Live Test Stylist')).toBeVisible()
@@ -117,7 +118,7 @@ test('a salary advance is requested by staff, reviewed by HR, approved by the Ad
   browser,
 }) => {
   const staff = await Api.as('stylist_login')
-  await staff.post('/advances', { amount: '2000.00', reason: 'Live advance', target_period: `${MONTH}-01` }, 201)
+  await staff.post('/advances', { amount: '2000.00', reason: 'Live advance', target_period: MONTH }, 201)
 
   const hr = await signedIn(browser, 'hr_role')
   await hr.page.goto('/advances')
