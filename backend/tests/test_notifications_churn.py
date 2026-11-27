@@ -7,6 +7,7 @@ import random
 import threading
 import uuid
 from collections import Counter
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -917,3 +918,57 @@ def test_winback_uses_fresh_verdicts_and_a_suppressed_message_gets_another_chanc
     provider = Watching()
     process_outbox(database, provider, limit=BIG, now=datetime.now(UTC) + timedelta(minutes=1))
     assert any(m.idempotency_key.startswith(f"winback:{late}:") for m in provider.inner.messages)
+
+
+# ---- C4 fixes, item 8: every message template is a draft until the owner approves it ---------------------------------
+@dataclass
+class StrictProvider(FakeProvider):
+    """Stands in for a real provider: it must never be handed a template the owner has not approved."""
+
+    requires_approved_templates: bool = True
+
+
+def test_every_template_is_a_draft_and_a_real_provider_is_never_handed_one(
+    database: Database, admin: Connection, world: World
+) -> None:
+    from app.services import message_templates as mt
+
+    assert frozenset() == mt.APPROVED and all(t.status == "draft" for t in mt.TEMPLATES.values())
+    assert mt.status_of("never_heard_of_it") == "draft"  # an unknown key is a draft too
+    key = f"draft-{uuid.uuid4()}"
+    row_id, _ = enqueue(
+        admin, world, key=key, kind="booking_staff_changed", not_before=NOW - timedelta(hours=1)
+    )
+    strict = StrictProvider()
+    process_outbox(database, strict, limit=BIG, now=NOW)
+    r = outbox_row(admin, row_id)
+    assert (r.status, r.suppressed_reason) == ("suppressed", "template_not_approved")
+    assert [m for m in strict.messages if m.idempotency_key == key] == []
+    # the development provider sends nothing anywhere, so a draft may flow through it (this is what the demo uses)
+    row2, _ = enqueue(
+        admin,
+        world,
+        key=f"draft-{uuid.uuid4()}",
+        kind="booking_staff_changed",
+        not_before=NOW - timedelta(hours=1),
+    )
+    process_outbox(database, FakeProvider(), limit=BIG, now=NOW)
+    assert outbox_row(admin, row2).status == "sent"
+
+
+def test_every_template_the_system_queues_is_registered() -> None:
+    import re
+    from pathlib import Path
+
+    from app.services import message_templates as mt
+
+    app = Path(__file__).resolve().parents[1] / "app"
+    used = set()
+    for path in app.rglob("*.py"):
+        used |= set(
+            re.findall(
+                r"'(?:transactional|marketing)', '([a-z_]+)'", path.read_text(encoding="utf-8")
+            )
+        )
+    assert used, "the scan found no queued template at all: the pattern needs updating"
+    assert used <= set(mt.TEMPLATES), f"unregistered templates: {sorted(used - set(mt.TEMPLATES))}"

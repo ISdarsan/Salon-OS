@@ -16,6 +16,7 @@ from sqlalchemy import text
 
 from app.core.config import Settings
 from app.db.session import Database
+from app.services.message_templates import is_approved
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,9 @@ class Message:
 
 
 class Provider(Protocol):
+    # A real provider sets this True: it is then never handed a message whose template the owner has not approved.
+    requires_approved_templates: bool
+
     def send_code(self, phone: str, code: str) -> None: ...
     def send_message(self, message: Message) -> None: ...
 
@@ -45,6 +49,9 @@ class FakeProvider:
     codes: dict[str, list[str]] = field(default_factory=dict)
     messages: list[Message] = field(default_factory=list)
     duplicates: int = 0
+    requires_approved_templates: bool = (
+        False  # sends nothing anywhere, so drafts may flow through it
+    )
     _seen: set[str] = field(default_factory=set)
     _lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -152,6 +159,19 @@ def process_outbox(
                     handled += 1
                     continue
                 phone = current[0] if current else phone
+            if getattr(provider, "requires_approved_templates", False) and not is_approved(
+                template
+            ):
+                connection.execute(
+                    text(
+                        "UPDATE salonos.notification_outbox SET status = 'suppressed', "
+                        "suppressed_reason = 'template_not_approved' WHERE id = :i"
+                    ),
+                    {"i": row_id},
+                )
+                connection.commit()
+                handled += 1
+                continue
             if not phone:
                 connection.execute(
                     text(

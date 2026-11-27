@@ -2,40 +2,41 @@
 
 Resume rule: when the owner says "continue", read this file, `docs/master/DECISIONS.md` and `docs/SALONOS_MASTER_PROMPT.md` (section 10), then continue with "Next". Update this file at every stage end and checkpoint.
 
-Last updated: 2026-11-27.
+Last updated: 2026-11-27 (after "C4 fixes"). Everything is local; **nothing is pushed, merged or deployed; the hosted database is untouched.**
 
-## Done
-* **Stage 0** (safety and baseline): branch `stage-00-baseline`; secret scans clean; 8 commits; baseline 1756 passed / 8 skipped, frontend 335 passed. Report: `docs/master/stage-00.md`.
-* **Hosted setup** (separate task): hosted project `kszkfcmhjslstkphizia` migrated to head 0021 once, RLS/grants verified, no data. DECISIONS D-012 to D-016. Note: **no further hosted connection until credentials are rotated (D-017).**
-* **Stage 1 / Checkpoint C1** (verify and plan): audit completed (`docs/audit/00`-`07`), F1-F19 verified, `docs/master/GAP_REPORT.md` written. Report: `docs/master/stage-01.md`. Branch `stage-01-verify-plan` (from `stage-00-baseline`).
+## Done (all committed locally on stacked branches)
+* **Stage 0** baseline, **Stage 1 / C1** verify and plan (`stage-00.md`, `stage-01.md`, `GAP_REPORT.md`). Hosted project migrated once to 0021 earlier, no data (D-012 to D-016); no further hosted connection until credentials are rotated (D-017).
+* **C2 = Stages 2-4**: branches and menu, roles and access, public booking (`stage-02` to `stage-04`, `checkpoint-C2.md`).
+* **C3 = Stages 5-9**: usage and inventory, billing, workforce and payroll, expenses and feedback, notifications and churn (`stage-05` to `stage-09`, `checkpoint-C3.md`).
+* **C4 = Stages 10-11**: scenarios S1 to S5 with events, cases, proposals and executors; shelf vision connected to S1 (`stage-10.md`, `stage-11.md`, `checkpoint-C4.md`).
+* **C4 fixes** (branch `c4-fixes`, report `docs/master/c4-fixes.md`, decisions D-077 to D-084): the model is used for ranking, explanation and drafts in S2 to S5 (code still decides facts); the Orchestrator routes, checks conflicts, escalates and traces in all five scenarios; the branch Manager decides own S2/S3 proposals (database-enforced); D-055 and D-067 completed (Manager loses payroll and advance rights, two-step leave with booking-clash alert, Admin approval of salary drafts); reorder limit set by the Admin (unset, so only the Admin approves); messages need an approved proposal; upload size checked before reading and a per-person quota; message templates marked as drafts; photo retention kept at 30 days; demo screens (shelf zones and photos, counts, cases with progress and trace, approvals with execution, KPIs).
 
-* **Stage 9** (notifications and churn): F16 outbox with template, category, consent, idempotency key and attempts; background worker with retries and provider-side idempotency (a lost acknowledgement does not double-send); marketing needs recorded consent, checked at queueing and again at sending; deterministic churn with stored reasons; review links and booking messages queued automatically; escalation run by the worker. Not built: a real provider, a STOP link, a scheduler. Report `docs/master/stage-09.md`. Branch `stage-09-notifications-churn`.
-* **Stage 8** (expenses and feedback): F13 Accountant verification with Admin approval above the limit, private receipts, self-approval switch removed; F14 single-use review links without an account, one automatic complaint for a rating of 3 or below, same public link for every rating; F15 24 h / 72 h SLA with escalation tested on a controlled clock. Not built: automatic sending of the link (Stage 9), file storage outside the database (D-058). Report `docs/master/stage-08.md`. Branch `stage-08-expenses-feedback`.
-* **Stage 7** (workforce and payroll): unresolved days, accountant workflow, separation, advance chain built; Manager right removal, leave two-step and clash alert NOT built (D-055). Report `docs/master/stage-07.md`. Branch `stage-07-workforce-payroll`.
-* **Stage 6** (billing): 1835 passed + 1 pinned test fixed; cash closing reason + Accountant verification built; rest of 3.4 re-verified; credit notes NOT built (D-007). Report `docs/master/stage-06.md`. Branch `stage-06-billing`.
-* **Stage 5** (usage and inventory): built locally, 1829 passed + 1 pinned-count test fixed (see report); reorder approval limit NOT built (D-050, owner value missing). Branch `stage-05-usage-inventory`.
-* **Stage 4** (public booking): done locally, 1821 backend tests pass; independent review done and fixed. Reports: `docs/master/stage-04.md`, `docs/master/checkpoint-C2.md`. Branch `stage-04-public-booking`. **C2 complete.**
-* **Stage 3** (roles and access): done locally, 1782 backend tests pass. Report: `docs/master/stage-03.md`. Branch `stage-03-roles-access`.
-* **Stage 2** (branches and menu): done locally, 1768 backend tests pass. Report: `docs/master/stage-02.md`. Branch `stage-02-branches-menu`.
+## Corrections to earlier notes
+* Old entries said the Manager-right removal, two-step leave and clash alert were not built (D-055), and that the reorder limit was not built (D-050): they are built now (D-079, D-080).
+* Old entry said S2, S4 and S5 "finish in about 0.2 s": that was because they made no model call; they now do and take 15 to 41 s on the local model (`c4-fixes.md`).
+* Stage 10 once said the Admin approves S2/S3 because the requesting Manager cannot: the Manager now can (D-078).
+* The frontend has screens for agents, cases, shelf photos and KPIs (they were absent at C4).
+* The earlier branch list ended at `stage-04`; the real chain is below.
 
 ## In progress
-* C3 (Stages 5-9) then C4 (Stages 10-11), unattended per the owner's overnight instruction (2026-11-27); stop after C4.
+* Nothing. Stopped after C4 fixes as instructed. **C5 not started.**
 
 ## Next
-* **C2 = Stages 2-4**: branches and menu (stage-02-branches-menu), roles and access (stage-03-roles-access), public booking (stage-04-public-booking). Each from the previous stage's branch.
+* Wait for the owner's go-ahead for C5. Before that, the owner decisions below.
 
 ## Blockers / open items
-* **Credential rotation postponed by the owner (D-017):** hard blocker before real data, any push, any deployment or staging, other users. Do not connect to the hosted database; develop and test locally.
-* LangGraph: not added, pending mentor confirmation (D-008).
-* Credit notes: waiting for the accountant's answers (D-007).
-* Not pushed: all branches are local only.
-
-* Stage 10 (agents, S1 to S5) done locally: 1937 tests pass; see `stage-10.md`. Latency numbers come with Stage 11.
-
-* Stage 11 (vision, S1 connected) done locally; accuracy measured honestly (73.1% of zones within +/-1, target 90% missed); see `stage-11.md`.
+* **Credential rotation (D-017):** hard blocker before real data, any push, deployment, staging or other users. Do not connect to the hosted database.
+* **Owner values still missing:** reorder limit amount (D-080); upload quota numbers (D-082); approval and provider registration of every message template (D-083); whether a Manager may see a margin view without payroll cost (D-079); a stronger model for case drafts (D-077).
+* LangGraph: not added, pending mentor confirmation (D-008). Credit notes: waiting for the accountant's answers (D-007).
+* **Vision target missed:** 73.1% of zones within +/-1 against a 90% target, on 13 local photos (D-075). Photo data and weights licences are unchecked.
+* Honest limits: the 4B local model leaves drafts empty most of the time; the real-stack browser suite has no scenario data; KPI timing starts at case creation.
 
 ## Branches (local, none pushed)
-`ui/premium-redesign` (f03b368) -> `stage-00-baseline` -> `stage-01-verify-plan` -> `stage-02-branches-menu` -> `stage-03-roles-access` -> `stage-04-public-booking`.
+`ui/premium-redesign` -> `stage-00-baseline` -> `stage-01-verify-plan` -> `stage-02-branches-menu` -> `stage-03-roles-access` -> `stage-04-public-booking` -> `stage-05-usage-inventory` -> `stage-06-billing` -> `stage-07-workforce-payroll` -> `stage-08-expenses-feedback` -> `stage-09-notifications-churn` -> `stage-10-agents` -> `stage-11-vision` -> `c4-fixes`.
+
+## Test results (C4 fixes)
+* Backend, full suite: **1978 passed, 18 skipped** (the skips are the opt-in live-model tests). Two tests that need pytest's log capture errored only because the run disabled that plugin; they pass when run normally (2 passed). Ruff, ruff format, mypy (220 files) and the secret scan are clean.
+* Frontend: lint 0 errors, type check clean, build succeeds, **350 tests passed** in 22 files (run from `D:\SalonOSrontend`; a lowercase drive letter breaks Vitest), plus one browser test (`e2e/demo-flow.spec.ts`, stubbed API) passed.
 
 ## Stop conditions to remember (section 10)
 Hosted database action; push/merge/deploy; deleting data or files not created by me; secrets or paid services; role or data migration on real data; missing business or legal value that blocks work; conflict with the master prompt; a failure that can only be fixed by weakening a safeguard.

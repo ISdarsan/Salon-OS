@@ -16,6 +16,7 @@
  "GET /organizations/{organization_id}/advances/export.csv": "Y--Y--",
  "GET /organizations/{organization_id}/advances/my": "YY--Y-",
  "GET /organizations/{organization_id}/advances/summary": "Y--Y--",
+ "GET /organizations/{organization_id}/agent-kpis": "YY----",
  "GET /organizations/{organization_id}/agent-llm": "Y-----",
  "GET /organizations/{organization_id}/agent-proposals": "YY----",
  "GET /organizations/{organization_id}/agent-proposals/{proposal_id}/executions": "YY----",

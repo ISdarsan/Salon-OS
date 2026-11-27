@@ -694,3 +694,10 @@ def test_a_hung_detector_is_killed_and_the_next_photo_gets_a_fresh_process(tmp_p
         assert (again.width, again.height) == (200, 200)
     finally:
         detector.close()
+
+
+def test_photo_retention_stays_at_thirty_days_by_default() -> None:
+    """C4 fixes, item 8: the default and the documented example both say 30 days; the owner may change it later."""
+    assert Settings(_env_file=None, environment="test").vision_retention_days == 30  # type: ignore[call-arg]
+    example = (Path(__file__).resolve().parents[1] / ".env.example").read_text(encoding="utf-8")
+    assert "VISION_RETENTION_DAYS=30" in example
