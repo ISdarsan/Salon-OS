@@ -20,7 +20,7 @@ from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.models import Product, ShelfPhoto, ShelfZone
 from app.services.audit_service import record_audit_event
 
-MAX_PIXELS = 50_000_000  # refuse decompression bombs before decoding
+MAX_PIXELS = 25_000_000  # refuse decompression bombs before decoding
 ALLOWED = {"JPEG", "PNG"}
 
 
@@ -57,6 +57,21 @@ def create_zone(
     )
     if taken is not None:
         raise ConflictError("A zone with this name already exists in this branch.")
+    same_product = session.scalar(
+        select(ShelfZone.id).where(
+            ShelfZone.organization_id == org,
+            ShelfZone.branch_id == branch,
+            ShelfZone.product_id == product_id,
+            ShelfZone.status == "active",
+        )
+    )
+    if same_product is not None:
+        raise ConflictError("This product already has a zone in this branch.")
+    for other in list_zones(session, org, branch):
+        if x0 < other.x1 and other.x0 < x1 and y0 < other.y1 and other.y0 < y1:
+            raise ConflictError(
+                "A zone may not overlap another active zone (units would count twice)."
+            )
     zone = ShelfZone(
         organization_id=org,
         branch_id=branch,
@@ -257,8 +272,22 @@ def accuracy_summary(session: Session, org: uuid.UUID, branch: uuid.UUID) -> dic
         {"o": org, "b": branch},
     ).one()
     total = int(row[0])
+    unverified = int(
+        session.scalar(
+            text(
+                "SELECT count(*) FROM salonos.shelf_observations WHERE organization_id = :o AND branch_id = :b "
+                "AND source = 'vision' AND verified_at IS NULL"
+            ),
+            {"o": org, "b": branch},
+        )
+        or 0
+    )
     return {
         "verified": total,
+        "unverified": unverified,
+        "verified_share": None
+        if total + unverified == 0
+        else round(total / (total + unverified), 4),
         "confirmed": int(row[1]),
         "corrected": int(row[2]),
         "correction_rate": None if total == 0 else round(int(row[2]) / total, 4),

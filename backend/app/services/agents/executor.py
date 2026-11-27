@@ -158,10 +158,12 @@ def _shelf_recount(
     adjustment service, once (the key comes from the proposal)."""
     product_id = _payload_uuid(proposal, "product_id")
     if params.shelf_count_seen is not None:
-        session.execute(
+        verdict = session.execute(
             text("SELECT salonos_private.record_shelf_verdict(:o, :n)"),
             {"o": _payload_uuid(proposal, "observation_id"), "n": params.shelf_count_seen},
-        )
+        ).scalar_one()
+        if verdict != "recorded":
+            raise ProposalNotExecutableError()  # the count was already judged (or not yours to judge)
     if params.decision == "recount":
         record_audit_event(
             session,
@@ -218,6 +220,12 @@ def _reassign_booking(
     candidates = {str(c) for c in (proposal.payload or {}).get("candidate_staff_ids", [])}
     if str(params.staff_id) not in candidates:
         raise ProposalNotExecutableError()
+    before = session.execute(
+        text("SELECT staff_id, status FROM salonos.appointments WHERE id = :a"),
+        {"a": appointment_id},
+    ).one_or_none()
+    if before is None or before[1] not in ("PENDING", "CONFIRMED"):
+        raise ProposalNotExecutableError()  # cancelled, done or gone: nothing to reassign
     appointment_service.assign(
         session,
         ctx,
@@ -225,10 +233,11 @@ def _reassign_booking(
         appointment_id,
         AssignBody(staff_id=params.staff_id),
     )
-    session.execute(
-        text("SELECT salonos_private.queue_booking_staff_change(:a, :k)"),
-        {"a": appointment_id, "k": f"staff_change:{proposal.id}"},
-    )
+    if before[0] != params.staff_id:  # tell the customer only when the stylist really changed
+        session.execute(
+            text("SELECT salonos_private.queue_booking_staff_change(:a, :k)"),
+            {"a": appointment_id, "k": f"staff_change:{proposal.id}"},
+        )
     return "appointment", appointment_id
 
 

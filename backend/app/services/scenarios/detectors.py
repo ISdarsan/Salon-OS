@@ -61,7 +61,9 @@ def shelf_discrepancies(conn: Connection, now: datetime) -> int:
             "JOIN salonos.stock_levels l ON l.organization_id = o.organization_id AND l.branch_id = o.branch_id "
             "AND l.product_id = o.product_id "
             "WHERE p.base_unit = 'piece' AND o.counted_units < l.quantity AND o.observed_at >= :since "
-            "AND o.observed_at <= :now ORDER BY o.observed_at LIMIT :n"
+            "AND o.observed_at <= :now AND NOT EXISTS (SELECT 1 FROM salonos.business_events e "
+            "WHERE e.organization_id = o.organization_id AND e.dedupe_key = 'shelf:' || o.id::text) "
+            "ORDER BY o.observed_at LIMIT :n"
         ),
         {"since": now - timedelta(days=3), "now": now, "n": PER_DETECTOR_LIMIT},
     ).all()
@@ -81,7 +83,9 @@ def stylists_unavailable(conn: Connection, now: datetime) -> int:
             "ON a.organization_id = lr.organization_id AND a.staff_id = lr.staff_id "
             "AND a.status IN ('PENDING','CONFIRMED') AND a.starts_at >= :now "
             "AND (a.starts_at AT TIME ZONE 'UTC')::date BETWEEN lr.start_date AND lr.end_date "
-            "WHERE lr.status = 'APPROVED' AND lr.end_date >= :today "
+            "WHERE lr.status = 'APPROVED' AND lr.end_date >= :today AND NOT EXISTS ("
+            "SELECT 1 FROM salonos.business_events e WHERE e.organization_id = lr.organization_id "
+            "AND e.dedupe_key = 'leave:' || lr.id::text || ':' || a.branch_id::text) "
             "GROUP BY lr.id, lr.organization_id, a.branch_id, lr.staff_id, lr.start_date, lr.end_date LIMIT :n"
         ),
         {"now": now, "today": now.date(), "n": PER_DETECTOR_LIMIT},
@@ -98,7 +102,10 @@ def stylists_unavailable(conn: Connection, now: datetime) -> int:
             "ON a.organization_id = r.organization_id AND a.staff_id = r.staff_id "
             "AND a.status IN ('PENDING','CONFIRMED') AND a.starts_at >= :now "
             "AND (a.starts_at AT TIME ZONE 'UTC')::date = r.attendance_date "
-            "WHERE r.status = 'ABSENT' AND r.attendance_date = :today LIMIT :n"
+            "WHERE r.status = 'ABSENT' AND r.attendance_date = :today AND NOT EXISTS ("
+            "SELECT 1 FROM salonos.business_events e WHERE e.organization_id = r.organization_id "
+            "AND e.dedupe_key = 'absent:' || r.staff_id::text || ':' || r.attendance_date::text || ':' || a.branch_id::text) "
+            "LIMIT :n"
         ),
         {"now": now, "today": now.date(), "n": PER_DETECTOR_LIMIT},
     ).all()
@@ -118,7 +125,8 @@ def low_ratings(conn: Connection, now: datetime) -> int:
             "JOIN salonos.reviews r ON r.organization_id = c.organization_id AND r.id = c.review_id "
             "WHERE c.submitted_via = 'system' AND r.rating <= 3 "
             "AND c.status IN ('SUBMITTED','UNDER_REVIEW','ASSIGNED','IN_PROGRESS','REOPENED') "
-            "ORDER BY c.submitted_at LIMIT :n"
+            "AND NOT EXISTS (SELECT 1 FROM salonos.business_events e WHERE e.organization_id = c.organization_id "
+            "AND e.dedupe_key = 'low_rating:' || c.id::text) ORDER BY c.submitted_at LIMIT :n"
         ),
         {"n": PER_DETECTOR_LIMIT},
     ).all()
@@ -148,9 +156,16 @@ def product_shortfalls(conn: Connection, now: datetime) -> int:
             "AND l.branch_id = a.branch_id AND l.product_id = m.product_id "
             "WHERE a.status IN ('PENDING','CONFIRMED') AND a.starts_at >= :now AND a.starts_at < :until "
             "GROUP BY a.organization_id, a.branch_id, m.product_id, p.base_unit, l.quantity "
-            "HAVING sum(m.quantity) > coalesce(l.quantity, 0) LIMIT :n"
+            "HAVING sum(m.quantity) > coalesce(l.quantity, 0) AND NOT EXISTS ("
+            "SELECT 1 FROM salonos.business_events e WHERE e.organization_id = a.organization_id "
+            "AND e.dedupe_key = 'shortfall:' || a.branch_id::text || ':' || m.product_id::text || ':' || :wk) LIMIT :n"
         ),
-        {"now": now, "until": now + timedelta(days=7), "n": PER_DETECTOR_LIMIT},
+        {
+            "now": now,
+            "until": now + timedelta(days=7),
+            "n": PER_DETECTOR_LIMIT,
+            "wk": f"{now.isocalendar().year}-W{now.isocalendar().week:02d}",
+        },
     ).all()
     week = now.isocalendar()
     return sum(

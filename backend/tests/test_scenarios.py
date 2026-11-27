@@ -457,7 +457,7 @@ def test_s5_churn_winback_end_to_end_consent_decides_who_is_messaged(ag: AG, p4:
         and customers[str(no)]["marketing_consent"] is False
     )
     assert (
-        customers[str(yes)]["first_name"] == "Consenting" and case["findings"]["open_slots"]
+        "first_name" not in customers[str(yes)] and case["findings"]["open_slots"]
     )  # real open slots
     detail = _run_case(ag, ag.world.manager_a1, case["id"])
     assert [s["agent_key"] for s in detail["steps"]] == ["customer_experience", "scheduling"]

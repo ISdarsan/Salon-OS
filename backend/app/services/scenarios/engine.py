@@ -146,12 +146,12 @@ def _run_step(
 ) -> tuple[uuid.UUID | None, str | None]:
     """One agent run as the requester. Returns (run id, error code). A refused or failed run is a recorded outcome."""
     key = f"case:{case.id}:step:{step.position}"
-    with database.transaction(auth_user_id) as session:
-        ctx = resolve_auth_context(
-            session,
-            TokenClaims(sub=auth_user_id, email=None, full_name=None, phone=None, expires_at=0),
-        )
-        try:
+    try:
+        with database.transaction(auth_user_id) as session:
+            ctx = resolve_auth_context(
+                session,
+                TokenClaims(sub=auth_user_id, email=None, full_name=None, phone=None, expires_at=0),
+            )
             run, _created = run_service.create_run(
                 session,
                 ctx,
@@ -165,10 +165,37 @@ def _run_step(
             if run.status == "pending":
                 run = run_service.execute_run(session, ctx, registry, case.organization_id, run.id)
             return run.id, (None if run.status == "completed" else (run.error_code or run.status))
-        except Exception as error:
-            code = getattr(error, "code", type(error).__name__)
-            logger.error("scenario step could not run: %s", code)
-            return None, str(code)[:60]
+    except (
+        Exception
+    ) as error:  # includes a disabled or removed requester: the step is recorded as failed
+        code = getattr(error, "code", type(error).__name__)
+        logger.error("scenario step could not run: %s", code)
+        return None, str(code)[:60]
+
+
+STUCK_AFTER = "1 hour"
+
+
+def fail_stuck_cases(database: Database) -> None:
+    """A case claimed by a worker that then died would stay 'running' for ever: after an hour it is marked failed."""
+    with database.admin_connection() as conn:
+        conn.execute(
+            text(
+                "UPDATE salonos.scenario_steps SET status = 'failed', error_code = 'worker_interrupted', "
+                "finished_at = now() WHERE status IN ('queued','running') AND case_id IN ("
+                "SELECT id FROM salonos.scenario_cases WHERE status = 'running' "
+                "AND started_at < now() - cast(:w as interval))"
+            ),
+            {"w": STUCK_AFTER},
+        )
+        conn.execute(
+            text(
+                "UPDATE salonos.scenario_cases SET status = 'failed', finished_at = now() "
+                "WHERE status = 'running' AND started_at < now() - cast(:w as interval)"
+            ),
+            {"w": STUCK_AFTER},
+        )
+        conn.commit()
 
 
 def run_queued_cases(
@@ -176,6 +203,7 @@ def run_queued_cases(
 ) -> int:
     """Run queued cases step by step. Returns the number of cases finished."""
     finished = 0
+    fail_stuck_cases(database)
     for _ in range(limit):
         with database.admin_connection() as conn:
             claimed = conn.execute(

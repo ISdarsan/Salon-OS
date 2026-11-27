@@ -197,7 +197,7 @@ def _s4(session: Session, ev: BusinessEvent, now: datetime) -> dict[str, Any] | 
 def _s5(session: Session, ev: BusinessEvent, now: datetime) -> dict[str, Any] | None:
     rows = session.execute(
         text(
-            "SELECT s.customer_id, split_part(c.full_name, ' ', 1), s.days_since, s.reason, "
+            "SELECT s.customer_id, s.days_since, s.reason, "
             "salonos_private.marketing_consent_ok(s.organization_id, s.customer_id) "
             "FROM salonos.churn_status s JOIN salonos.customers c ON c.organization_id = s.organization_id "
             "AND c.id = s.customer_id WHERE s.organization_id = :o AND s.last_branch_id = :b AND s.at_risk "
@@ -225,12 +225,11 @@ def _s5(session: Session, ev: BusinessEvent, now: datetime) -> dict[str, Any] | 
         "customers": [
             {
                 "customer_id": str(cid),
-                "first_name": name,
                 "days_since": int(days),
                 "reason": reason,
                 "marketing_consent": bool(consent),
             }
-            for cid, name, days, reason, consent in rows
+            for cid, days, reason, consent in rows
         ],
         "open_slots": slots[:6],
     }

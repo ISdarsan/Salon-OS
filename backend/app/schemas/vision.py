@@ -75,6 +75,8 @@ class PhotoDetail(PhotoRead):
 
 class AccuracyRead(BaseModel):
     verified: int
+    unverified: int
+    verified_share: float | None  # rates below are OF VERIFIED counts only
     confirmed: int
     corrected: int
     correction_rate: float | None

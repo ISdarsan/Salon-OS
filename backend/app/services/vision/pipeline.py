@@ -78,6 +78,16 @@ def process_photos(
     """Returns the number of photos finished (counted, rejected or failed)."""
     if detector is None:
         return 0
+    with (
+        database.admin_connection() as conn
+    ):  # a photo claimed by a worker that died is marked failed after an hour
+        conn.execute(
+            text(
+                "UPDATE salonos.shelf_photos SET status = 'failed', error_code = 'worker_interrupted', "
+                "processed_at = now() WHERE status = 'processing' AND uploaded_at < now() - interval '1 hour'"
+            )
+        )
+        conn.commit()
     done = 0
     for _ in range(limit):
         claimed = _claim(database)
@@ -150,7 +160,7 @@ def purge_expired(database: Database, settings: Settings, now: datetime | None =
         rows = conn.execute(
             text(
                 "SELECT id, storage_key FROM salonos.shelf_photos WHERE deleted_at IS NULL AND retain_until <= :n "
-                "AND status <> 'processing' LIMIT 200"
+                "LIMIT 200"
             ),
             {"n": now},
         ).all()

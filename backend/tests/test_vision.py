@@ -491,3 +491,148 @@ def test_0033_round_trip(scratch_url: str) -> None:
         assert c.execute(text("SELECT count(*) FROM salonos.shelf_observations")).scalar_one() == 1
     command.upgrade(config, "head")
     engine.dispose()
+
+
+# ------------------------------------------------------------------------------------------------ C4 review fixes
+def test_zones_may_not_overlap_and_a_product_has_one_zone_per_branch(
+    ag: AG, settings: Settings
+) -> None:
+    a = stocked(ag.admin, ag.world, "Overlap A", "5", None)
+    b = stocked(ag.admin, ag.world, "Overlap B", "5", None)
+    _zone(ag, a, "Left", (0, 0, 0.5, 1))
+    base = f"/branches/{ag.world.branch_a1}/shelf-zones"
+    over = {"product_id": str(b), "name": "Over", "x0": 0.4, "y0": 0.2, "x1": 0.9, "y1": 0.8}
+    assert (
+        ag.api.post(ag.world.manager_a1, base, over).status_code == 409
+    )  # units would count twice
+    again = {"product_id": str(a), "name": "Again", "x0": 0.6, "y0": 0, "x1": 1, "y1": 1}
+    assert ag.api.post(ag.world.manager_a1, base, again).status_code == 409  # one zone per product
+    touching = {"product_id": str(b), "name": "Right", "x0": 0.5, "y0": 0, "x1": 1, "y1": 1}
+    assert (
+        ag.api.post(ag.world.manager_a1, base, touching).status_code == 201
+    )  # sharing an edge is fine
+
+
+def test_stuck_photos_and_cases_are_failed_and_images_are_still_purged(
+    ag: AG, settings: Settings
+) -> None:
+    from app.services.scenarios.engine import fail_stuck_cases
+
+    photo = _upload(ag, ag.world.manager_a1, sharp_jpeg()).json()["id"]
+    ag.admin.execute(
+        text(
+            "UPDATE salonos.shelf_photos SET status = 'processing', uploaded_at = now() - interval '3 hours', "
+            "retain_until = now() - interval '1 hour' WHERE id = :p"
+        ),
+        {"p": photo},
+    )
+    ag.admin.commit()
+    pipeline.process_photos(ag.database, settings, ScriptedDetector([]))
+    assert _photo_row(ag, photo)[:3] == ("failed", None, "worker_interrupted")
+    assert (
+        pipeline.purge_expired(ag.database, settings) >= 1
+    )  # a stuck photo cannot keep its image past retention
+    fail_stuck_cases(ag.database)  # runs without error when nothing is stuck
+
+
+def test_a_disabled_requester_fails_the_case_instead_of_leaving_it_running(ag: AG) -> None:
+    from app.services.scenarios.engine import run_queued_cases
+
+    _p, obs = _shelf_for_vision(ag)
+    _pipeline(ag)
+    case = _case_for(ag, "S1", "observation_id", str(obs))
+    assert case is not None
+    from tests.test_scenarios import _start
+
+    assert _start(ag, ag.world.manager_a1, case["id"]).status_code == 202
+    ag.admin.execute(
+        text("UPDATE salonos.user_profiles SET status = 'suspended' WHERE id = :p"),
+        {"p": ag.world.manager_a1.profile_id},
+    )
+    ag.admin.commit()
+    run_queued_cases(ag.database, ag.registry)
+    ag.admin.rollback()
+    row = ag.admin.execute(
+        text(
+            "SELECT c.status, s.status, s.error_code FROM salonos.scenario_cases c JOIN salonos.scenario_steps s "
+            "ON s.case_id = c.id WHERE c.id = :c"
+        ),
+        {"c": case["id"]},
+    ).one()
+    assert row[0] == "failed" and row[1] == "failed" and row[2]
+
+
+def _shelf_for_vision(ag: AG) -> tuple[uuid.UUID, uuid.UUID]:
+    from tests.test_scenarios import _shelf
+
+    return _shelf(ag, f"Disabled {uuid.uuid4().hex[:6]}", "10", 2)
+
+
+def test_a_second_verdict_is_refused_and_the_stock_adjustment_does_not_go_ahead(
+    ag: AG, settings: Settings
+) -> None:
+    product = stocked(ag.admin, ag.world, "Twice Product", "10", None)
+    _zone(ag, product, "Twice", (0, 0, 1, 1))
+    photo = _upload(ag, ag.world.manager_a1, sharp_jpeg()).json()["id"]
+    pipeline.process_photos(ag.database, settings, ScriptedDetector([box(0.5, 0.5)]))
+    _pipeline(ag)
+    oid = ag.admin.execute(
+        text("SELECT id FROM salonos.shelf_observations WHERE photo_id = :p"), {"p": photo}
+    ).scalar_one()
+    case = _case_for(ag, "S1", "observation_id", str(oid))
+    assert case is not None
+    detail = _run_case(ag, ag.world.manager_a1, case["id"])
+    pid = next(p["id"] for p in detail["proposals"] if p["action_key"] == "inventory.shelf_recount")
+    ag.api.post(ag.world.owner_a, f"/agent-proposals/{pid}/approve", {})
+    with ag.database.transaction(
+        ag.world.owner_a.auth_user_id
+    ) as s:  # someone already judged this count
+        s.execute(text("SELECT salonos_private.record_shelf_verdict(:o, 1)"), {"o": oid})
+    refused = ag.api.post(
+        ag.world.owner_a,
+        f"/agent-proposals/{pid}/execute",
+        {"parameters": {"decision": "adjust", "verified_quantity": "4", "shelf_count_seen": 2}},
+    )
+    assert refused.status_code == 422 and _level(ag, product) == 10
+    summary = ag.api.get(
+        ag.world.manager_a1, f"/branches/{ag.world.branch_a1}/shelf-vision/accuracy"
+    ).json()
+    assert summary["verified"] >= 1 and summary["verified_share"] is not None
+
+
+STUB = """
+import time
+class _D:
+    def __init__(self, x0, y0, x1, y1, score):
+        self.x0, self.y0, self.x1, self.y1, self.score = x0, y0, x1, y1, score
+class TorchvisionFasterRCNN:
+    def __init__(self, checkpoint):
+        pass
+    def detect(self, image, score_threshold=0.5):
+        if image.width == 123:
+            time.sleep(60)  # a hung model
+        return [_D(10, 10, 50, 50, 0.9)]
+"""
+
+
+def test_a_hung_detector_is_killed_and_the_next_photo_gets_a_fresh_process(tmp_path: Path) -> None:
+    import sys
+
+    from app.services.vision.detector import SubprocessDetector
+
+    (tmp_path / "tv_frcnn.py").write_text(STUB, encoding="utf-8")
+    ok, hang = tmp_path / "ok.jpg", tmp_path / "hang.jpg"
+    Image.new("RGB", (200, 200), (9, 9, 9)).save(ok)
+    Image.new("RGB", (123, 200), (9, 9, 9)).save(hang)
+    detector = SubprocessDetector(
+        sys.executable, str(tmp_path), str(tmp_path / "w.pt"), reply_timeout=3
+    )
+    try:
+        assert len(detector.detect(ok).detections) == 1
+        with pytest.raises(DetectorError) as error:
+            detector.detect(hang)
+        assert error.value.code == "detector_timeout"
+        again = detector.detect(ok)  # a new process, and the reply belongs to THIS photo
+        assert (again.width, again.height) == (200, 200)
+    finally:
+        detector.close()

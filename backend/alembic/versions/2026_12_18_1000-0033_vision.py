@@ -129,7 +129,7 @@ def upgrade() -> None:
         LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
         DECLARE o record; me uuid := {PRIV}.current_profile_id();
         BEGIN
-            SELECT organization_id, branch_id, verified_at INTO o FROM salonos.shelf_observations WHERE id = p_observation;
+            SELECT organization_id, branch_id, verified_at INTO o FROM salonos.shelf_observations WHERE id = p_observation FOR UPDATE;
             IF NOT FOUND OR me IS NULL OR p_units < 0
                OR NOT {PRIV}.has_permission(o.organization_id, o.branch_id, 'inventory.adjust') THEN
                 RETURN 'not_found';
