@@ -18,6 +18,7 @@ from sqlalchemy import select
 
 from app.core.permissions import Perm
 from app.models import Complaint, ComplaintCategory, Customer, Review, ReviewResponse, Service
+from app.services.review_service import LOW_RATING
 from app.services.agents.business.case_support import CASE_TOOL_KEY, with_case
 from app.services.agents.business.common import (
     AgentReport,
@@ -122,8 +123,8 @@ def low_reviews(call: ToolInvocation) -> dict[str, Any]:
         .where(
             Review.organization_id == call.organization_id,
             Review.branch_id == call.branch_id,
-            Review.status == "PUBLISHED",
-            Review.rating <= 2,
+            Review.status == "PENDING",
+            Review.rating <= LOW_RATING,
             Review.created_at >= since,
         )
         .order_by(Review.created_at.desc())

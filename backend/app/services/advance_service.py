@@ -379,7 +379,7 @@ def cancel(
         Perm.ADVANCE_APPROVE, org, row.branch_id
     ):
         raise ForbiddenError()
-    if row.status not in ("REQUESTED", "APPROVED"):
+    if row.status not in ("REQUESTED", "REVIEWED", "APPROVED"):
         raise ConflictError("Only an advance that has not been paid can be cancelled.")
     row.status, row.cancelled_by, row.cancelled_at = "CANCELLED", ctx.profile_id, _now()
     flush(session)
@@ -396,7 +396,7 @@ def summary(session: Session, org: uuid.UUID, branch_id: uuid.UUID | None) -> Ad
     for r in rows:
         b = per_branch[r.branch_id]
         b["requests"] = int(b["requests"]) + 1
-        if r.status == "REQUESTED":
+        if r.status in ("REQUESTED", "REVIEWED"):
             b["pending"] = int(b["pending"]) + 1
         b["outstanding"] = Decimal(b["outstanding"]) + r.outstanding
     return AdvanceSummary(
