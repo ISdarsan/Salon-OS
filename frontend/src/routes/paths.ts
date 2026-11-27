@@ -1,6 +1,9 @@
 export const paths = {
   home: '/',
   login: '/login',
+  publicBook: '/b/:slug',
+  manageBooking: '/booking/:token',
+  publicReview: '/review/:token',
   register: '/register',
   unauthorized: '/unauthorized',
   noAccess: '/no-access',

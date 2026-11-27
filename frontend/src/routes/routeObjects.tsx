@@ -68,6 +68,9 @@ import { AttendanceOverviewPage } from '@/pages/workforce/AttendanceOverviewPage
 import { LeaveApprovalsPage } from '@/pages/workforce/LeaveApprovalsPage'
 import { StaffSchedulesPage } from '@/pages/workforce/StaffSchedulesPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
+import { ManageBookingPage } from '@/pages/public/ManageBookingPage'
+import { PublicBookingPage } from '@/pages/public/PublicBookingPage'
+import { ReviewPage } from '@/pages/public/ReviewPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { NoAccessPage } from '@/pages/NoAccessPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -141,6 +144,10 @@ export const routeObjects: RouteObject[] = [
   {
     errorElement: <ErrorScreen />,
     children: [
+      // Open to anyone, signed in or not: the salon's own booking page and the private links it sends.
+      { path: paths.publicBook, element: <PublicBookingPage /> },
+      { path: paths.manageBooking, element: <ManageBookingPage /> },
+      { path: paths.publicReview, element: <ReviewPage /> },
       {
         element: <PublicOnly />,
         children: [

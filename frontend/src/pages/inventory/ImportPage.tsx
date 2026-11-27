@@ -8,9 +8,11 @@ import { NeedBranch, PageHeader, SimpleTable, Td } from '@/components/inventory/
 import { useAction } from '@/components/inventory/useAction'
 import { useInv } from '@/components/inventory/useInv'
 import { Button } from '@/components/ui/button'
+import { DataBoundary } from '@/components/DataBoundary'
 import { useOrganization } from '@/features/organization/useOrganization'
 import { usePermissions } from '@/features/permissions/usePermissions'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useResource } from '@/hooks/useResource'
 import { Perm } from '@/lib/permissions'
 import { qty } from '@/lib/units'
 import { inventoryApi } from '@/services/inventoryService'
@@ -37,6 +39,8 @@ function ImportFlow({ branchId }: { branchId: string }) {
   const run = useAction()
   const approve = useAction()
   const canApprove = permissions.can(Perm.INVENTORY_IMPORT_APPROVE, branchId)
+  const reject = useAction()
+  const recent = useResource((signal) => inventoryApi.imports(org, branchId, signal), [org, branchId, result], !!org)
 
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const picked = event.target.files?.[0] ?? null
@@ -220,6 +224,20 @@ function ImportFlow({ branchId }: { branchId: string }) {
               >
                 {t('inventory.import.approve')}
               </Button>
+              <FormError error={reject.failure} />
+              <Button
+                variant="outline"
+                disabled={reject.busy || approve.busy}
+                onClick={() =>
+                  void reject.run(async () => {
+                    await inventoryApi.rejectImport(org, preview.batch.id)
+                    setResult(t('inventory.import.rejected'))
+                    setPreview(null)
+                  })
+                }
+              >
+                {t('inventory.import.reject')}
+              </Button>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">{t('inventory.import.needsApprover')}</p>
@@ -227,6 +245,33 @@ function ImportFlow({ branchId }: { branchId: string }) {
         </section>
       ) : null}
       {result ? <p role="status">{result}</p> : null}
+      <section className="space-y-2" aria-labelledby="import-recent">
+        <h2 id="import-recent" className="text-base font-medium">
+          {t('inventory.import.recent')}
+        </h2>
+        <DataBoundary
+          resource={recent}
+          isEmpty={(page) => page.items.length === 0}
+          emptyTitle={t('inventory.import.recentEmpty')}
+          loadFailed={t('inventory.import.recentEmpty')}
+        >
+          {(page) => (
+            <SimpleTable
+              columns={[t('inventory.import.colFile'), t('inventory.import.colStatus'), t('inventory.import.colRows')]}
+            >
+              {page.items.map((batch) => (
+                <tr key={batch.id} className="border-t">
+                  <Td>{batch.source_filename}</Td>
+                  <Td>{t(`inventory.import.status.${batch.status}`)}</Td>
+                  <Td>
+                    {batch.summary.clean} / {batch.summary.excluded}
+                  </Td>
+                </tr>
+              ))}
+            </SimpleTable>
+          )}
+        </DataBoundary>
+      </section>
     </div>
   )
 }

@@ -145,6 +145,9 @@ export const phase3 = {
     form: {
       productTitle: 'New product',
       groupTitle: 'New product group',
+      editMembersTitle: 'Products in this group',
+      editMembers: 'Edit products',
+      saveMembers: 'Save products',
       name: 'Name',
       brand: 'Brand',
       kind: 'Type',

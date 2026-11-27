@@ -416,4 +416,62 @@ describe('inventory settings and import', () => {
     const preview = sent(spy, `${BASE}/branches/${BRANCH_1}/inventory/imports/preview`)
     expect(preview).toHaveLength(1)
   })
+
+  it('lists recent imports and lets an approver reject a preview without importing', async () => {
+    const batch = (status: string) => ({
+      id: 'b1',
+      branch_id: BRANCH_1,
+      source_filename: 'stock.csv',
+      sheet_name: 'CSV',
+      status,
+      as_of_date: null,
+      summary: {
+        clean: 1,
+        excluded: 0,
+        section_labels: 0,
+        blank_rows: 0,
+        excluded_by_reason: {},
+        same_file_already_approved: false,
+      },
+    })
+    const spy = mockApi(
+      backend([owner], {
+        [`${BASE}/inventory/imports`]: page([{ ...batch('approved'), id: 'old', source_filename: 'older.csv' }]),
+        [`${BASE}/branches/${BRANCH_1}/inventory/imports/inspect`]: {
+          filename: 'stock.csv',
+          sha256: 'a'.repeat(64),
+          units_note: 'n',
+          sheets: [{ name: 'CSV', rows: 2, column_letters: ['A', 'B'], sample: [] }],
+        },
+        [`${BASE}/branches/${BRANCH_1}/inventory/imports/preview`]: {
+          batch: batch('previewed'),
+          clean_rows: [
+            {
+              row: 2,
+              name: 'Tube',
+              product_name: 'Tube',
+              quantity: '5',
+              unit: 'g',
+              base_quantity: '5',
+              base_unit: 'g',
+            },
+          ],
+          excluded_rows: [],
+        },
+        [`${BASE}/inventory/imports/b1/reject`]: json(batch('rejected')),
+      }),
+    )
+    const { user } = renderApp({ path: '/inventory/import', client: signedIn() })
+    expect(await screen.findByText('older.csv')).toBeInTheDocument()
+    expect(screen.getByText('Imported')).toBeInTheDocument()
+    await user.upload(
+      screen.getByLabelText('Stock sheet (.xlsx or .csv)'),
+      new File(['PRODUCTS,QTY\nTube,5\n'], 'stock.csv', { type: 'text/csv' }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Preview' }))
+    await user.click(await screen.findByRole('button', { name: 'Reject this preview' }))
+    expect(await screen.findByText('Preview rejected. Nothing was imported.')).toBeInTheDocument()
+    expect(sent(spy, `${BASE}/inventory/imports/b1/reject`)).toHaveLength(1)
+    expect(sent(spy, `${BASE}/inventory/imports/b1/approve`)).toHaveLength(0)
+  })
 })

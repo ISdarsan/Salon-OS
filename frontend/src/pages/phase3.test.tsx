@@ -473,6 +473,30 @@ describe('products page', () => {
     expect(screen.getByText(/1 products/)).toBeInTheDocument()
   })
 
+  it('edits the products of an existing group and sends only the member list', async () => {
+    let put: MockRequest | null = null
+    mockApi(
+      backend([owner], {
+        [`${BASE}/product-groups/${GROUP_ID}/members`]: (request: MockRequest) => {
+          put = request
+          return new Response(JSON.stringify({ ...group(), product_ids: [] }), { status: 200 })
+        },
+      }),
+    )
+    const { user } = renderApp({ path: '/products', client: signedIn() })
+    await screen.findByRole('rowheader', { name: 'Test Cream' })
+    await user.click(screen.getByRole('tab', { name: 'Product groups' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit products' }))
+    const box = await screen.findByRole('checkbox', { name: /Test Cream/ })
+    expect(box).toBeChecked()
+    await user.click(box)
+    await user.click(screen.getByRole('button', { name: 'Save products' }))
+    await waitFor(() => expect(put).not.toBeNull())
+    const request = put as unknown as MockRequest
+    expect(request.method).toBe('PUT')
+    expect(request.body).toEqual({ product_ids: [] })
+  })
+
   it('explains empty states and hides creation from read-only roles', async () => {
     mockApi(backend([staffMember], { [`${BASE}/products`]: page<Product>([]), [`${BASE}/product-groups`]: [] }))
     const { user } = renderApp({ path: '/products', client: signedIn() })
