@@ -14,10 +14,11 @@ function AppointmentList({ scope }: { scope: 'upcoming' | 'history' }) {
   const { t } = useTranslation()
   useDocumentTitle(scope === 'upcoming' ? 'cportal.nav.appointments' : 'cportal.nav.history')
   const { organizationId, me } = usePortalMe()
+  const linked = me.data?.state === 'linked'
   const list = useResource(
     (signal) => portalApi.appointments(organizationId, scope, signal),
     [organizationId, scope],
-    !!organizationId,
+    !!organizationId && linked,
   )
   const upcoming = scope === 'upcoming'
   return (
