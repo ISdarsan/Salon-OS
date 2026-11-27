@@ -234,6 +234,28 @@ def _case_conflicts(case: dict[str, Any], results: dict[str, dict[str, Any]]) ->
                     evidence=[f"{len(uncovered)} booking(s) without a free stylist"],
                 )
             )
+        clashed = [a["starts_at"] for a in f["appointments"] if a.get("clashing_staff_ids")]
+        if clashed:
+            out.append(
+                Conflict(
+                    kind="reassign_vs_clashing_booking",
+                    agents=[scheduling.KEY],
+                    description="A stylist who looked free already has another open booking at that time; they were removed from the choices.",
+                    evidence=[f"{len(clashed)} booking(s) where a stylist was removed for a clash"],
+                )
+            )
+        unsettled = [a["starts_at"] for a in f["appointments"] if a.get("leave_pending_staff_ids")]
+        if unsettled:
+            out.append(
+                Conflict(
+                    kind="reassign_vs_pending_leave",
+                    agents=[scheduling.KEY],
+                    description="A stylist offered for a booking has a leave request that is not finally decided; moving the booking to them may have to be undone.",
+                    evidence=[
+                        f"{len(unsettled)} booking(s) with a stylist who has leave waiting for a decision"
+                    ],
+                )
+            )
     elif s == "S3":
         patterns = (results.get(quality.KEY) or {}).get("inferred_patterns", [])
         if patterns:
@@ -256,16 +278,50 @@ def _case_conflicts(case: dict[str, Any], results: dict[str, dict[str, Any]]) ->
                     evidence=[f"{len(consented)} consented customer(s)", "0 open slots"],
                 )
             )
-    elif s == "S4" and Decimal(f["on_hand"]) <= 0:
-        out.append(
-            Conflict(
-                kind="stock_out_vs_bookings",
-                agents=[inventory.KEY, scheduling.KEY],
-                description="The product is out of stock while bookings that need it are already made.",
-                evidence=[f"on hand 0, needed {f['needed']} {f['unit']}"],
+    elif s == "S4":
+        out.extend(_reorder_conflicts(f))
+        if Decimal(f["on_hand"]) <= 0:
+            out.append(
+                Conflict(
+                    kind="stock_out_vs_bookings",
+                    agents=[inventory.KEY, scheduling.KEY],
+                    description="The product is out of stock while bookings that need it are already made.",
+                    evidence=[f"on hand 0, needed {f['needed']} {f['unit']}"],
+                )
             )
-        )
     return out
+
+
+def _reorder_conflicts(f: dict[str, Any]) -> list[Conflict]:
+    """A reorder against the Manager's ordering limit (D-080). No limit set: only the Admin may approve. A limit set: an
+    order whose value is unknown or above it is also the Admin's. Pure facts from the case; nothing is guessed."""
+    limit = f.get("reorder_manager_limit")
+    value = f.get("order_value_estimate")
+    if limit is None:
+        return [
+            Conflict(
+                kind="reorder_limit_not_set",
+                agents=[inventory.KEY],
+                description="The reorder cannot be approved by the Manager because the Admin has not set an ordering limit.",
+                evidence=[
+                    "reorder limit: not set",
+                    f"estimated order value: {value or 'unknown (no price on record)'}",
+                ],
+            )
+        ]
+    if value is None or Decimal(value) > Decimal(limit):
+        return [
+            Conflict(
+                kind="reorder_above_manager_limit",
+                agents=[inventory.KEY],
+                description="The reorder is above the Manager's ordering limit, or its value cannot be worked out: the Admin must approve it.",
+                evidence=[
+                    f"limit {limit}",
+                    f"estimated order value: {value or 'unknown (no price on record)'}",
+                ],
+            )
+        ]
+    return []
 
 
 def _escalations(
@@ -315,6 +371,32 @@ def _escalations(
                 code="stock_out",
                 to="Admin",
                 detail="Stock is zero and bookings need it: confirm a purchase today.",
+            )
+        )
+    if s == "S2" and any(c.kind == "reassign_vs_pending_leave" for c in conflicts):
+        out.append(
+            Escalation(
+                code="decide_leave_first",
+                to="Manager",
+                detail="A proposed stylist has leave waiting for a decision: settle that leave before moving a booking to them.",
+            )
+        )
+    if s == "S2" and any(c.kind == "reassign_vs_clashing_booking" for c in conflicts):
+        out.append(
+            Escalation(
+                code="booking_clash",
+                to="Manager",
+                detail="A stylist who looked free has another booking at that time: check the remaining choices.",
+            )
+        )
+    if s == "S4" and any(
+        c.kind in ("reorder_limit_not_set", "reorder_above_manager_limit") for c in conflicts
+    ):
+        out.append(
+            Escalation(
+                code="reorder_needs_admin",
+                to="Admin",
+                detail="This reorder is outside what a Manager may approve (no limit set, above it, or no known price).",
             )
         )
     if s == "S5" and any(c.kind == "offer_without_open_slot" for c in conflicts):

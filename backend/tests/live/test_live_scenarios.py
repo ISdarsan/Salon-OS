@@ -34,6 +34,10 @@ SCENARIOS: dict[str, Callable[..., None]] = {
     "S3": sc.test_s3_low_rating_end_to_end_and_free_text_never_enters_a_case,
     "S4": sc.test_s4_product_shortfall_end_to_end,
     "S5": sc.test_s5_churn_winback_end_to_end_consent_decides_who_is_messaged,
+    # cross-agent conflict cases (Phase A2): the Orchestrator must flag them while the real model writes the text
+    "S2-pending-leave": sc.test_s2_reassignment_against_a_leave_nobody_has_finally_approved_is_a_conflict_for_a_person,
+    "S2-clash": sc.test_s2_a_stylist_with_a_clashing_booking_is_removed_from_the_choices_and_flagged,
+    "S4-limit": sc.test_s4_reorder_against_the_manager_limit_is_flagged_for_the_admin,
 }
 RESULTS: list[dict[str, Any]] = []
 

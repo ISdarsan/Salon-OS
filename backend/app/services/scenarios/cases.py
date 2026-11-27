@@ -100,6 +100,41 @@ def _free_stylists(
     return free
 
 
+def _booking_risks(
+    session: Session, org: uuid.UUID, candidates: list[uuid.UUID], start: datetime, end: datetime
+) -> tuple[list[uuid.UUID], list[str]]:
+    """Cross-checks the stylists the scheduling rules found free against two things the free-time rules do not weigh:
+    another open booking that overlaps (such a stylist is removed from the candidates) and a leave request that nobody has
+    finally approved yet (kept as a candidate, but flagged: the leave may still go through). Facts only; no text of the
+    leave request is read."""
+    if not candidates:
+        return [], []
+    ids = [str(c) for c in candidates]
+    clashing = {
+        str(r[0])
+        for r in session.execute(
+            text(
+                "SELECT DISTINCT staff_id FROM salonos.appointments WHERE organization_id = :o "
+                "AND staff_id = ANY(cast(:s as uuid[])) AND status IN ('PENDING','CONFIRMED') "
+                "AND starts_at < :e AND ends_at > :b"
+            ),
+            {"o": org, "s": ids, "b": start, "e": end},
+        )
+    }
+    pending = {
+        str(r[0])
+        for r in session.execute(
+            text(
+                "SELECT DISTINCT staff_id FROM salonos.leave_requests WHERE organization_id = :o "
+                "AND staff_id = ANY(cast(:s as uuid[])) AND status IN ('PENDING','MANAGER_APPROVED') "
+                "AND cast(:d as date) BETWEEN start_date AND end_date"
+            ),
+            {"o": org, "s": ids, "d": start.date()},
+        )
+    }
+    return [c for c in candidates if str(c) not in clashing], sorted(pending - clashing)
+
+
 def _s2(session: Session, ev: BusinessEvent, now: datetime) -> dict[str, Any] | None:
     payload = ev.payload
     start, end = payload["from"], payload["to"]
@@ -126,25 +161,26 @@ def _s2(session: Session, ev: BusinessEvent, now: datetime) -> dict[str, Any] | 
     if staff is None or not appts:
         return None
     branch = pb.require_branch(session, ev.organization_id, ev.branch_id)
+    booked: list[dict[str, Any]] = []
+    for a_id, s, e in appts:
+        free = _free_stylists(session, ev.organization_id, branch, s, e, ev.subject_id)
+        kept, leave_pending = _booking_risks(session, ev.organization_id, free, s, e)
+        booked.append(
+            {
+                "id": str(a_id),
+                "starts_at": s.isoformat(),
+                "candidate_staff_ids": [str(x) for x in kept],
+                "clashing_staff_ids": [str(x) for x in free if x not in kept],
+                "leave_pending_staff_ids": leave_pending,
+            }
+        )
     return {
         "staff_id": str(ev.subject_id),
         "staff_name": staff,
         "reason": payload["reason"],
         "from": start,
         "to": end,
-        "appointments": [
-            {
-                "id": str(a_id),
-                "starts_at": s.isoformat(),
-                "candidate_staff_ids": [
-                    str(x)
-                    for x in _free_stylists(
-                        session, ev.organization_id, branch, s, e, ev.subject_id
-                    )
-                ],
-            }
-            for a_id, s, e in appts
-        ],
+        "appointments": booked,
     }
 
 
@@ -182,13 +218,34 @@ def _s4(session: Session, ev: BusinessEvent, now: datetime) -> dict[str, Any] | 
     ).first()
     if row is None or Decimal(p["needed"]) <= Decimal(row[1]):
         return None  # stock arrived
+    shortfall = Decimal(p["needed"]) - Decimal(row[1])
+    # What an order would cost, from the latest purchase line for this product in the same unit (None when there is no
+    # such price: nothing is guessed), and the limit the Admin set for a Manager (None = not set).
+    cost = session.execute(
+        text(
+            "SELECT l.unit_cost FROM salonos.purchase_order_lines l WHERE l.organization_id = :o "
+            "AND l.product_id = :i AND l.unit = :u AND l.unit_cost IS NOT NULL ORDER BY l.created_at DESC LIMIT 1"
+        ),
+        {"o": ev.organization_id, "i": ev.subject_id, "u": p["unit"]},
+    ).scalar_one_or_none()
+    limit = session.execute(
+        text(
+            "SELECT reorder_manager_limit FROM salonos.finance_settings WHERE organization_id = :o"
+        ),
+        {"o": ev.organization_id},
+    ).scalar_one_or_none()
     return {
         "product_id": str(ev.subject_id),
         "product_name": row[0],
         "unit": p["unit"],
         "needed": p["needed"],
         "on_hand": str(row[1]),
-        "shortfall": str(Decimal(p["needed"]) - Decimal(row[1])),
+        "shortfall": str(shortfall),
+        "last_unit_cost": None if cost is None else str(cost),
+        "order_value_estimate": None
+        if cost is None
+        else str((shortfall * Decimal(cost)).quantize(Decimal("0.01"))),
+        "reorder_manager_limit": None if limit is None else str(limit),
         "bookings": p["bookings"],
         "window_days": 7,
     }

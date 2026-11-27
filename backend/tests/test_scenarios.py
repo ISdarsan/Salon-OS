@@ -895,3 +895,158 @@ def test_the_manager_may_decide_their_own_s2_and_s3_proposals_but_not_other_cons
     from app.services.agents.approval_service import SELF_DECIDABLE
 
     assert {"scheduling.reassign_booking", "cx.complaint_followup"} == SELF_DECIDABLE
+
+
+# ------------------------------------------------------------------------------------------------ cross-agent conflicts (Phase A2)
+def _s2_booking_with_leave(
+    ag: AG, p4: P4
+) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, Any]:  # (away, free, appointment, leave function)
+    """The usual S2 set-up: the stylist `away` is on approved leave on the day of one booking; `free` could take it."""
+    _open_the_branch(ag, p4)
+    away, free = p4.self_staff, p4.other_staff_member
+    appt = ag.admin.execute(
+        text(
+            "INSERT INTO salonos.appointments (organization_id, branch_id, customer_id, staff_id, status, source, "
+            "starts_at, ends_at, confirmed_at) VALUES (:o, :b, :c, :s, 'CONFIRMED', 'internal', "
+            "date_trunc('day', now() AT TIME ZONE 'UTC') + interval '3 days 12 hours', "
+            "date_trunc('day', now() AT TIME ZONE 'UTC') + interval '3 days 13 hours', now()) "
+            "RETURNING id, (starts_at AT TIME ZONE 'UTC')::date"
+        ),
+        {"o": ag.world.org_a, "b": ag.world.branch_a1, "c": p4.customer, "s": away},
+    ).one()
+    leave_type = ag.admin.execute(
+        text(
+            "INSERT INTO salonos.leave_types (organization_id, name) VALUES (:o, 'A2 leave') RETURNING id"
+        ),
+        {"o": ag.world.org_a},
+    ).scalar_one()
+
+    def leave(staff: uuid.UUID, status: str) -> None:
+        ag.admin.execute(
+            text(
+                "INSERT INTO salonos.leave_requests (organization_id, staff_id, leave_type_id, start_date, end_date, "
+                "status, requested_by, decided_by, decided_at, first_decided_by, first_decided_at) VALUES (:o, :s, :t, :d, :d, :st, :u, "
+                "cast(:u2 AS uuid), CASE WHEN cast(:u2 AS uuid) IS NULL THEN NULL ELSE now() END, cast(:u3 AS uuid), CASE WHEN cast(:u3 AS uuid) IS NULL THEN NULL ELSE now() END)"
+            ),
+            {
+                "o": ag.world.org_a,
+                "s": staff,
+                "t": leave_type,
+                "d": appt[1],
+                "st": status,
+                "u": ag.world.manager_a1.profile_id,
+                "u2": ag.world.owner_a.profile_id if status == "APPROVED" else None,
+                "u3": ag.world.owner_a.profile_id if status == "MANAGER_APPROVED" else None,
+            },
+        )
+
+    leave(away, "APPROVED")
+    return away, free, appt[0], leave
+
+
+def test_s2_reassignment_against_a_leave_nobody_has_finally_approved_is_a_conflict_for_a_person(
+    ag: AG, p4: P4
+) -> None:
+    away, free, appt, leave = _s2_booking_with_leave(ag, p4)
+    leave(free, "MANAGER_APPROVED")
+    ag.admin.commit()
+    _pipeline(ag)
+    case = _case_for(ag, "S2", "staff_id", str(away))
+    assert case is not None
+    booking = case["findings"]["appointments"][0]
+    assert booking["candidate_staff_ids"] == [
+        str(free)
+    ]  # still offered: the leave may not go through
+    assert booking["leave_pending_staff_ids"] == [str(free)]
+    detail = _run_case(ag, ag.world.manager_a1, case["id"])
+    kinds = [c["kind"] for c in detail["oversight"]["conflicts"]]
+    assert "reassign_vs_pending_leave" in kinds
+    esc = next(e for e in detail["oversight"]["escalations"] if e["code"] == "decide_leave_first")
+    assert esc["to"] == "Manager"
+    # a conflict is flagged, not resolved: the proposal still waits for a person
+    prop = next(p for p in detail["proposals"] if p["action_key"] == "scheduling.reassign_booking")
+    assert prop["status"] == "pending"
+    assert any(
+        t["event"] == "conflict" and "pending_leave" in t["detail"]
+        for t in detail["oversight"]["trace"]
+    )
+
+
+def test_s2_a_stylist_with_a_clashing_booking_is_removed_from_the_choices_and_flagged(
+    ag: AG, p4: P4
+) -> None:
+    away, free, appt, _leave = _s2_booking_with_leave(ag, p4)
+    ag.admin.execute(  # the only other stylist already has a booking at the same hour
+        text(
+            "INSERT INTO salonos.appointments (organization_id, branch_id, customer_id, staff_id, status, source, "
+            "starts_at, ends_at, confirmed_at) SELECT organization_id, branch_id, customer_id, :f, 'CONFIRMED', "
+            "'internal', starts_at + interval '15 minutes', ends_at + interval '15 minutes', now() "
+            "FROM salonos.appointments WHERE id = :a"
+        ),
+        {"f": free, "a": appt},
+    )
+    ag.admin.commit()
+    _pipeline(ag)
+    case = _case_for(ag, "S2", "staff_id", str(away))
+    assert case is not None
+    booking = case["findings"]["appointments"][0]
+    assert booking["candidate_staff_ids"] == []
+    assert str(free) not in booking["candidate_staff_ids"]
+    detail = _run_case(ag, ag.world.manager_a1, case["id"])
+    kinds = [c["kind"] for c in detail["oversight"]["conflicts"]]
+    assert "no_cover_vs_customer_notice" in kinds  # nobody left: the existing rule fires too
+    # nothing offers the clashing stylist: no reassignment proposal can name them
+    assert not any(p["action_key"] == "scheduling.reassign_booking" for p in detail["proposals"])
+
+
+def test_s4_reorder_against_the_manager_limit_is_flagged_for_the_admin(ag: AG, p4: P4) -> None:
+    product = _shortfall(ag, p4, "A2 Reorder Product", "1", "2")
+    _pipeline(ag)
+    case = _case_for(ag, "S4", "product_id", str(product))
+    assert case is not None and case["findings"]["reorder_manager_limit"] is None
+    detail = _run_case(ag, ag.world.manager_a1, case["id"])
+    assert "reorder_limit_not_set" in [c["kind"] for c in detail["oversight"]["conflicts"]]
+    assert any(
+        e["code"] == "reorder_needs_admin" and e["to"] == "Admin"
+        for e in detail["oversight"]["escalations"]
+    )
+
+
+def test_reorder_conflict_rules_over_the_limit_and_the_estimated_value() -> None:
+    from app.services.agents.business.orchestrator import _reorder_conflicts
+
+    kinds = lambda **f: [c.kind for c in _reorder_conflicts(f)]  # noqa: E731
+    assert kinds(reorder_manager_limit=None, order_value_estimate="10.00") == [
+        "reorder_limit_not_set"
+    ]
+    assert kinds(reorder_manager_limit="500", order_value_estimate="900.00") == [
+        "reorder_above_manager_limit"
+    ]
+    assert kinds(reorder_manager_limit="500", order_value_estimate=None) == [
+        "reorder_above_manager_limit"
+    ]
+    assert kinds(reorder_manager_limit="500", order_value_estimate="500.00") == []
+    assert kinds(reorder_manager_limit="500", order_value_estimate="40.00") == []
+
+
+def test_clash_and_pending_leave_rules_over_findings() -> None:
+    """The availability rules already leave out a clashing stylist, so the clash conflict is a re-check: it fires only when
+    the findings say a stylist was removed at the last look. Pure rule test over stored findings."""
+    from app.services.agents.business.orchestrator import _case_conflicts, _escalations
+
+    def case(**booking: Any) -> dict[str, Any]:
+        base = {"starts_at": "2031-03-04T10:00", "candidate_staff_ids": ["a"]}
+        return {
+            "scenario": "S2",
+            "title": "t",
+            "findings": {"appointments": [base | booking], "reason": "x"},
+        }
+
+    assert [c.kind for c in _case_conflicts(case(), {})] == []
+    clash = _case_conflicts(case(clashing_staff_ids=["b"]), {})
+    assert [c.kind for c in clash] == ["reassign_vs_clashing_booking"]
+    assert [e.code for e in _escalations(case(clashing_staff_ids=["b"]), [], clash, 1)] == [
+        "booking_clash"
+    ]
+    pend = _case_conflicts(case(leave_pending_staff_ids=["a"]), {})
+    assert [c.kind for c in pend] == ["reassign_vs_pending_leave"]

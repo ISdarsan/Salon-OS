@@ -1,0 +1,178 @@
+[
+ {
+  "m": "GET",
+  "p": "/context",
+  "enf": "authenticated",
+  "perm": []
+ },
+ {
+  "m": "GET",
+  "p": "/health",
+  "enf": "public",
+  "perm": []
+ },
+ {
+  "m": "GET",
+  "p": "/me",
+  "enf": "authenticated",
+  "perm": []
+ },
+ {
+  "m": "POST",
+  "p": "/portal/enroll",
+  "enf": "authenticated",
+  "perm": []
+ },
+ {
+  "m": "GET",
+  "p": "/ready",
+  "enf": "public",
+  "perm": []
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/appointments/exceptions",
+  "enf": "route",
+  "perm": [
+   "report.operations"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/appointments/peak-times",
+  "enf": "route",
+  "perm": [
+   "report.operations"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/appointments/summary",
+  "enf": "route",
+  "perm": [
+   "report.operations"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/customers/membership",
+  "enf": "route",
+  "perm": [
+   "report.operations"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/customers/retention",
+  "enf": "route",
+  "perm": [
+   "report.operations"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/customers/summary",
+  "enf": "route",
+  "perm": [
+   "report.operations"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/experience/summary",
+  "enf": "route",
+  "perm": [
+   "complaint.read",
+   "review.read"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/experience/trends",
+  "enf": "route",
+  "perm": [
+   "complaint.read",
+   "review.read"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/financial/cancellations",
+  "enf": "route",
+  "perm": [
+   "report.financial"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/financial/payments",
+  "enf": "route",
+  "perm": [
+   "report.financial"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/financial/profitability",
+  "enf": "route",
+  "perm": [
+   "report.financial"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/financial/materials-margin",
+  "enf": "route",
+  "perm": [
+   "report.financial"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/financial/receivables",
+  "enf": "route",
+  "perm": [
+   "report.financial"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/financial/revenue-by-service",
+  "enf": "route",
+  "perm": [
+   "report.financial"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/financial/tax",
+  "enf": "route",
+  "perm": [
+   "report.financial"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/inventory/reorder",
+  "enf": "route",
+  "perm": [
+   "inventory.report"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/inventory/summary",
+  "enf": "route",
+  "perm": [
+   "inventory.report"
+  ]
+ },
+ {
+  "m": "GET",
+  "p": "/organizations/{organization_id}/reports/inventory/wastage",
+  "enf": "route",
+  "perm": [
+   "inventory.report"
+  ]
+ }
+]
