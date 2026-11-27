@@ -131,6 +131,7 @@ export type ReportKey =
   | 'financial-tax'
   | 'financial-cancellations'
   | 'financial-profitability'
+  | 'financial-materials-margin'
   | 'appointments-summary'
   | 'appointments-peak-times'
   | 'appointments-exceptions'

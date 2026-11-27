@@ -1016,10 +1016,116 @@ def profitability(
     )
 
 
+def materials_margin(
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    period: Period,
+    branches: Sequence[uuid.UUID] | None,
+) -> ReportResult:
+    """Branch revenue less the cost of materials used. It reads NO payroll and NO expense data, so a Manager may see it.
+
+    Needs report.financial (revenue) and inventory.report (stock cost) per branch; a branch lacking either is listed as hidden,
+    never shown with a partial number."""
+    base = financial_scope(session, ctx, org, branches)
+    stock_scope = sub_scope(session, ctx, org, Perm.INVENTORY_REPORT, base, need_timezone=True)
+    shown = {b.id for b in stock_scope.branches}
+    scope = ReportScope(org, tuple(b for b in base.branches if b.id in shown), base.excluded)
+    completeness: list[Completeness] = []
+    hidden = [b.name for b in base.branches if b.id not in shown]
+    if hidden:
+        completeness.append(
+            warn(
+                "materials_permissions",
+                "The materials margin needs revenue and inventory report access for a branch; not shown for: "
+                + ", ".join(hidden),
+            )
+        )
+    cur = billing_totals(session, scope, period)
+    usage = stockcost.usage_cost(session, stock_scope, period)
+    names = scope.names()
+    rows: list[dict[str, str | None]] = []
+    sums = {"rev": ZERO, "stock": ZERO}
+    for branch in scope.branches:
+        b = branch.id
+        rev = cur["net_revenue"].get(b, ZERO)
+        stock = usage.cost_by_branch.get(b, ZERO)
+        sums["rev"] += rev
+        sums["stock"] += stock
+        rows.append(
+            {
+                "branch": names[b],
+                "net_revenue_ex_gst": money(rev),
+                "material_cost": money(stock),
+                "materials_margin": money(rev - stock),
+            }
+        )
+    completeness += [
+        warn(
+            "not_profit",
+            "This is revenue less the cost of materials only. It is NOT profit: staff pay, expenses and overhead are not in it.",
+        ),
+        warn(
+            "uncosted_stock",
+            "Material cost covers costed products only. "
+            f"{usage.uncosted_products} product(s) used or sold in the period have no cost and are not valued; "
+            f"{usage.partial_products} product(s) are valued on part of their receipts.",
+        ),
+        info(
+            "refund_estimate",
+            "Revenue is reduced by the refund GST estimate (pro rata per refund row).",
+        ),
+    ]
+    metrics = [
+        metric(
+            "net_revenue_ex_gst",
+            money(sums["rev"]),
+            basis="billed less refund reversal (estimate)",
+            estimate=True,
+        ),
+        metric("stock_cost", money(sums["stock"]), basis="costed products only"),
+        metric(
+            "materials_margin",
+            money(sums["rev"] - sums["stock"]) if not scope.empty else None,
+            basis="revenue less material cost",
+            estimate=True,
+            note="Not profit.",
+        ),
+    ]
+    tables = [
+        table(
+            "materials_margin_by_branch",
+            "Revenue and material cost by branch",
+            [
+                col("branch", "Branch"),
+                col("net_revenue_ex_gst", "Net revenue ex-GST", "money"),
+                col("material_cost", "Material cost", "money"),
+                col("materials_margin", "Revenue less material cost", "money"),
+            ],
+            rows,
+            chart="bar",
+            x="branch",
+            series=["net_revenue_ex_gst", "materials_margin"],
+        ),
+    ]
+    return envelope(
+        report="financial.materials_margin",
+        title="Revenue less material cost",
+        basis="Billed revenue and costed stock usage; not profit",
+        period=period,
+        scope=scope,
+        metrics=metrics,
+        tables=tables,
+        completeness=completeness,
+        keys=["materials_margin", "net_revenue_ex_gst", "stock_cost"],
+    )
+
+
 __all__ = [
     "billing_totals",
     "cancellations",
     "financial_scope",
+    "materials_margin",
     "payments",
     "profitability",
     "receivables",

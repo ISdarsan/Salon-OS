@@ -84,6 +84,7 @@ export const reportsStrings = {
         tax: 'GST',
         cancellations: 'Cancellations',
         profitability: 'Operating margin',
+        materialsMargin: 'Revenue less materials',
       },
       appointments: {
         title: 'Appointment reports',

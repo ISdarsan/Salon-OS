@@ -244,6 +244,15 @@ CATALOGUE: dict[str, Definition] = dict(
             "Only costed products; uncosted usage is counted and flagged, never valued at zero silently.",
         ),
         _d(
+            "materials_margin",
+            "Revenue less material cost",
+            "net revenue ex-GST - direct stock cost",
+            "see the metrics above",
+            "mixed (each part keeps its own rule)",
+            "per branch; reads no payroll and no expense data",
+            "NOT profit. Excludes uncosted stock, staff pay, operating expenses, overhead, GST payable and input credit.",
+        ),
+        _d(
             "operating_margin",
             "Operating margin (management estimate)",
             "net revenue ex-GST - direct stock cost - payroll cost - operating expenses",

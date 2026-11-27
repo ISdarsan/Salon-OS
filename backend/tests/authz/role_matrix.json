@@ -129,6 +129,7 @@
  "GET /organizations/{organization_id}/reports/experience/summary": "YY-Y--",
  "GET /organizations/{organization_id}/reports/experience/trends": "YY-Y--",
  "GET /organizations/{organization_id}/reports/financial/cancellations": "YY-Y--",
+ "GET /organizations/{organization_id}/reports/financial/materials-margin": "YY-Y--",
  "GET /organizations/{organization_id}/reports/financial/payments": "YY-Y--",
  "GET /organizations/{organization_id}/reports/financial/profitability": "YY-Y--",
  "GET /organizations/{organization_id}/reports/financial/receivables": "YY-Y--",

@@ -72,8 +72,17 @@ class Decision(Strict):
     limitations: list[str] = Field(default_factory=list, max_length=3)
 
 
-class DraftJudgement(Judgement):
+class DraftJudgement(Strict):
+    """Like Judgement, but `draft` is asked for right after `ref`: a small model fills the field it reaches first, and
+    with the draft last it tended to spend its words in `note` and leave the draft empty (draft-diagnosis, D-085)."""
+
+    ref: str = Field(max_length=64)
     draft: str = Field(default="", max_length=520)
+    priority: Literal["high", "medium", "low"]
+    propose: bool
+    note: str = ShortText
+    uncertainty: str = Field(default="", max_length=180)
+    confidence: Literal["high", "medium", "low"]
 
 
 class DraftDecision(Strict):

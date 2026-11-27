@@ -75,6 +75,7 @@ export function FinancialReportPage() {
       sections={[
         { key: 'financial-summary', label: 'reports.pages.financial.summary' },
         { key: 'financial-profitability', label: 'reports.pages.financial.profitability' },
+        { key: 'financial-materials-margin', label: 'reports.pages.financial.materialsMargin' },
         { key: 'financial-payments', label: 'reports.pages.financial.payments' },
         { key: 'financial-receivables', label: 'reports.pages.financial.receivables' },
         { key: 'financial-revenue-by-service', label: 'reports.pages.financial.service' },

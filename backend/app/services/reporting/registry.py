@@ -55,6 +55,7 @@ REPORTS: dict[str, ReportSpec] = {
         _spec("financial-tax", financial.tax, FIN, audited=True),
         _spec("financial-cancellations", financial.cancellations, FIN, audited=True),
         _spec("financial-profitability", financial.profitability, FIN, audited=True),
+        _spec("financial-materials-margin", financial.materials_margin, FIN, audited=True),
         _spec("appointments-summary", appointments.summary, OPS),
         _spec("appointments-peak-times", appointments.peak_times, OPS),
         _spec("appointments-exceptions", appointments.exceptions, OPS),

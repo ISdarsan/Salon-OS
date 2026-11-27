@@ -86,7 +86,7 @@ def _s2(f: dict[str, Any], agent: str) -> tuple[str, list[Candidate], str]:
     base = f"{len(f['appointments'])} booking(s) are affected."
     task = (
         "Write ONE short, calm draft message to the affected customers saying their stylist is unavailable and a "
-        "colleague will confirm the new arrangement. Do not name times, prices or compensation."
+        "colleague will confirm the new arrangement. Put that message in the 'draft' field; 'note' is only one sentence on why. Do not name times, prices or compensation."
     )
     return task, [_one("n1", "customer_notice", facts, base)], "draft"
 
@@ -154,7 +154,7 @@ def _s5(f: dict[str, Any], agent: str) -> tuple[str, list[Candidate], str]:
     ]
     task = (
         "Rank who to contact first. For a customer with marketing_consent true write a short friendly draft inviting "
-        "them back to book; leave the draft empty when consent is false. Do not mention prices or discounts."
+        "them back to book; leave the draft empty when consent is false. The message goes in the 'draft' field; 'note' is only one sentence on why. Do not mention prices or discounts."
     )
     return task, cands, "draft"
 

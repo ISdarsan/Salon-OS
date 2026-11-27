@@ -278,3 +278,33 @@ def test_sql_aggregation_sources_contain_no_float_arithmetic() -> None:
     root = Path(__file__).resolve().parent.parent / "app" / "services" / "reporting"
     offenders = [p.name for p in root.glob("*.py") if "float(" in p.read_text(encoding="utf-8")]
     assert offenders == []
+
+
+def test_the_manager_sees_revenue_less_material_cost_and_no_payroll_or_expense_data(
+    api6: Api, world: World, rp: Rp, admin: Connection
+) -> None:
+    api = api6
+    manager = _money_report(api, world.manager_a1, "financial-materials-margin")
+    assert [b["name"] for b in manager["branches"]] == ["Test Branch A1"]
+    keys = {m["key"] for m in manager["metrics"]}
+    assert {"net_revenue_ex_gst", "stock_cost", "materials_margin"} <= keys
+    columns = {str(k).lower() for r in manager["tables"][0]["rows"] for k in r}
+    assert columns == {"branch", "net_revenue_ex_gst", "material_cost", "materials_margin"}
+    assert not any(w in k for k in keys for w in ("payroll", "salary", "expense", "profit"))
+    row = manager["tables"][0]["rows"][0]
+    assert Decimal(row["materials_margin"]) == Decimal(row["net_revenue_ex_gst"]) - Decimal(
+        row["material_cost"]
+    )
+    assert any(c["code"] == "not_profit" for c in manager["completeness"])
+    # no revenue right, or no inventory report right, for the branch: the branch is hidden, never half shown
+    no_stock = add_custom_role(
+        admin,
+        world,
+        key="rp_mm_no_stock",
+        permissions=["report.financial", "branch.read"],
+        branch=world.branch_a1,
+        label="rp_mm_no_stock",
+    )
+    hidden = _money_report(api, no_stock, "financial-materials-margin")
+    assert hidden["branches"] == []
+    assert any(c["code"] == "materials_permissions" for c in hidden["completeness"])

@@ -3700,6 +3700,18 @@
  },
  {
   "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/materials-margin",
+  "handler": "report_financial_materials_margin",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
   "path": "/organizations/{organization_id}/reports/financial/receivables",
   "handler": "report_financial_receivables",
   "action": "View",
