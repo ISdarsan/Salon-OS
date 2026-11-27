@@ -12,8 +12,8 @@ from app.models import Branch, BranchBusinessHours, BranchClosure
 from app.repositories.branches import BranchRepository
 from app.schemas.branch import (
     BranchCreate,
-    BranchUpdate,
     BranchReadiness,
+    BranchUpdate,
     BusinessHoursDay,
     BusinessHoursRead,
     BusinessHoursWrite,
@@ -80,9 +80,12 @@ def update_branch(
         raise ForbiddenError()
     branch = _branch(session, organization_id, branch_id)
     changes = data.model_dump(exclude_unset=True)
-    if "timezone" in changes and changes["timezone"] is not None:
-        if load_timezone(changes["timezone"]) is None:
-            raise UnprocessableError(f"'{changes['timezone']}' is not a known IANA time zone.")
+    if (
+        "timezone" in changes
+        and changes["timezone"] is not None
+        and load_timezone(changes["timezone"]) is None
+    ):
+        raise UnprocessableError(f"'{changes['timezone']}' is not a known IANA time zone.")
     try:
         with session.begin_nested():
             for field, value in changes.items():

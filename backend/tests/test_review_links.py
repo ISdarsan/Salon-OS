@@ -30,7 +30,7 @@ GOOGLE = "https://g.page/r/synthetic-salon/review"
 
 
 def _settings() -> Settings:
-    return Settings(_env_file=None, environment="test", public_booking_enabled=True)  # type: ignore[call-arg]
+    return Settings(_env_file=None, environment="test", public_booking_enabled=True)
 
 
 @pytest.fixture
@@ -265,7 +265,7 @@ def test_forged_expired_used_and_unknown_links_answer_alike(
     body, _, signature = token.partition(".")
     forged = f"{body}.{'0' * len(signature)}"
     other_secret = sec.sign_review_token(
-        Settings(_env_file=None, environment="test", public_link_secret="x" * 40),  # type: ignore[call-arg]
+        Settings(_env_file=None, environment="test", public_link_secret="x" * 40),
         uuid.uuid4(),
         datetime.now(UTC) + timedelta(days=1),
     )

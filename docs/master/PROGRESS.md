@@ -45,6 +45,7 @@ Resume rule: if the owner types `continue`, read this file and the final prompt,
 * **Task 2:** `docs/master/ROLE_FEATURE_AUDIT.md` added from navigation, route guards, FastAPI authz registry, role bundles and matrix. It includes per-role feature tables, suggested missing/unneeded items, priorities and owner questions. Live-screen checks are marked where not run.
 * **Task 3:** `scripts/endpoint_coverage.py` now matches HTTP method and normalized full path, and adds a reverse frontend-to-backend check. The generated report must be reviewed as a real gap report; dynamic URL helpers still need parser follow-up and are not accepted as “0 gaps”.
 * **Task 4:** backend `mypy app tests` passes with no issues in 378 source files. Fixes were type annotations/test typing only; no assertions or safeguards were weakened.
+* **Task 5:** frontend Nginx template now provides CSP/configurable API and sign-in origins plus security headers. `pip-audit`: no known vulnerabilities; `npm audit --audit-level=moderate`: 0 vulnerabilities. Docker is not installed, so image build/smoke tests were not run. Local backend Ruff checks and frontend lint/typecheck pass; frontend lint has existing Fast Refresh warnings only.
 
 ## Blockers / open items
 * **Credential rotation (D-017):** hard blocker before real data, any push, deployment, staging or other users. Do not connect to the hosted database.

@@ -1064,6 +1064,26 @@
   "note": ""
  },
  {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/today",
+  "handler": "today_view",
+  "action": "View",
+  "enforcement": "handler",
+  "permissions": ["attendance.read", "leave.read", "schedule.read"],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/branches/{branch_id}",
+  "handler": "update_branch",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": ["branch.manage"],
+  "level": "org",
+  "note": ""
+ },
+ {
   "method": "POST",
   "path": "/organizations/{organization_id}/branches/{branch_id}/stock/entries",
   "handler": "record_entry",
