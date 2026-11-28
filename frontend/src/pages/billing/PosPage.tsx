@@ -107,7 +107,18 @@ function ServiceMenu({ pos }: { pos: Pos }) {
 
 /* ------------------------------------------------------------------ ticket */
 
-function TicketLine({ line, result, pos }: { line: CartLine; result: PreviewLine | undefined; pos: Pos }) {
+function TicketLine({
+  line,
+  result,
+  pos,
+  order = 0,
+}: {
+  line: CartLine
+  result: PreviewLine | undefined
+  pos: Pos
+  /** Position when the line was added: a later line pops in a beat after an earlier one, never on quantity changes. */
+  order?: number
+}) {
   const { t, i18n } = useTranslation()
   const [manual, setManual] = useState(false)
   const panelId = useId()
@@ -119,7 +130,10 @@ function TicketLine({ line, result, pos }: { line: CartLine; result: PreviewLine
   const open = manual || needsAttention
   const step = (delta: number) => pos.patchLine(line.key, { quantity: clamp(line.quantity + delta) })
   return (
-    <li className="space-y-2 rounded-xl border bg-background p-3">
+    <li
+      className="pop-in space-y-2 rounded-xl border bg-background p-3"
+      style={{ ['--i' as string]: Math.min(order, 4) }}
+    >
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 text-sm font-medium">{line.label}</p>
         <p className="text-sm font-semibold tabular-nums">
@@ -375,7 +389,13 @@ function Ticket({ pos }: { pos: Pos }) {
         {pos.cart.length > 0 ? (
           <ul className="space-y-2">
             {pos.cart.map((line, index) => (
-              <TicketLine key={line.key} line={line} result={quote?.lines.find((l) => l.index === index)} pos={pos} />
+              <TicketLine
+                key={line.key}
+                line={line}
+                result={quote?.lines.find((l) => l.index === index)}
+                pos={pos}
+                order={index}
+              />
             ))}
           </ul>
         ) : null}
