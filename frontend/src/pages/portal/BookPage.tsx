@@ -1,5 +1,5 @@
 import { PageHeader } from '@/components/ui/page-header'
-import { Check, CheckCircle2 } from 'lucide-react'
+import { CalendarClock, CheckCircle2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -151,55 +151,59 @@ export function BookPage() {
     )
   }
 
+  const currentIndex = STEPS.indexOf(step)
+
   return (
-    <section className="mx-auto max-w-2xl space-y-5">
+    <section className="mx-auto max-w-5xl space-y-6">
       <PageHeader title={t('cportal.nav.book')} description={t('cportal.book.intro')} />
       <LinkPendingNotice me={me.data} />
 
-      <ol className="flex items-center" aria-label={t('cportal.book.progress')}>
-        {STEPS.map((s, index) => {
-          const current = STEPS.indexOf(step)
-          const done = index < current
-          const active = index === current
-          return (
-            <li key={s} className="flex flex-1 items-center last:flex-none">
-              <div className="flex flex-col items-center gap-1.5">
-                <span
-                  aria-current={active ? 'step' : undefined}
-                  className={cn(
-                    'grid size-8 shrink-0 place-items-center rounded-full border text-xs font-semibold tabular-nums transition-colors duration-300',
-                    done && 'border-primary bg-primary text-primary-foreground',
-                    active && 'border-primary text-primary',
-                    !done && !active && 'border-border text-muted-foreground',
-                  )}
-                >
-                  {done ? <Check className="size-4" aria-hidden="true" /> : index + 1}
-                </span>
-                <span
-                  className={cn(
-                    'hidden text-[0.65rem] font-medium tracking-wide uppercase sm:block',
-                    active ? 'text-primary' : 'text-muted-foreground',
-                  )}
-                >
-                  {t(`cportal.book.steps.${s}`)}
-                </span>
-                <span className="sr-only">{t(`cportal.book.steps.${s}`)}</span>
-              </div>
-              {index < STEPS.length - 1 ? (
-                <span aria-hidden="true" className={cn('mx-2 h-px flex-1 transition-colors duration-500', done ? 'bg-primary' : 'bg-border')} />
-              ) : null}
-            </li>
-          )
-        })}
-      </ol>
-      <div className="space-y-0.5 sm:hidden">
-        <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-          {t('cportal.book.stepOf', { current: STEPS.indexOf(step) + 1, total: STEPS.length })}
-        </p>
+      {/* A running line, not a wizard of numbered circles: the whole journey stays readable at a glance, and the
+          appointment itself (not a step count) is the thing being built. */}
+      <div className="space-y-2">
+        <ol className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1" aria-label={t('cportal.book.progress')}>
+          {STEPS.filter((s) => s !== 'review').map((s, index, arr) => {
+            const stepIndex = STEPS.indexOf(s)
+            const reached = stepIndex <= currentIndex
+            const active = s === step
+            return (
+              <li key={s} className="flex items-baseline gap-2.5">
+                {(() => {
+                  const label = (
+                    <button
+                      type="button"
+                      disabled={!reached}
+                      aria-current={active ? 'step' : undefined}
+                      onClick={() => reached && go(s)}
+                      className={cn(
+                        'font-heading text-lg transition-colors disabled:cursor-default sm:text-xl',
+                        active ? 'text-foreground underline decoration-[var(--copper)] decoration-2 underline-offset-[0.3em]' : reached ? 'text-foreground/70 hover:text-foreground' : 'text-muted-foreground/50',
+                      )}
+                    >
+                      {t(`cportal.book.steps.${s}`)}
+                    </button>
+                  )
+                  // The current step's label is the page's one on-screen heading, so it stays discoverable to
+                  // assistive tech and keeps a real heading even though the step title is no longer a separate line.
+                  return active ? <h2 className="inline">{label}</h2> : label
+                })()}
+                {index < arr.length - 1 ? <span aria-hidden="true" className="text-muted-foreground/40">·</span> : null}
+              </li>
+            )
+          })}
+        </ol>
+        <div className="h-px w-full bg-border">
+          <div
+            className="h-px bg-primary transition-[width] duration-500 ease-out"
+            style={{ width: `${(Math.min(currentIndex, STEPS.length - 2) / (STEPS.length - 2)) * 100}%` }}
+          />
+        </div>
       </div>
-      <h2 className="hero-title text-2xl">{t(`cportal.book.steps.${step}`)}</h2>
 
-      <div key={step} className="reveal">
+      {step === 'review' ? <h2 className="font-heading text-lg sm:text-xl">{t('cportal.book.steps.review')}</h2> : null}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div key={step} className="reveal space-y-4 lg:order-1">
       {step === 'branch' ? (
         <div className="space-y-2">
           {branches.data?.length === 1 ? (
@@ -362,44 +366,8 @@ export function BookPage() {
       ) : null}
 
       {step === 'review' ? (
-        <div className="space-y-4">
-          <div className="flex overflow-hidden rounded-[1.75rem] border bg-card shadow-card">
-            {startsAt ? (
-              <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-0.5 bg-sidebar px-2 py-5 text-center text-sidebar-accent-foreground">
-                <span className="text-[0.6rem] font-semibold tracking-[0.14em] text-sidebar-primary uppercase">
-                  {new Intl.DateTimeFormat(i18n.language, { month: 'short', timeZone: zone }).format(new Date(startsAt))}
-                </span>
-                <span className="hero-title text-3xl leading-none">
-                  {new Intl.DateTimeFormat(i18n.language, { day: 'numeric', timeZone: zone }).format(new Date(startsAt))}
-                </span>
-              </div>
-            ) : null}
-            <dl className="min-w-0 flex-1 space-y-2.5 p-5 text-sm">
-              <div>
-                <dt className="text-xs tracking-wide text-muted-foreground uppercase">{t('cportal.book.reviewTime')}</dt>
-                <dd className="font-semibold">
-                  {startsAt
-                    ? `${formatDayIn(startsAt, zone, i18n.language)}, ${formatTimeIn(startsAt, zone, i18n.language)}`
-                    : '—'}
-                  {manual ? ` (${t('cportal.book.toBeConfirmed')})` : ''}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs tracking-wide text-muted-foreground uppercase">{t('cportal.book.reviewServices')}</dt>
-                <dd>{chosenServices.map((s) => s.name).join(', ')}</dd>
-              </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-2">
-                <div>
-                  <dt className="text-xs tracking-wide text-muted-foreground uppercase">{t('cportal.book.reviewBranch')}</dt>
-                  <dd>{branch?.name}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs tracking-wide text-muted-foreground uppercase">{t('cportal.book.reviewStylist')}</dt>
-                  <dd>{stylistName ?? t('cportal.book.noPreference')}</dd>
-                </div>
-              </div>
-            </dl>
-          </div>
+        <div className="space-y-4 rounded-2xl border border-dashed p-5">
+          <p className="text-sm text-muted-foreground">{t('cportal.book.reviewIntro')}</p>
           <div className="space-y-1.5">
             <label htmlFor="portal-note" className="text-sm font-medium">
               {t('booking.customerNote')}
@@ -416,32 +384,126 @@ export function BookPage() {
           <FormError error={failure} />
         </div>
       ) : null}
-      </div>
 
-      {problem ? (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      ) : null}
+          {problem ? (
+            <p role="alert" className="text-sm text-destructive">
+              {problem}
+            </p>
+          ) : null}
 
-      <div className="flex justify-between gap-2">
-        <Button
-          variant="outline"
-          disabled={step === 'branch'}
-          onClick={() => go(STEPS[Math.max(0, STEPS.indexOf(step) - 1)] ?? 'branch')}
-        >
-          {t('actions.previous')}
-        </Button>
-        {step === 'review' ? (
-          <Button size="lg" disabled={busy || me.data?.state === 'link_pending'} onClick={() => void submit()}>
-            {busy ? t('actions.saving') : t('cportal.book.send')}
-          </Button>
-        ) : (
-          <Button size="lg" onClick={next}>
-            {t('actions.next')}
-          </Button>
-        )}
+          <div className="flex justify-between gap-2 pt-2">
+            <Button
+              variant="outline"
+              disabled={step === 'branch'}
+              onClick={() => go(STEPS[Math.max(0, STEPS.indexOf(step) - 1)] ?? 'branch')}
+            >
+              {t('actions.previous')}
+            </Button>
+            {step === 'review' ? (
+              <Button size="lg" disabled={busy || me.data?.state === 'link_pending'} onClick={() => void submit()}>
+                {busy ? t('actions.saving') : t('cportal.book.send')}
+              </Button>
+            ) : (
+              <Button size="lg" onClick={next}>
+                {t('actions.next')}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* The appointment being composed, visible and growing from the very first choice - not a hidden state kept
+            back for a final "review" screen. */}
+        <aside className="lg:sticky lg:top-4 lg:order-2">
+          <LiveTicket
+            branchName={branch?.name}
+            services={chosenServices.map((s) => s.name)}
+            stylistName={stylistName}
+            startsAt={startsAt || null}
+            manual={!!manual}
+            zone={zone}
+            language={i18n.language}
+          />
+        </aside>
       </div>
     </section>
+  )
+}
+
+/**
+ * The booking's one constant: what has been chosen so far, filling in as the customer moves through the journey.
+ * Replaces a separate "review" screen with something present at every step.
+ */
+function LiveTicket({
+  branchName,
+  services,
+  stylistName,
+  startsAt,
+  manual,
+  zone,
+  language,
+}: {
+  branchName: string | undefined
+  services: string[]
+  stylistName: string | undefined
+  startsAt: string | null
+  manual: boolean
+  zone: string
+  language: string
+}) {
+  const { t, i18n } = useTranslation()
+  const hasAnything = !!branchName || services.length > 0 || !!stylistName || !!startsAt
+  return (
+    <div className="overflow-hidden rounded-[1.75rem] border bg-card shadow-card">
+      {startsAt ? (
+        <div className="flex items-center gap-4 bg-sidebar px-5 py-4 text-sidebar-accent-foreground">
+          <div className="flex flex-col items-center leading-none">
+            <span className="text-[0.6rem] font-semibold tracking-[0.14em] text-sidebar-primary uppercase">
+              {new Intl.DateTimeFormat(language, { month: 'short', timeZone: zone }).format(new Date(startsAt))}
+            </span>
+            <span className="hero-title text-3xl">
+              {new Intl.DateTimeFormat(language, { day: 'numeric', timeZone: zone }).format(new Date(startsAt))}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <p className="font-semibold">{formatTimeIn(startsAt, zone, i18n.language)}</p>
+            <p className="truncate text-xs text-sidebar-foreground/70">
+              {formatDayIn(startsAt, zone, i18n.language)}
+              {manual ? ` · ${t('cportal.book.toBeConfirmed')}` : ''}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 border-b bg-muted/40 px-5 py-4">
+          <CalendarClock className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">{t('cportal.book.ticketPending')}</p>
+        </div>
+      )}
+      <dl className="space-y-3 p-5 text-sm">
+        {!hasAnything ? (
+          <p className="text-sm text-muted-foreground">{t('cportal.book.ticketEmpty')}</p>
+        ) : (
+          <>
+            {branchName ? (
+              <div>
+                <dt className="text-xs tracking-wide text-muted-foreground uppercase">{t('cportal.book.reviewBranch')}</dt>
+                <dd>{branchName}</dd>
+              </div>
+            ) : null}
+            {services.length > 0 ? (
+              <div>
+                <dt className="text-xs tracking-wide text-muted-foreground uppercase">{t('cportal.book.reviewServices')}</dt>
+                <dd>{services.join(', ')}</dd>
+              </div>
+            ) : null}
+            {stylistName ? (
+              <div>
+                <dt className="text-xs tracking-wide text-muted-foreground uppercase">{t('cportal.book.reviewStylist')}</dt>
+                <dd>{stylistName}</dd>
+              </div>
+            ) : null}
+          </>
+        )}
+      </dl>
+    </div>
   )
 }
