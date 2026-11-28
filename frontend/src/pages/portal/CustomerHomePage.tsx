@@ -38,7 +38,7 @@ export function CustomerHomePage() {
   return (
     <section className="page-enter space-y-14">
       {/* No boxed hero: the opening is built from type, rhythm and a single rule, not a filled panel. */}
-      <div className="grid gap-10 border-b pb-10 lg:grid-cols-[minmax(0,1fr)_1px_18rem] lg:items-end lg:gap-10">
+      <div className="grid gap-10 border-b pb-10 lg:grid-cols-[minmax(0,1fr)_1px_18rem] lg:items-start lg:gap-10">
         <div className="max-w-xl space-y-6">
           {current?.name ? (
             <p className="reveal flex items-center gap-3 text-xs font-semibold tracking-[0.22em] text-muted-foreground uppercase" style={{ ['--i' as string]: 0 }}>
