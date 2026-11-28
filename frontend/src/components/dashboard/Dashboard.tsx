@@ -74,14 +74,20 @@ export function Dashboard({ role }: { role: RoleKey }) {
     month: 'long',
   }).format(now)
 
-  // The team panel reads two sources (attendance and today's bookings); each is used only where it is permitted.
+  // The team panel reads three sources: attendance, today's bookings, and the richer reconciled Today summary it
+  // prefers when available. All three must settle before rendering, or a slower Today call would make the panel
+  // flash the plainer TeamList fallback (wrongly, and sometimes wrongly empty) while Today is still in flight.
+  // A Today-specific error is not fatal here: TeamList is a perfectly good fallback, so only attendance/todays errors
+  // fail the whole panel.
   const team: ResourceState<true> = {
     data: true,
-    loading: (data.canAttendance && data.attendance.loading) || (data.canSchedule && data.todays.loading),
+    loading:
+      (data.canAttendance && data.attendance.loading) || (data.canSchedule && data.todays.loading) || data.today.loading,
     error: (data.canAttendance ? data.attendance.error : null) ?? (data.canSchedule ? data.todays.error : null),
     reload: () => {
       data.attendance.reload()
       data.todays.reload()
+      data.today.reload()
     },
   }
   const pending = data.pendingBookings.data ?? 0
