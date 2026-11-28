@@ -346,6 +346,7 @@ export const en = {
     appointmentConflict: 'That stylist already has an appointment at that time.',
     stylistUnavailable: 'That stylist is not available at that time.',
     slotUnavailable: 'That time is no longer available. Please choose another time.',
+    outsideBusinessHours: 'The branch is closed at that time. Please choose a time within business hours.',
     linkPending: 'The salon is still confirming your account. You can do this once that is done.',
     server: 'The server had a problem. Please try again shortly.',
     details: 'Details: {{message}}',

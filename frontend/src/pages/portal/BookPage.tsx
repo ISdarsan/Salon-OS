@@ -111,6 +111,9 @@ export function BookPage() {
         availability.reload()
         setStep('time')
       }
+      if (error instanceof ApiError && error.code === 'outside_business_hours') {
+        setStep('time')
+      }
     } finally {
       setBusy(false)
     }
