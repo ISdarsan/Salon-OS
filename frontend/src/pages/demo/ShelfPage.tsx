@@ -1,5 +1,5 @@
 import { Camera } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { DataBoundary } from '@/components/DataBoundary'
@@ -177,7 +177,14 @@ function Zones({ org, branch }: { org: string; branch: string }) {
 function Upload({ org, branch, onUploaded }: { org: string; branch: string; onUploaded: () => void }) {
   const { t } = useTranslation()
   const [file, setFile] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
   const action = useAction()
+  useEffect(() => {
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!file) return
@@ -186,31 +193,49 @@ function Upload({ org, branch, onUploaded }: { org: string; branch: string; onUp
       .then((ok) => {
         if (ok) {
           setFile(null)
+          setPreview(null)
           onUploaded()
         }
       })
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border bg-card p-5 shadow-card">
-      <h2 className="text-base font-semibold">{t('demo.shelf.uploadTitle')}</h2>
-      <p className="text-sm text-muted-foreground">{t('demo.shelf.uploadHelp')}</p>
-      <label className="block text-sm font-medium">
-        {t('demo.shelf.file')}
-        <input
-          type="file"
-          accept="image/jpeg,image/png"
-          className="mt-1 block w-full text-sm"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        />
-      </label>
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={action.busy || !file}>
-          <Camera className="mr-2 h-4 w-4" aria-hidden />
-          {t('demo.shelf.upload')}
-        </Button>
-        {action.done ? <span role="status">{t('demo.shelf.uploaded')}</span> : null}
+    <form onSubmit={submit} className="grid gap-4 rounded-3xl border bg-card p-5 shadow-card md:grid-cols-[minmax(0,1fr)_240px]">
+      <div className="space-y-3">
+        <p className="text-xs font-medium tracking-[0.14em] text-[var(--copper)] uppercase">Real photo input</p>
+        <h2 className="text-xl font-semibold">{t('demo.shelf.uploadTitle')}</h2>
+        <p className="max-w-xl text-sm text-muted-foreground">{t('demo.shelf.uploadHelp')}</p>
+        <label className="block text-sm font-medium">
+          {t('demo.shelf.file')}
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            className="mt-2 block w-full rounded-xl border bg-background px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-sm file:font-medium"
+            onChange={(e) => {
+              const next = e.target.files?.[0] ?? null
+              setFile(next)
+              if (!next) setPreview(null)
+            }}
+          />
+        </label>
+        <div className="flex items-center gap-3">
+          <Button type="submit" disabled={action.busy || !file}>
+            <Camera className="mr-2 h-4 w-4" aria-hidden />
+            {t('demo.shelf.upload')}
+          </Button>
+          {action.done ? <span role="status">{t('demo.shelf.uploaded')}</span> : null}
+        </div>
+        <FormError error={action.failure} />
       </div>
-      <FormError error={action.failure} />
+      <div className="grid min-h-44 place-items-center overflow-hidden rounded-2xl border bg-[var(--sunken)]">
+        {preview ? (
+          <img src={preview} alt="Selected shelf photo preview" className="h-44 w-full object-contain" />
+        ) : (
+          <div className="px-5 text-center">
+            <Camera className="mx-auto size-7 text-muted-foreground" aria-hidden="true" />
+            <p className="mt-2 text-xs text-muted-foreground">Preview appears here</p>
+          </div>
+        )}
+      </div>
     </form>
   )
 }
@@ -233,6 +258,7 @@ function ShelfBody({ org, branch, language }: { org: string; branch: string; lan
   const { t } = useTranslation()
   const photos = useResource((signal) => visionApi.photos(org, branch, signal), [org, branch], !!org)
   const accuracy = useResource((signal) => visionApi.accuracy(org, branch, signal), [org, branch], !!org)
+  const retry = useAction()
   const when = (iso: string) => new Date(iso).toLocaleString(language)
   return (
     <div className="space-y-5">
@@ -264,6 +290,18 @@ function ShelfBody({ org, branch, language }: { org: string; branch: string; lan
                     <Badge variant={p.status === 'done' ? 'default' : 'outline'}>
                       {t(`demo.shelf.photoStatus.${p.status}`, { defaultValue: p.status })}
                     </Badge>
+                    {p.status === 'failed' ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={retry.busy}
+                        onClick={() =>
+                          void retry.run(() => visionApi.retry(org, branch, p.id)).then((ok) => ok && photos.reload())
+                        }
+                      >
+                        Retry
+                      </Button>
+                    ) : null}
                     <Link className="underline underline-offset-4" to={photoPath(p.id)}>
                       {t('demo.shelf.open')}
                     </Link>

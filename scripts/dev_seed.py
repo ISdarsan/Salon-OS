@@ -467,10 +467,10 @@ def _leave_and_scenarios(c, org, people, customers, service_ids, variants, today
             {"o": org, "b": d1, "p": shampoo, "u": admin_profile},
         )
     # S4: branch Two holds 300 g of colour; seven colour bookings in the next days need 420 g
+    # five different working days: moving a Sunday onto Monday would double-book a stylist
+    working_days = [d for d in (today + timedelta(days=i) for i in range(1, 8)) if d.weekday() != 6][:5]
     for n in range(7):
-        day = today + timedelta(days=1 + n % 5)
-        while day.weekday() == 6:
-            day += timedelta(days=1)
+        day = working_days[n % 5]
         member = people["staff"][f"staff_d2_{1 + n % 3}"]
         _appointment(
             c, org, d2, customers[1 + n], member["id"], service_ids["Hair colour"], variants["Hair colour"],

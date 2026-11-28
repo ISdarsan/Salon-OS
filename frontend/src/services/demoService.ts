@@ -26,6 +26,8 @@ export const visionApi = {
     apiRequest<ShelfPhoto>('POST', `${branch(o, b)}/shelf-photos`, { rawBody: file }),
   photos: (o: string, b: string, signal?: AbortSignal) =>
     apiGet<ShelfPhoto[]>(`${branch(o, b)}/shelf-photos`, signal ? { signal } : {}),
+  retry: (o: string, b: string, photoId: string) =>
+    apiPost<ShelfPhoto>(`${branch(o, b)}/shelf-photos/${photoId}/retry`, {}),
   photo: (o: string, b: string, photoId: string, signal?: AbortSignal) =>
     apiGet<ShelfPhotoDetail>(`${branch(o, b)}/shelf-photos/${photoId}`, signal ? { signal } : {}),
   /** The private image needs the caller's token, so it is fetched (not an <img src>) and shown from a temporary URL. */

@@ -1,3 +1,4 @@
+import { Bot, Eye, ShieldCheck, Workflow } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
@@ -105,6 +106,39 @@ function Progress({ detail }: { detail: CaseDetail }) {
           ) : null}
         </div>
       ))}
+    </section>
+  )
+}
+
+function FlowStrip({ detail }: { detail: CaseDetail }) {
+  const agentDone = detail.steps.some((step) => step.status === 'completed')
+  const hasProposal = detail.proposals.length > 0
+  const approved = detail.proposals.some((proposal) => proposal.status === 'approved')
+  const steps = [
+    { icon: Eye, label: 'Event', detail: 'Code detected', active: true },
+    { icon: Workflow, label: 'Orchestrator', detail: detail.oversight ? 'Trace recorded' : 'Waiting', active: !!detail.oversight },
+    { icon: Bot, label: 'Actual agents', detail: agentDone ? 'Steps completed' : detail.status, active: agentDone },
+    { icon: Eye, label: 'Finding', detail: `${Object.keys(detail.findings).length} facts`, active: Object.keys(detail.findings).length > 0 },
+    { icon: ShieldCheck, label: 'Approval', detail: approved ? 'Approved' : hasProposal ? 'Pending' : 'Not proposed', active: hasProposal },
+  ]
+  return (
+    <section className="overflow-hidden rounded-3xl border bg-card p-4 shadow-card md:p-5" aria-label="Agent workflow">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {steps.map((step, index) => (
+          <div key={step.label} className="relative">
+            {index < steps.length - 1 ? (
+              <div aria-hidden="true" className="absolute top-5 left-[calc(50%+24px)] hidden h-px w-[calc(100%-48px)] bg-border lg:block" />
+            ) : null}
+            <div className="reveal relative z-10 flex min-h-24 flex-col items-center justify-center rounded-2xl border bg-background px-3 text-center" style={{ ['--i' as string]: index }}>
+              <span className={step.active ? 'grid size-10 place-items-center rounded-full bg-[var(--copper)]/12 text-[var(--copper)]' : 'grid size-10 place-items-center rounded-full bg-muted text-muted-foreground'}>
+                <step.icon className="size-5" aria-hidden="true" />
+              </span>
+              <p className="mt-2 text-xs font-semibold">{step.label}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{step.detail}</p>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }
@@ -231,21 +265,26 @@ export function ScenarioCasePage() {
               {start.done ? <span role="status">{t('demo.case.started')}</span> : null}
             </div>
             <FormError error={start.failure} />
+            <FlowStrip detail={c} />
             <section
-              className="space-y-2 rounded-2xl border bg-card p-4 shadow-card"
+              className="relative overflow-hidden rounded-3xl border bg-card p-5 shadow-card"
               aria-labelledby="findings-heading"
             >
-              <h2 id="findings-heading" className="text-base font-semibold">
-                {t('demo.case.findings')}
-              </h2>
-              <p className="text-xs text-muted-foreground">{t('demo.case.findingsHelp')}</p>
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              <div aria-hidden="true" className="absolute top-0 right-0 h-28 w-28 rounded-bl-full bg-[var(--copper)]/6" />
+              <div className="relative">
+                <p className="text-xs font-medium tracking-[0.14em] text-[var(--copper)] uppercase">Deterministic facts</p>
+                <h2 id="findings-heading" className="mt-1 text-xl font-semibold">
+                  {t('demo.case.findings')}
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">{t('demo.case.findingsHelp')}</p>
+              </div>
+              <dl className="relative mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {Object.entries(c.findings)
                   .filter(([, v]) => typeof v !== 'object' || v === null)
                   .map(([k, v]) => (
-                    <div key={k} className="flex gap-2">
-                      <dt className="text-muted-foreground">{humanize(k)}</dt>
-                      <dd className="font-medium">{show(v)}</dd>
+                    <div key={k} className="rounded-xl border bg-background px-3 py-2.5">
+                      <dt className="text-xs text-muted-foreground">{humanize(k)}</dt>
+                      <dd className="mt-0.5 font-semibold tabular-nums">{show(v)}</dd>
                     </div>
                   ))}
               </dl>

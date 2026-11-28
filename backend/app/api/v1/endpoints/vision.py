@@ -116,6 +116,17 @@ def upload_photo(
     return service.upload_photo(session, ctx, settings, organization_id, branch_id, data)
 
 
+@router.post("/shelf-photos/{photo_id}/retry", response_model=PhotoRead)
+def retry_photo(
+    organization_id: uuid.UUID,
+    branch_id: uuid.UUID,
+    photo_id: uuid.UUID,
+    ctx: Adjuster,
+    session: Db,
+) -> ShelfPhoto:
+    return service.retry_photo(session, ctx, organization_id, branch_id, photo_id)
+
+
 @router.get("/shelf-photos", response_model=list[PhotoRead], summary="Recent shelf photos")
 def list_photos(
     organization_id: uuid.UUID,

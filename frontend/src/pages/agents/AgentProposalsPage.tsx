@@ -36,6 +36,20 @@ export function AgentProposalsPage() {
   return (
     <section className="space-y-5">
       <PageHeader title={t('agents.proposals.title')} description={t('agents.proposals.description')} />
+      {resource.data ? (
+        <div className="reveal relative overflow-hidden rounded-3xl border bg-card p-5 shadow-card">
+          <div aria-hidden="true" className="absolute top-0 right-0 h-28 w-28 rounded-bl-full bg-[var(--copper)]/7" />
+          <p className="text-xs font-medium tracking-[0.14em] text-[var(--copper)] uppercase">Human decisions</p>
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+            <p className="hero-title text-3xl tabular-nums">{resource.data.total}</p>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              {status === 'pending'
+                ? 'These actions are proposals only. Nothing changes until approval and execution confirm.'
+                : 'Reviewed proposals and their recorded decisions.'}
+            </p>
+          </div>
+        </div>
+      ) : null}
       <div className="max-w-xs">
         <SelectField
           label={t('agents.proposals.showing')}

@@ -452,6 +452,32 @@ export function RunResultView({ result, nested = false }: { result: AgentResult;
 }
 
 /** A pending (or decided) proposal with the approve / reject controls this person is allowed to use (the server decides). */
+function ProposalEvidence({ proposal }: { proposal: Proposal }) {
+  const payload = proposal.payload
+  const entries: { label: string; value: string }[] = []
+  if (proposal.action_key === 'inventory.shelf_recount') {
+    if (payload.counted_units !== undefined) entries.push({ label: 'Detected count', value: String(payload.counted_units) })
+    if (payload.ledger_quantity !== undefined) entries.push({ label: 'Ledger quantity', value: String(payload.ledger_quantity) })
+  } else if (proposal.action_key === 'scheduling.reassign_booking') {
+    if (Array.isArray(payload.candidate_staff_ids)) entries.push({ label: 'Candidate stylists', value: String(payload.candidate_staff_ids.length) })
+  } else if (proposal.action_key === 'inventory.reorder_review') {
+    if (payload.shortfall !== undefined) entries.push({ label: 'Shortfall', value: String(payload.shortfall) })
+  } else if (proposal.action_key === 'cx.winback_offer') {
+    if (Array.isArray(payload.customer_ids)) entries.push({ label: 'Consented customers', value: String(payload.customer_ids.length) })
+  }
+  if (entries.length === 0) return null
+  return (
+    <dl className="grid gap-2 rounded-xl border bg-background p-3 text-sm sm:grid-cols-3">
+      {entries.map((entry) => (
+        <div key={entry.label}>
+          <dt className="text-xs text-muted-foreground">{entry.label}</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums">{entry.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 export function ProposalCard({
   proposal,
   org,
@@ -489,6 +515,7 @@ export function ProposalCard({
           <StatusChip status={proposal.status} />
         </div>
       </div>
+      <ProposalEvidence proposal={proposal} />
       <p className="text-xs text-muted-foreground">
         {t('agents.proposals.forAction')}: {humanize(proposal.action_key)} · {humanize(proposal.agent_key)}
       </p>

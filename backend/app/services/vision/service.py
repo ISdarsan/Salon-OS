@@ -244,6 +244,41 @@ def list_photos(
     )
 
 
+def retry_photo(
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    branch: uuid.UUID,
+    photo_id: uuid.UUID,
+) -> ShelfPhoto:
+    photo = session.scalars(
+        select(ShelfPhoto).where(
+            ShelfPhoto.organization_id == org,
+            ShelfPhoto.branch_id == branch,
+            ShelfPhoto.id == photo_id,
+            ShelfPhoto.status == "failed",
+        )
+    ).first()
+    if photo is None:
+        raise NotFoundError()
+    photo.status = "queued"
+    photo.reject_reason = None
+    photo.error_code = None
+    photo.processed_at = None
+    session.flush()
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="shelf_photo.retry",
+        resource_type="shelf_photo",
+        resource_id=photo.id,
+        organization_id=org,
+        branch_id=branch,
+        metadata={},
+    )
+    return photo
+
+
 def photo_observations(
     session: Session, org: uuid.UUID, photo_id: uuid.UUID
 ) -> list[dict[str, Any]]:

@@ -14,7 +14,7 @@ from typing import IO, Protocol
 from app.core.config import Settings
 from app.services.vision.counting import Detection
 
-REPLY_TIMEOUT_S = 120.0
+REPLY_TIMEOUT_S = 300.0
 START_TIMEOUT_S = 180.0
 
 

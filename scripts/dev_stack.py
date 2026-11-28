@@ -184,23 +184,29 @@ class CodeViewer(BaseHTTPRequestHandler):
 
 LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SalonOS test sign-in</title>
-<style>body{font-family:system-ui;max-width:42rem;margin:1.5rem auto;padding:0 1rem}li{margin:.4rem 0}
-button{font:inherit;padding:.6rem 1rem;min-height:44px;cursor:pointer}small{color:#555}</style></head><body>
-<h1>SalonOS test sign-in</h1>
-<p><b>Development only.</b> Pick a synthetic account. This page exists only while the local test stack runs.</p>
-<ul id="list" aria-live="polite">Loading...</ul>
+<style>
+:root{color-scheme:light;font-family:"Geist Variable",system-ui,sans-serif;background:#f6f1e7;color:#30271f}
+*{box-sizing:border-box}body{min-height:100vh;margin:0;background:radial-gradient(circle at 85% 12%,rgba(199,151,86,.14),transparent 22rem),#f6f1e7}
+.shell{max-width:72rem;margin:auto;padding:3.5rem 1.25rem}.mast{display:flex;align-items:center;gap:.8rem;margin-bottom:2.5rem}.mark{display:grid;width:3rem;height:3rem;place-items:center;border-radius:1rem;background:#30271f;color:#f5d7a1;font-family:Georgia,serif;font-size:1.35rem}.brand{font-family:"Fraunces Variable",Georgia,serif;font-size:1.35rem}.eyebrow{color:#8b6340;font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}.hero{max-width:38rem;margin-bottom:1.5rem}h1{margin:.35rem 0;font-family:"Fraunces Variable",Georgia,serif;font-size:clamp(2.2rem,6vw,4.25rem);line-height:1.02;letter-spacing:-.035em}.hero p{color:#756858;line-height:1.6}.notice{display:inline-flex;border:1px solid #d8cbb5;border-radius:999px;background:rgba(255,255,255,.55);padding:.45rem .75rem;font-size:.78rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;list-style:none;margin:0;padding:0}.card{display:grid;min-height:112px;align-content:space-between;border:1px solid #ded2bf;border-radius:1rem;background:rgba(255,255,255,.82);padding:.9rem;box-shadow:0 12px 30px -20px rgba(74,48,31,.35)}.card strong{font-size:.95rem}.card small{margin-top:.35rem;color:#756858}.card button{width:100%;min-height:44px;margin-top:.75rem;border:1px solid #d1c2a8;border-radius:.75rem;background:#30271f;color:#fff;font:inherit;font-weight:700;cursor:pointer}.card button:hover{background:#483642}.card button:focus-visible{outline:3px solid #c79756;outline-offset:2px}@media(max-width:640px){.shell{padding:2rem 1rem}.mast{margin-bottom:1.5rem}.grid{grid-template-columns:1fr}}
+</style></head><body>
+<main class="shell"><div class="mast"><span class="mark">S</span><span class="brand">SalonOS</span></div>
+<div class="hero"><div class="eyebrow">Presentation workspace</div><h1>Choose a role.</h1><p><b>Development only.</b> These synthetic accounts open the same permissions and route guards as the demo.</p></div>
+<p class="notice">Local synthetic data · No password required</p>
+<ul id="list" class="grid" aria-live="polite">Loading...</ul>
+</main>
 <script>
 const IDP = "__IDP__";
 fetch(IDP + "/dev/accounts").then(r => r.json()).then(list => {
   const ul = document.getElementById("list"); ul.textContent = "";
   for (const a of list) {
-    const li = document.createElement("li"), b = document.createElement("button");
-    b.textContent = "Sign in as " + a.label; b.onclick = async () => {
+    const li = document.createElement("li"); li.className = "card";
+    const name = document.createElement("strong"); name.textContent = a.label;
+    const small = document.createElement("small"); small.textContent = a.can;
+    const b = document.createElement("button"); b.textContent = "Enter workspace"; b.onclick = async () => {
       const s = await (await fetch(IDP + "/dev/session?account=" + a.key)).json();
       localStorage.setItem("sb-127-auth-token", JSON.stringify(s)); location.href = "/";
     };
-    const small = document.createElement("small"); small.textContent = " " + a.can;
-    li.append(b, small); ul.append(li);
+    li.append(name, small, b); ul.append(li);
   }
 }).catch(() => { document.getElementById("list").textContent = "The test identity provider is not running."; });
 </script></body></html>"""
