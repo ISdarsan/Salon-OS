@@ -51,7 +51,7 @@ function Row({ a, tone }: { a: Appointment; tone: 'live' | 'next' | 'done' }) {
         aria-hidden="true"
         className={cn(
           'absolute top-3.5 -left-[1.68rem] size-3 rounded-full ring-4 ring-card',
-          tone === 'live' && 'bg-[var(--copper)] shadow-[0_0_0_3px_oklch(0.6_0.13_50/0.2)]',
+          tone === 'live' && 'bg-[var(--copper)] shadow-[0_0_0_3px_oklch(0.6_0.1_90/0.2)]',
           tone === 'next' && 'bg-primary',
           tone === 'done' && 'bg-muted-foreground/40',
         )}

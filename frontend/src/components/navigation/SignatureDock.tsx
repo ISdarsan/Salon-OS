@@ -9,8 +9,9 @@ const PRIMARY = ['pos', 'walk-ins'] as const
 const SECONDARY = ['schedule', 'my-day', 'bookings', 'invoices', 'my-attendance', 'attendance', 'reports'] as const
 
 /**
- * Phone navigation for Signature: a charcoal dock with Home and the everyday screens on either side of a raised
- * copper primary action; everything else is behind "More". Without a primary action it is five equal tabs.
+ * Phone navigation for Signature: an espresso-plum dock with Home and the everyday screens on either side of a
+ * raised champagne-gold primary action; everything else is behind "More". Without a primary action it is five
+ * equal tabs.
  */
 export function SignatureDock({ onMore }: { onMore: () => void }) {
   const { t } = useTranslation()

@@ -46,7 +46,7 @@ const ON_CHASSIS =
 
 function Emblem() {
   return (
-    <span className="grid size-10 place-items-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground shadow-[0_0_0_4px_oklch(0.74_0.125_56/0.14)]">
+    <span className="grid size-10 place-items-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground shadow-[0_0_0_4px_oklch(0.76_0.1_88/0.16)]">
       <Scissors className="size-[1.15rem]" aria-hidden="true" />
     </span>
   )
