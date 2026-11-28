@@ -8,6 +8,7 @@ import { useResource, type ResourceState } from '@/hooks/useResource'
 import { addDays, dateKey, dayStart, deviceTimeZone } from '@/lib/datetime'
 import { Perm } from '@/lib/permissions'
 import { appointmentApi, attendanceApi, todayApi, type TodaySummary } from '@/services/phase4Service'
+import { financeApi } from '@/services/financeService'
 import { reportsApi } from '@/services/reportsService'
 import type { Appointment, Attendance } from '@/types/api'
 import type { ReportKey, ReportMetric, ReportPeriod, ReportResult } from '@/types/reports'
@@ -58,6 +59,9 @@ export function useDashboardData() {
   const canSchedule = canAnywhere(Perm.APPOINTMENT_READ)
   const canConfirm = canAnywhere(Perm.APPOINTMENT_CONFIRM)
   const canAttendance = canAnywhere(Perm.ATTENDANCE_READ)
+  const canVerifyExpenses = canAnywhere(Perm.EXPENSE_VERIFY)
+  const canPayAdvances = canAnywhere(Perm.ADVANCE_PAY)
+  const canPayPayroll = canAnywhere(Perm.PAYROLL_PAY)
   // Plain Staff hold appointment.progress and attendance.punch only: the server returns just THEIR appointments
   // (row-level security) and their own punch record. They never get the branch-wide views.
   const canOwnDay = canAnywhere(Perm.APPOINTMENT_PROGRESS)
@@ -165,6 +169,30 @@ export function useDashboardData() {
     canPending && !!org,
   )
 
+  // The three figures an Accountant (or anyone else holding the permission) actually needs to act on: nothing here is
+  // invented, each is the same count that screen's own filter would show, just fetched once for the signature row.
+  const expensesToVerify = useResource<number>(
+    async (signal) => (await financeApi.expenses(org, { status: 'SUBMITTED' }, signal)).length,
+    [org],
+    canVerifyExpenses && !!org,
+  )
+  const advancesToPay = useResource<number>(
+    async (signal) => (await financeApi.advances(org, { status: 'APPROVED' }, signal)).length,
+    [org],
+    canPayAdvances && !!org,
+  )
+  const payrollToPay = useResource<number>(
+    async (signal) => {
+      const [approved, partial] = await Promise.all([
+        financeApi.runs(org, { status: 'APPROVED' }, signal),
+        financeApi.runs(org, { status: 'PARTIALLY_PAID' }, signal),
+      ])
+      return approved.length + partial.length
+    },
+    [org],
+    canPayPayroll && !!org,
+  )
+
   return {
     canFinance,
     canOps,
@@ -176,11 +204,17 @@ export function useDashboardData() {
     canAttendance,
     canOwnDay,
     canPunch,
+    canVerifyExpenses,
+    canPayAdvances,
+    canPayPayroll,
     personal,
     today: todaySummary,
     ownShift,
     attendance,
     pendingBookings,
+    expensesToVerify,
+    advancesToPay,
+    payrollToPay,
     finance,
     appointmentsReport,
     inventory,

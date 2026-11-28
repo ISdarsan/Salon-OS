@@ -13,6 +13,15 @@ export function useAlerts(data: Data): AlertRow[] {
   const notInvoiced = count('completed_not_invoiced', data.appointmentsReport)
   const below = count('below_minimum', data.inventory)
   const expired = count('expired_not_written_off', data.inventory)
+  const toVerify = data.expensesToVerify.data ?? 0
+  const toPayAdvances = data.advancesToPay.data ?? 0
+  const toPayPayroll = data.payrollToPay.data ?? 0
+  if (toVerify > 0)
+    rows.push({ key: 'expenses-verify', text: t('dashboard.alerts.expensesToVerify', { count: toVerify }), to: '/expenses' })
+  if (toPayAdvances > 0)
+    rows.push({ key: 'advances-pay', text: t('dashboard.alerts.advancesToPay', { count: toPayAdvances }), to: '/advances' })
+  if (toPayPayroll > 0)
+    rows.push({ key: 'payroll-pay', text: t('dashboard.alerts.payrollToPay', { count: toPayPayroll }), to: '/payroll' })
   if (openPast > 0)
     rows.push({ key: 'open-past', text: t('dashboard.alerts.openPast', { count: openPast }), to: '/schedule' })
   if (notInvoiced > 0)

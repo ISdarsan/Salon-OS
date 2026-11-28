@@ -255,6 +255,12 @@ export const en = {
       belowMinimum_other: '{{count}} products are below their minimum stock',
       expired_one: '{{count}} expired item has not been written off',
       expired_other: '{{count}} expired items have not been written off',
+      expensesToVerify_one: '{{count}} expense is waiting to be verified',
+      expensesToVerify_other: '{{count}} expenses are waiting to be verified',
+      advancesToPay_one: '{{count}} approved advance is waiting to be paid',
+      advancesToPay_other: '{{count}} approved advances are waiting to be paid',
+      payrollToPay_one: '{{count}} payroll run is waiting to be paid',
+      payrollToPay_other: '{{count}} payroll runs are waiting to be paid',
     },
   },
   portal: {

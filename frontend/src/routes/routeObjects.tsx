@@ -210,6 +210,7 @@ export const routeObjects: RouteObject[] = [
                   portalRoute('owner', 'nav.portal.owner'),
                   portalRoute('branch_manager', 'nav.portal.branch_manager'),
                   portalRoute('hr', 'nav.portal.hr'),
+                  portalRoute('accountant', 'nav.portal.accountant'),
                   ...LEGACY_PORTAL_REDIRECTS.map((from) => ({
                     path: from,
                     element: <Navigate to={paths.branches} replace />,

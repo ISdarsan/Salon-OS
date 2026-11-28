@@ -141,9 +141,11 @@ export function isRoleKey(value: string): value is RoleKey {
 
 /**
  * Where each role lands. Order is also the priority when someone holds several roles.
- * The business roles are Owner, Manager and Staff (plus the separate Customer portal). The retired front desk,
- * Receptionist and Accountant memberships keep working but have no workspace of their own: they land on the branches
- * page, and the menu shows whatever their permissions allow.
+ * The business roles are Owner, Manager, HR, Accountant and Staff (plus the separate Customer portal); each gets
+ * the shared Dashboard, which only ever draws the panels that person's own permissions unlock, so an Accountant
+ * sees collection and branch figures and the money-side "needs action" items, never appointments or attendance.
+ * The retired front desk and Receptionist memberships keep working but have no workspace of their own: they land
+ * on the branches page, and the menu shows whatever their permissions allow.
  */
 export const PORTAL_PATHS: Record<RoleKey, string> = {
   owner: '/owner',
@@ -151,7 +153,7 @@ export const PORTAL_PATHS: Record<RoleKey, string> = {
   hr: '/today',
   front_desk: '/branches',
   receptionist: '/branches',
-  accountant: '/branches',
+  accountant: '/finance/home',
   staff: '/staff',
   customer: '/customer',
 }

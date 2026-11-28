@@ -95,6 +95,9 @@ export function Dashboard({ role }: { role: RoleKey }) {
     [data.canPending, data.pendingBookings],
     [data.canOps, data.appointmentsReport],
     [data.canInventory, data.inventory],
+    [data.canVerifyExpenses, data.expensesToVerify],
+    [data.canPayAdvances, data.advancesToPay],
+    [data.canPayPayroll, data.payrollToPay],
   ] as const
   const actionsReady = actionSources.every(([enabled, source]) => !enabled || !source.loading)
   const actionsFailed = actionSources.some(([enabled, source]) => enabled && source.error)
