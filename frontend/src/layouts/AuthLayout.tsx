@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher'
 import { APP_NAME } from '@/config/app'
 
-/** Sign-in and registration frame: a charcoal screen with the form on an ivory sheet. */
+/** Sign-in and registration frame: an espresso-plum screen with the form on an ivory sheet. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   return (

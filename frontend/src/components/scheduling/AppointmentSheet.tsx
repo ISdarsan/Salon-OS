@@ -146,7 +146,7 @@ export function AppointmentSheet({ organizationId, appointment, onClose, onChang
           </dl>
 
           {appointment.needs_manual_scheduling ? (
-            <p role="note" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+            <p role="note" className="rounded-lg border border-[var(--copper)]/40 bg-[var(--copper)]/10 p-3 text-sm">
               {t('calendar.manualScheduling')}
             </p>
           ) : null}

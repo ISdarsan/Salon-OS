@@ -17,7 +17,7 @@ export function LinkPendingNotice({ me }: { me: PortalMe | null }) {
   const { t } = useTranslation()
   if (me?.state !== 'link_pending') return null
   return (
-    <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+    <p role="status" className="rounded-xl border border-[var(--copper)]/40 bg-[var(--copper)]/10 p-4 text-sm">
       {t('cportal.linkPending')}
     </p>
   )

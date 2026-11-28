@@ -528,7 +528,7 @@ function Conversation({
               key={m.id}
               className={cn(
                 'rounded-2xl border p-3',
-                m.visibility === 'internal' ? 'border-amber-500/50 bg-amber-500/10' : 'bg-muted',
+                m.visibility === 'internal' ? 'border-[var(--copper)]/50 bg-[var(--copper)]/10' : 'bg-muted',
               )}
             >
               <p className="text-xs font-medium">

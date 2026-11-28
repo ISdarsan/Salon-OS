@@ -53,7 +53,7 @@ export function Stars({ value }: { value: number }) {
         <Star
           key={n}
           aria-hidden="true"
-          className={cn('size-4', n <= value ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/50')}
+          className={cn('size-4', n <= value ? 'fill-[var(--copper)] text-[var(--copper)]' : 'text-muted-foreground/50')}
         />
       ))}
       <span className="ml-1 text-xs tabular-nums text-muted-foreground">{value}/5</span>
@@ -82,7 +82,7 @@ export function StarPicker({
             key={n}
             className={cn(
               'flex size-11 cursor-pointer items-center justify-center rounded-lg border focus-within:ring-3 focus-within:ring-ring/50',
-              n <= value ? 'border-amber-500 bg-amber-500/10' : 'hover:bg-muted',
+              n <= value ? 'border-[var(--copper)] bg-[var(--copper)]/10' : 'hover:bg-muted',
             )}
           >
             <input
@@ -96,7 +96,7 @@ export function StarPicker({
             />
             <Star
               aria-hidden="true"
-              className={cn('size-5', n <= value ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground')}
+              className={cn('size-5', n <= value ? 'fill-[var(--copper)] text-[var(--copper)]' : 'text-muted-foreground')}
             />
           </label>
         ))}

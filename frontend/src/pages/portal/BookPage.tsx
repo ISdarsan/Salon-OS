@@ -161,6 +161,7 @@ export function BookPage() {
         <h2 className="text-xl font-semibold tracking-tight">{t(`cportal.book.steps.${step}`)}</h2>
       </div>
 
+      <div key={step} className="reveal">
       {step === 'branch' ? (
         <div className="space-y-2">
           {branches.data?.length === 1 ? (
@@ -300,7 +301,7 @@ export function BookPage() {
             )
           ) : null}
           {availability.data?.manual_review_required ? (
-            <div className="space-y-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+            <div className="space-y-3 rounded-xl border border-[var(--copper)]/40 bg-[var(--copper)]/10 p-4">
               <p className="text-sm font-medium">{t('cportal.book.manualTitle')}</p>
               <p className="text-sm">{t('cportal.book.manualText')}</p>
               <ul className="list-disc pl-5 text-xs text-muted-foreground">
@@ -355,6 +356,7 @@ export function BookPage() {
           <FormError error={failure} />
         </div>
       ) : null}
+      </div>
 
       {problem ? (
         <p role="alert" className="text-sm text-destructive">
