@@ -129,18 +129,21 @@ export function ServicesPage() {
         emptyDescription={t('cportal.noServicesDescription')}
         loadFailed={t('cportal.loadFailed')}
       >
-        {() => (
-          <div className="space-y-10">
-            {sections
-              .filter((section) => section.items.length > 0)
-              .map((section, sIndex) => (
-                <section key={section.id} aria-labelledby={`cat-${section.id}`} className="reveal" style={{ ['--i' as string]: sIndex }}>
-                  <div className="mb-3 flex items-baseline gap-4">
-                    <h2 id={`cat-${section.id}`} className="hero-title shrink-0 text-2xl md:text-3xl">
-                      {section.name}
-                    </h2>
-                    <span aria-hidden="true" className="h-px flex-1 bg-border" />
-                  </div>
+        {() => {
+          const populated = sections.filter((section) => section.items.length > 0)
+          const showHeadings = populated.length > 1
+          return (
+            <div className="space-y-10">
+              {populated.map((section, sIndex) => (
+                <section key={section.id} aria-labelledby={showHeadings ? `cat-${section.id}` : undefined} className="reveal" style={{ ['--i' as string]: sIndex }}>
+                  {showHeadings ? (
+                    <div className="mb-3 flex items-baseline gap-4">
+                      <h2 id={`cat-${section.id}`} className="hero-title shrink-0 text-2xl md:text-3xl">
+                        {section.name}
+                      </h2>
+                      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+                    </div>
+                  ) : null}
                   <ul className="divide-y rounded-2xl border bg-card shadow-card">
                     {section.items.map((service) => (
                       <li key={service.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
@@ -151,7 +154,7 @@ export function ServicesPage() {
                           ) : null}
                           <p className="text-xs tracking-wide text-muted-foreground uppercase">{duration(service)}</p>
                         </div>
-                        {service.variants.length > 0 ? (
+                        {service.variants.length > 1 ? (
                           <ul className="shrink-0 space-y-1 text-right sm:min-w-40">
                             {service.variants.map((variant) => (
                               <li key={variant.id} className="flex items-center justify-between gap-4 text-sm sm:justify-end">
@@ -162,6 +165,10 @@ export function ServicesPage() {
                               </li>
                             ))}
                           </ul>
+                        ) : service.variants[0] ? (
+                          <p className="shrink-0 text-right text-lg font-semibold tabular-nums">
+                            {price(service.variants[0])}
+                          </p>
                         ) : (
                           <p className="shrink-0 text-sm text-muted-foreground">{t('cportal.priceNotPublished')}</p>
                         )}
@@ -170,8 +177,9 @@ export function ServicesPage() {
                   </ul>
                 </section>
               ))}
-          </div>
-        )}
+            </div>
+          )
+        }}
       </DataBoundary>
 
       {branchId && stylists.data && stylists.data.length > 0 ? (
