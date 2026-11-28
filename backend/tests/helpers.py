@@ -2,6 +2,8 @@
 
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -207,3 +209,43 @@ def seed_world(connection: Connection) -> World:
 def affected_rows(result: Any) -> int:
     """Rows changed by an UPDATE/DELETE executed through a Session (Result has no typed rowcount)."""
     return int(result.rowcount)
+
+
+@contextmanager
+def legacy_holders(connection: Connection) -> Iterator[None]:
+    """Seed data the way it exists today: several managers at one branch, several HR or Accountant holders.
+
+    The single-holder trigger (migration 0023) only checks rows being written, so older data keeps working; tests that
+    exercise exactly that legacy shape switch the trigger off for the seeding only."""
+    was_on = connection.execute(
+        text(
+            "SELECT tgenabled <> 'D' FROM pg_trigger WHERE tgname = 'trg_memberships_single_holder'"
+        )
+    ).scalar_one()
+    connection.execute(
+        text("ALTER TABLE salonos.memberships DISABLE TRIGGER trg_memberships_single_holder")
+    )
+    try:
+        yield
+    finally:
+        if was_on:  # a test that already switched it off (the `legacy_seats` fixture) keeps it off
+            connection.execute(
+                text("ALTER TABLE salonos.memberships ENABLE TRIGGER trg_memberships_single_holder")
+            )
+
+
+@contextmanager
+def legacy_overlaps(connection: Connection) -> Iterator[None]:
+    """Arrange bookings that overlap for one stylist, the way data from before migration 0024 can.
+
+    The overlap guard only checks rows being written, so such rows stay readable and editable; a test that needs one
+    (reports over old data, for instance) switches the guard off for the arranging statements only."""
+    connection.execute(
+        text("ALTER TABLE salonos.appointments DISABLE TRIGGER trg_appointments_no_overlap")
+    )
+    try:
+        yield
+    finally:
+        connection.execute(
+            text("ALTER TABLE salonos.appointments ENABLE TRIGGER trg_appointments_no_overlap")
+        )

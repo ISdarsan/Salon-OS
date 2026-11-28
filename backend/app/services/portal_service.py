@@ -16,7 +16,6 @@ from app.core.permissions import Perm
 from app.models import (
     Appointment,
     Branch,
-    BranchVariantOverride,
     ConsentVersion,
     Customer,
     CustomerConsent,
@@ -183,32 +182,15 @@ def browse_catalogue(
         )
         .order_by(ServiceVariant.sort_order)
     ).all()
-    overrides: dict[uuid.UUID, BranchVariantOverride] = {}
-    if branch_id is not None:
-        if not BranchRepository(session).belongs_to_organization(org, branch_id):
-            raise NotFoundError()
-        overrides = {
-            o.variant_id: o
-            for o in session.scalars(
-                select(BranchVariantOverride).where(
-                    BranchVariantOverride.organization_id == org,
-                    BranchVariantOverride.branch_id == branch_id,
-                    BranchVariantOverride.status == "active",
-                )
-            )
-        }
+    if branch_id is not None and not BranchRepository(session).belongs_to_organization(
+        org, branch_id
+    ):
+        raise NotFoundError()
     out: list[PortalService] = []
     for service in services:
         shown: list[PortalVariant] = []
         for variant in (v for v in variants if v.service_id == service.id):
-            override = overrides.get(variant.id)
-            if override is not None and not override.is_available:
-                continue
-            price = (
-                override.regular_price
-                if override is not None and override.regular_price is not None
-                else variant.regular_price
-            )
+            price = variant.regular_price  # one price for every branch (overrides are retired)
             shown.append(
                 PortalVariant(
                     id=variant.id,

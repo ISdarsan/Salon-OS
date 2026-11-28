@@ -10,7 +10,14 @@ from app.schemas.catalogue import Name120, WriteModel
 from app.schemas.staff import Email, Phone
 
 AppointmentStatus = Literal[
-    "PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "NO_SHOW"
+    "PENDING",
+    "CONFIRMED",
+    "IN_PROGRESS",
+    "COMPLETED",
+    "CANCELLED",
+    "NO_SHOW",
+    "REJECTED",
+    "EXPIRED",
 ]
 Text2000 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
@@ -76,6 +83,9 @@ class AppointmentCreate(WriteModel):
     override_schedule: bool = Field(
         default=False, description="Knowingly book outside the configured hours"
     )
+    override_reason: Reason | None = Field(
+        default=None, description="Required with override_schedule when the branch is closed"
+    )
 
 
 class AppointmentUpdate(WriteModel):
@@ -103,6 +113,7 @@ class WalkInCreate(WriteModel):
         default=None, description="Defaults to the server's current time"
     )
     override_schedule: bool = False
+    override_reason: Reason | None = None
     customer_note: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")
@@ -129,6 +140,7 @@ class ConfirmBody(WriteModel):
     starts_at: AwareDatetime | None = None
     ends_at: AwareDatetime | None = None
     override_schedule: bool = False
+    override_reason: Reason | None = None
 
 
 class ReasonBody(WriteModel):
@@ -150,6 +162,7 @@ class RescheduleBody(WriteModel):
     staff_id: uuid.UUID | None = None
     reason: Reason | None = None
     override_schedule: bool = False
+    override_reason: Reason | None = None
 
 
 class AssignBody(WriteModel):
@@ -423,11 +436,14 @@ class CorrectionRead(BaseModel):
 class LeaveTypeCreate(WriteModel):
     name: Name120
     requires_attachment: bool = False
+    # Phase 8: approved leave of an unpaid type reduces salary. Defaults to paid (no deduction).
+    is_paid: bool = True
 
 
 class LeaveTypeUpdate(WriteModel):
     name: Name120 | None = None
     requires_attachment: bool | None = None
+    is_paid: bool | None = None
     status: Literal["active", "inactive"] | None = None
 
 
@@ -437,6 +453,7 @@ class LeaveTypeRead(BaseModel):
     id: uuid.UUID
     name: str
     requires_attachment: bool
+    is_paid: bool = True
     status: str
 
 
@@ -478,6 +495,12 @@ class LeaveRead(BaseModel):
     decided_at: datetime | None
     manager_comment: str | None
     created_at: datetime
+    # two-step leave: the Manager's first approval, then HR or the Admin decides finally
+    first_decided_by: uuid.UUID | None = None
+    first_decided_at: datetime | None = None
+    first_comment: str | None = None
+    # open bookings of this person inside the leave dates (an alert for the people who approve; None when not shown)
+    booking_clashes: int | None = None
 
 
 # --------------------------------------------------------------------------- notifications

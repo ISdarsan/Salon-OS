@@ -129,7 +129,7 @@ def test_only_authorized_people_confirm_and_reject(api: Api, world: World, p4: P
     path = f"/appointments/{created['id']}"
     for who in (world.staff_a1, world.customer_a, world.accountant_a_all):
         assert api.post(who, f"{path}/confirm", {}).status_code in (403, 404), who.email
-    confirmed = api.post(p4.reception, f"{path}/confirm", {})
+    confirmed = api.post(p4.reception, f"{path}/confirm", {"staff_id": str(p4.stylist1)})
     assert confirmed.status_code == 200, confirmed.text
     assert confirmed.json()["status"] == "CONFIRMED"
     assert api.post(p4.reception, f"{path}/confirm", {}).status_code == 409  # not pending any more
@@ -141,7 +141,7 @@ def test_only_authorized_people_confirm_and_reject(api: Api, world: World, p4: P
     rejected = api.post(
         p4.reception, f"/appointments/{other['id']}/reject", {"reason": "Fully booked"}
     )
-    assert rejected.json()["status"] == "CANCELLED"
+    assert rejected.json()["status"] == "REJECTED"  # Stage 4: its own final state, not CANCELLED
     assert rejected.json()["cancelled_reason"] == "Fully booked"
     events = [
         h["event_type"]
@@ -171,6 +171,7 @@ def test_create_confirmed_requires_confirm_permission(api: Api, world: World, p4
 
 
 # --------------------------------------------------------------------------- customer booking requests
+@pytest.mark.usefixtures("ready_a1")
 def test_customer_request_is_pending_unassigned_and_notifies_confirmers(
     api: Api, world: World, p4: P4
 ) -> None:
@@ -234,6 +235,7 @@ def test_customer_cannot_self_assign_confirm_or_book_the_past(
     assert api.post(world.staff_a1, "/booking-requests", request).status_code == 403
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_customers_only_ever_see_their_own_bookings(api: Api, world: World, p4: P4) -> None:
     mine = api.post(
         world.customer_a,
@@ -277,6 +279,7 @@ def test_internal_notes_never_reach_customers_or_other_staff(
     ).status_code in (403, 404)
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_customer_can_withdraw_a_pending_request_but_only_ask_to_change_a_confirmed_one(
     api: Api, world: World, p4: P4
 ) -> None:
@@ -308,7 +311,7 @@ def test_customer_can_withdraw_a_pending_request_but_only_ask_to_change_a_confir
     assert cancelled.status_code == 200 and cancelled.json()["status"] == "CANCELLED"
 
     second = request(14)
-    api.post(p4.reception, f"/appointments/{second['id']}/confirm", {})
+    api.post(p4.reception, f"/appointments/{second['id']}/confirm", {"staff_id": str(p4.stylist1)})
     assert api.post(world.customer_a, f"/appointments/{second['id']}/cancel", {}).status_code == 403
     asked = api.post(
         world.customer_a,
@@ -373,7 +376,7 @@ def test_no_show_and_cancellation_preserve_history(api: Api, world: World, p4: P
 
 def test_status_changes_are_audited(api: Api, world: World, p4: P4, admin: Connection) -> None:
     created = book(api, p4.reception, world, p4)
-    api.post(p4.reception, f"/appointments/{created['id']}/confirm", {})
+    api.post(p4.reception, f"/appointments/{created['id']}/confirm", {"staff_id": str(p4.stylist1)})
     actions = [
         r[0]
         for r in admin.execute(
@@ -615,6 +618,7 @@ def test_assign_and_unassign(api: Api, world: World, p4: P4) -> None:
     )
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_confirm_honours_the_customers_preferred_stylist_but_allows_an_alternative(
     api: Api, world: World, p4: P4
 ) -> None:
@@ -826,7 +830,8 @@ def test_unauthenticated_and_unrelated_callers_are_refused(
 ) -> None:
     assert client.get(api.url("/appointments")).status_code == 401
     assert api.get(world.no_access, "/appointments").status_code == 403
-    assert api.get(world.accountant_a_all, "/appointments").status_code == 403
+    # Stage 3 rule (2.1): the organization-wide Accountant views bookings in every branch
+    assert api.get(world.accountant_a_all, "/appointments").status_code == 200
     assert (
         Api(client, api.keys, world.org_b).get(world.owner_b, "/appointments").json()["total"] == 0
     )

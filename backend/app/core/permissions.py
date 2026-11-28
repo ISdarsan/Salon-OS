@@ -44,7 +44,8 @@ class Perm:
     ATTENDANCE_CORRECT: Final = "attendance.correct"
     LEAVE_READ: Final = "leave.read"
     LEAVE_REQUEST: Final = "leave.request"
-    LEAVE_APPROVE: Final = "leave.approve"
+    LEAVE_APPROVE: Final = "leave.approve"  # first step (Manager)
+    LEAVE_FINAL: Final = "leave.final"  # final step (HR, Admin)
     LEAVE_MANAGE: Final = "leave.manage"
     NOTIFICATION_READ: Final = "notification.read"
     PRIVACY_REQUEST: Final = "privacy.request"
@@ -64,6 +65,7 @@ class Perm:
     MEMBERSHIP_ISSUE: Final = "membership.issue"
     MEMBERSHIP_MANAGE: Final = "membership.manage"
     CASH_RECONCILE: Final = "cash.reconcile"
+    CASH_VERIFY: Final = "cash.verify"
     REPORT_FINANCIAL: Final = "report.financial"
     BILLING_CONFIGURE: Final = "billing.configure"
     # Phase 7 (inventory)
@@ -74,11 +76,69 @@ class Perm:
     INVENTORY_RECEIVE: Final = "inventory.receive"
     INVENTORY_ADJUST: Final = "inventory.adjust"
     INVENTORY_CONSUME: Final = "inventory.consume"
+    INVENTORY_CONSUME_OWN: Final = "inventory.consume.own"
+    INVENTORY_CONSUME_REVIEW: Final = "inventory.consume.review"
     INVENTORY_TRANSFER: Final = "inventory.transfer"
     INVENTORY_IMPORT_PREVIEW: Final = "inventory.import.preview"
     INVENTORY_IMPORT_APPROVE: Final = "inventory.import.approve"
     INVENTORY_REPORT: Final = "inventory.report"
+    # Phase 8 (payroll, advances, expenses, financial settings)
+    PAYROLL_READ: Final = "payroll.read"
+    PAYROLL_READ_OWN: Final = "payroll.read_own"
+    SALARY_MANAGE: Final = "salary.manage"
+    SALARY_DRAFT: Final = "salary.draft"
+    PAYROLL_RESOLVE_DAY: Final = "payroll.resolve_day"
+    PAYROLL_GENERATE: Final = "payroll.generate"
+    PAYROLL_REVIEW: Final = "payroll.review"
+    PAYROLL_APPROVE: Final = "payroll.approve"
+    PAYROLL_FINALIZE: Final = "payroll.finalize"
+    PAYROLL_PAY: Final = "payroll.pay"
+    ADVANCE_REQUEST: Final = "advance.request"
+    ADVANCE_READ: Final = "advance.read"
+    ADVANCE_APPROVE: Final = "advance.approve"
+    ADVANCE_REVIEW: Final = "advance.review"
+    ADVANCE_PAY: Final = "advance.pay"
+    EXPENSE_CREATE: Final = "expense.create"
+    EXPENSE_READ: Final = "expense.read"
+    EXPENSE_VERIFY: Final = "expense.verify"
+    EXPENSE_APPROVE_ANY: Final = "expense.approve_any"
+    EXPENSE_PAY: Final = "expense.pay"
+    EXPENSE_CATEGORY_MANAGE: Final = "expense.category.manage"
+    FINANCE_CONFIGURE: Final = "finance.configure"
     INVENTORY_CONFIGURE: Final = "inventory.configure"
+    # Phase 9 (complaints and reviews)
+    COMPLAINT_SUBMIT: Final = "complaint.submit"
+    COMPLAINT_READ_OWN: Final = "complaint.read_own"
+    COMPLAINT_LOG: Final = "complaint.log"
+    COMPLAINT_READ: Final = "complaint.read"
+    COMPLAINT_READ_INVOLVED: Final = "complaint.read_involved"
+    COMPLAINT_MANAGE: Final = "complaint.manage"
+    COMPLAINT_RESOLVE: Final = "complaint.resolve"
+    COMPLAINT_NOTE: Final = "complaint.note"
+    COMPLAINT_CATEGORY_MANAGE: Final = "complaint.category.manage"
+    COMPLAINT_ESCALATION: Final = "complaint.escalation"
+    REVIEW_SUBMIT: Final = "review.submit"
+    REVIEW_READ_OWN: Final = "review.read_own"
+    REVIEW_READ: Final = "review.read"
+    REVIEW_READ_ABOUT_ME: Final = "review.read_about_me"
+    REVIEW_MODERATE: Final = "review.moderate"
+    REVIEW_INVITE: Final = "review.invite"
+    REVIEW_RESPOND: Final = "review.respond"
+    FEEDBACK_CONFIGURE: Final = "feedback.configure"
+    CHURN_VIEW: Final = "churn.view"
+    MARKETING_SEND: Final = "marketing.send"
+
+    REPORT_OPERATIONS: Final = "report.operations"
+    REPORT_STAFF: Final = "report.staff"
+    REPORT_READ_OWN: Final = "report.read_own"
+    REPORT_EXPORT: Final = "report.export"
+    REPORT_INSIGHTS: Final = "report.insights"
+    REPORT_CONFIGURE: Final = "report.configure"
+    # Phase 12 (agent runtime foundation)
+    AGENT_READ: Final = "agent.read"
+    AGENT_RUN: Final = "agent.run"
+    AGENT_APPROVE: Final = "agent.approve"
+    AGENT_CONFIGURE: Final = "agent.configure"
 
 
 class RoleKey:
@@ -89,6 +149,22 @@ class RoleKey:
     STAFF: Final = "staff"
     CUSTOMER: Final = "customer"
     DELEGATE_STAFF_ADMIN: Final = "delegate_staff_admin"
+    FRONT_DESK: Final = "front_desk"
+    # Technical permission add-ons (migration 0014): never business roles, never shown in role pickers.
+    ADDON_BILLING_DESK: Final = "addon_billing_desk"
+    ADDON_BOOKING_DESK: Final = "addon_booking_desk"
+    ADDON_FINANCIAL_REPORTS: Final = "addon_financial_reports"
+    ADDON_HR: Final = "addon_hr"
+    ADDON_ACCOUNTANT: Final = "addon_accountant"
+
+
+ADDON_ROLE_KEYS: Final = (
+    RoleKey.ADDON_BILLING_DESK,
+    RoleKey.ADDON_BOOKING_DESK,
+    RoleKey.ADDON_FINANCIAL_REPORTS,
+    RoleKey.ADDON_HR,
+    RoleKey.ADDON_ACCOUNTANT,
+)
 
 
 @dataclass(frozen=True)

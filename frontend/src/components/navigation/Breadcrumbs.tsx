@@ -22,12 +22,16 @@ export function Breadcrumbs() {
   return (
     <nav aria-label={t('common.breadcrumb')} className="min-w-0 text-sm">
       <ol className="flex min-w-0 items-center gap-2 text-muted-foreground">
-        {current ? <li className="truncate">{current.name}</li> : null}
+        {current ? <li className="truncate max-sm:hidden">{current.name}</li> : null}
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1
           return (
             <li key={crumb.to} className="flex min-w-0 items-center gap-2">
-              {current || index > 0 ? <span aria-hidden="true">/</span> : null}
+              {current || index > 0 ? (
+                <span aria-hidden="true" className={index === 0 ? 'max-sm:hidden' : undefined}>
+                  /
+                </span>
+              ) : null}
               {isLast ? (
                 <span aria-current="page" className="truncate font-medium text-foreground">
                   {t(crumb.key)}

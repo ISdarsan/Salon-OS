@@ -27,11 +27,17 @@ SELECT * FROM (
   FROM (SELECT 1) d LEFT JOIN pg_roles r ON r.rolname = 'salonos_app'
   UNION ALL
   SELECT 3, 'connecting role can SET ROLE salonos_app',
-         CASE WHEN pg_has_role(current_user, 'salonos_app', 'MEMBER') THEN 'PASS' ELSE 'FAIL' END,
+         -- The real requirement is the SET option, not mere membership: on PostgreSQL 16+ a non-superuser that created the
+         -- role holds an implicit membership with SET FALSE, which is "MEMBER" but cannot SET ROLE (see migration 0021).
+         -- Before PostgreSQL 16 membership has no options, so MEMBER is the right test there.
+         CASE WHEN CASE WHEN current_setting('server_version_num')::int >= 160000
+                        THEN pg_has_role(current_user, 'salonos_app', 'SET')
+                        ELSE pg_has_role(current_user, 'salonos_app', 'MEMBER') END
+              THEN 'PASS' ELSE 'FAIL' END,
          current_user::text
   UNION ALL
-  SELECT 4, 'all 67 tables have RLS enabled AND forced, each with >= 1 policy',
-         CASE WHEN count(*) = 67 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
+  SELECT 4, 'all 111 tables have RLS enabled AND forced, each with >= 1 policy',
+         CASE WHEN count(*) = 111 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
                    AND bool_and(EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'salonos' AND p.tablename = c.relname))
               THEN 'PASS' ELSE 'FAIL' END,
          count(*) || ' tables'

@@ -412,6 +412,9 @@ class ReconciliationRead(BaseModel):
     note: str | None
     recorded_by: uuid.UUID
     recorded_at: datetime
+    verified_by: uuid.UUID | None = None
+    verified_at: datetime | None = None
+    verify_note: str | None = None
 
 
 class CollectionSummary(BaseModel):
@@ -431,6 +434,10 @@ class CollectionSummary(BaseModel):
     refunded_total: Decimal
     net_total: Decimal
     reconciliation: ReconciliationRead | None
+
+
+class VerifyClosingBody(WriteModel):
+    note: str | None = Field(default=None, max_length=1000)
 
 
 class ReconcileBody(WriteModel):

@@ -91,11 +91,14 @@ function ConfirmPanel({ org, item, onDone }: { org: string; item: PendingItem; o
     <DataBoundary resource={preview} isEmpty={() => false} emptyTitle="" loadFailed={t('inventory.common.loadFailed')}>
       {(p) =>
         p.components.length === 0 ? (
-          <p role="status" className="rounded-lg border p-3 text-sm">
+          <p role="status" className="rounded-xl bg-muted/40 p-3 ring-1 ring-border text-sm">
             {p.message ?? t('inventory.consume.noMapping')}
           </p>
         ) : (
-          <form onSubmit={(event) => submit(event, p.components)} className="space-y-4 rounded-xl border p-4">
+          <form
+            onSubmit={(event) => submit(event, p.components)}
+            className="space-y-4 rounded-2xl border bg-card p-5 shadow-card"
+          >
             <h3 className="font-medium">
               {p.service_name}
               {p.variant_label ? ` — ${p.variant_label}` : ''}
@@ -105,7 +108,7 @@ function ConfirmPanel({ org, item, onDone }: { org: string; item: PendingItem; o
               const d = draftOf(c)
               const baseUnit = c.options[0]?.base_unit
               return (
-                <div key={c.mapping_id} className="space-y-2 rounded-lg bg-muted/40 p-3">
+                <div key={c.mapping_id} className="space-y-2 rounded-xl bg-muted/50 p-3 ring-1 ring-border">
                   <p className="font-medium">{c.component_name}</p>
                   <p className="text-xs text-muted-foreground">
                     {c.quantity_mode === 'fixed' && c.quantity
@@ -223,7 +226,7 @@ function ConsumptionBody({ branchId }: { branchId: string }) {
                   const id = item.appointment_service_id ?? item.invoice_line_id ?? ''
                   return (
                     <li key={id} className="space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
                         <span>
                           <span className="font-medium">{item.service_name}</span>
                           {item.variant_label ? ` — ${item.variant_label}` : ''}

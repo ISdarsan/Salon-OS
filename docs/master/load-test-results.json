@@ -1,0 +1,614 @@
+{
+  "summary": {
+    "clients": 8,
+    "seconds": 30.1,
+    "endpoints_measured": 70,
+    "endpoints_not_200_at_warmup": {
+      "/api/v1/organizations/{org}/me/staff": 404,
+      "/api/v1/organizations/{org}/attendance/open": 404,
+      "/api/v1/organizations/{org}/consumption/preview": 422,
+      "/api/v1/organizations/{org}/reports/financial/summary": 422,
+      "/api/v1/organizations/{org}/reports/financial/revenue-by-service": 422,
+      "/api/v1/organizations/{org}/reports/financial/payments": 422,
+      "/api/v1/organizations/{org}/reports/financial/receivables": 422,
+      "/api/v1/organizations/{org}/reports/financial/tax": 422,
+      "/api/v1/organizations/{org}/reports/financial/cancellations": 422,
+      "/api/v1/organizations/{org}/reports/financial/profitability": 422,
+      "/api/v1/organizations/{org}/reports/financial/materials-margin": 422,
+      "/api/v1/organizations/{org}/reports/appointments/summary": 422,
+      "/api/v1/organizations/{org}/reports/appointments/peak-times": 422,
+      "/api/v1/organizations/{org}/reports/appointments/exceptions": 422,
+      "/api/v1/organizations/{org}/reports/customers/summary": 422,
+      "/api/v1/organizations/{org}/reports/customers/retention": 422,
+      "/api/v1/organizations/{org}/reports/customers/membership": 422,
+      "/api/v1/organizations/{org}/reports/inventory/summary": 422,
+      "/api/v1/organizations/{org}/reports/inventory/consumption": 422,
+      "/api/v1/organizations/{org}/reports/inventory/wastage": 422,
+      "/api/v1/organizations/{org}/reports/inventory/reorder": 422,
+      "/api/v1/organizations/{org}/reports/staff/performance": 422,
+      "/api/v1/organizations/{org}/reports/staff/trends": 422,
+      "/api/v1/organizations/{org}/reports/experience/summary": 422,
+      "/api/v1/organizations/{org}/reports/experience/complaints": 422,
+      "/api/v1/organizations/{org}/reports/experience/trends": 422,
+      "/api/v1/organizations/{org}/reports/me/performance": 422,
+      "/api/v1/organizations/{org}/reports/insights": 422,
+      "/api/v1/organizations/{org}/portal/me": 403,
+      "/api/v1/organizations/{org}/portal/profile": 403,
+      "/api/v1/organizations/{org}/portal/branches": 403,
+      "/api/v1/organizations/{org}/portal/catalogue": 403,
+      "/api/v1/organizations/{org}/portal/appointments": 403,
+      "/api/v1/organizations/{org}/portal/consents": 403,
+      "/api/v1/organizations/{org}/portal/privacy-requests": 403,
+      "/api/v1/organizations/{org}/portal/my-data": 403
+    },
+    "requests": 1650,
+    "requests_per_second": 54.8,
+    "errors": 0,
+    "p50_ms": 135.2,
+    "p95_ms": 234.3,
+    "p99_ms": 317.7,
+    "unbounded_limit": []
+  },
+  "endpoints": [
+    {
+      "path": "/api/v1/organizations/{org}/branches",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 147.7,
+      "p95_ms": 176.6,
+      "max_ms": 182.7
+    },
+    {
+      "path": "/api/v1/organizations/{org}/audit-logs",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 182.8,
+      "p95_ms": 213.7,
+      "max_ms": 220.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/service-categories",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 134.0,
+      "p95_ms": 169.0,
+      "max_ms": 175.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/services",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 154.0,
+      "p95_ms": 188.8,
+      "max_ms": 197.7
+    },
+    {
+      "path": "/api/v1/organizations/{org}/staff-designations",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 127.2,
+      "p95_ms": 170.8,
+      "max_ms": 179.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/staff",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 235.2,
+      "p95_ms": 296.7,
+      "max_ms": 364.6
+    },
+    {
+      "path": "/api/v1/organizations/{org}/products",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 134.2,
+      "p95_ms": 172.8,
+      "max_ms": 194.4
+    },
+    {
+      "path": "/api/v1/organizations/{org}/product-groups",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 118.7,
+      "p95_ms": 156.1,
+      "max_ms": 192.9
+    },
+    {
+      "path": "/api/v1/organizations/{org}/service-mappings",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 119.2,
+      "p95_ms": 170.5,
+      "max_ms": 210.7
+    },
+    {
+      "path": "/api/v1/organizations/{org}/customers",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 123.2,
+      "p95_ms": 161.2,
+      "max_ms": 164.6
+    },
+    {
+      "path": "/api/v1/organizations/{org}/appointments",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 179.3,
+      "p95_ms": 274.4,
+      "max_ms": 424.9
+    },
+    {
+      "path": "/api/v1/organizations/{org}/attendance",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 146.2,
+      "p95_ms": 184.7,
+      "max_ms": 230.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/leave-types",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 103.4,
+      "p95_ms": 141.5,
+      "max_ms": 158.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/leave-requests",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 150.2,
+      "p95_ms": 170.5,
+      "max_ms": 200.3
+    },
+    {
+      "path": "/api/v1/organizations/{org}/notifications",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 118.4,
+      "p95_ms": 189.3,
+      "max_ms": 189.4
+    },
+    {
+      "path": "/api/v1/organizations/{org}/billing/settings",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 106.2,
+      "p95_ms": 134.4,
+      "max_ms": 137.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/invoices",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 134.6,
+      "p95_ms": 231.2,
+      "max_ms": 383.5
+    },
+    {
+      "path": "/api/v1/organizations/{org}/inventory/settings",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 107.2,
+      "p95_ms": 141.3,
+      "max_ms": 342.7
+    },
+    {
+      "path": "/api/v1/organizations/{org}/suppliers",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 118.7,
+      "p95_ms": 153.0,
+      "max_ms": 355.5
+    },
+    {
+      "path": "/api/v1/organizations/{org}/inventory/products",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 152.9,
+      "p95_ms": 254.2,
+      "max_ms": 396.3
+    },
+    {
+      "path": "/api/v1/organizations/{org}/inventory/overview",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 292.0,
+      "p95_ms": 439.5,
+      "max_ms": 522.2
+    },
+    {
+      "path": "/api/v1/organizations/{org}/stock/movements",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 153.5,
+      "p95_ms": 217.4,
+      "max_ms": 384.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/stock/batches",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 124.2,
+      "p95_ms": 219.5,
+      "max_ms": 367.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/purchase-orders",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 132.7,
+      "p95_ms": 149.9,
+      "max_ms": 159.2
+    },
+    {
+      "path": "/api/v1/organizations/{org}/goods-receipts",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 138.3,
+      "p95_ms": 175.4,
+      "max_ms": 179.9
+    },
+    {
+      "path": "/api/v1/organizations/{org}/inventory/branches",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 113.7,
+      "p95_ms": 149.8,
+      "max_ms": 197.6
+    },
+    {
+      "path": "/api/v1/organizations/{org}/transfers",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 143.1,
+      "p95_ms": 200.8,
+      "max_ms": 201.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/consumption",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 123.5,
+      "p95_ms": 159.2,
+      "max_ms": 177.8
+    },
+    {
+      "path": "/api/v1/organizations/{org}/consumption/review-queue",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 123.3,
+      "p95_ms": 151.5,
+      "max_ms": 175.8
+    },
+    {
+      "path": "/api/v1/organizations/{org}/inventory/imports",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 122.6,
+      "p95_ms": 178.5,
+      "max_ms": 216.6
+    },
+    {
+      "path": "/api/v1/organizations/{org}/access/roles",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 123.0,
+      "p95_ms": 145.1,
+      "max_ms": 145.4
+    },
+    {
+      "path": "/api/v1/organizations/{org}/access/users",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 193.9,
+      "p95_ms": 232.7,
+      "max_ms": 234.3
+    },
+    {
+      "path": "/api/v1/organizations/{org}/access/legacy",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 140.0,
+      "p95_ms": 173.7,
+      "max_ms": 184.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/access/addons",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 145.4,
+      "p95_ms": 179.3,
+      "max_ms": 186.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/access/addons/manager-reports",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 144.1,
+      "p95_ms": 174.8,
+      "max_ms": 181.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/access/role-mapping",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 261.2,
+      "p95_ms": 317.7,
+      "max_ms": 369.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/access/permission-switches",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 129.3,
+      "p95_ms": 152.3,
+      "max_ms": 152.6
+    },
+    {
+      "path": "/api/v1/organizations/{org}/finance/settings",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 140.9,
+      "p95_ms": 173.4,
+      "max_ms": 198.8
+    },
+    {
+      "path": "/api/v1/organizations/{org}/expense-categories",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 127.0,
+      "p95_ms": 175.0,
+      "max_ms": 180.7
+    },
+    {
+      "path": "/api/v1/organizations/{org}/expenses",
+      "requests": 24,
+      "errors": 0,
+      "p50_ms": 170.5,
+      "p95_ms": 196.1,
+      "max_ms": 214.9
+    },
+    {
+      "path": "/api/v1/organizations/{org}/expenses/export.csv",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 234.1,
+      "p95_ms": 288.7,
+      "max_ms": 306.2
+    },
+    {
+      "path": "/api/v1/organizations/{org}/salaries",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 159.6,
+      "p95_ms": 214.9,
+      "max_ms": 236.2
+    },
+    {
+      "path": "/api/v1/organizations/{org}/payroll/runs",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 124.4,
+      "p95_ms": 169.2,
+      "max_ms": 175.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/payroll/my",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 115.9,
+      "p95_ms": 145.7,
+      "max_ms": 193.4
+    },
+    {
+      "path": "/api/v1/organizations/{org}/advances",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 140.3,
+      "p95_ms": 174.2,
+      "max_ms": 182.5
+    },
+    {
+      "path": "/api/v1/organizations/{org}/advances/my",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 110.7,
+      "p95_ms": 132.6,
+      "max_ms": 135.5
+    },
+    {
+      "path": "/api/v1/organizations/{org}/advances/summary",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 137.7,
+      "p95_ms": 176.4,
+      "max_ms": 181.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/advances/export.csv",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 197.1,
+      "p95_ms": 238.8,
+      "max_ms": 268.6
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal/complaint-categories",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 114.4,
+      "p95_ms": 167.2,
+      "max_ms": 215.3
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal/complaints",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 115.1,
+      "p95_ms": 144.2,
+      "max_ms": 167.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal/reviews/eligible",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 109.2,
+      "p95_ms": 129.4,
+      "max_ms": 142.2
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal/review-link",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 116.6,
+      "p95_ms": 160.7,
+      "max_ms": 182.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal/reviews",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 107.5,
+      "p95_ms": 169.2,
+      "max_ms": 206.3
+    },
+    {
+      "path": "/api/v1/organizations/{org}/complaint-categories",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 118.0,
+      "p95_ms": 171.1,
+      "max_ms": 174.4
+    },
+    {
+      "path": "/api/v1/organizations/{org}/complaints/summary",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 116.8,
+      "p95_ms": 160.2,
+      "max_ms": 171.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/complaints",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 145.1,
+      "p95_ms": 246.7,
+      "max_ms": 253.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/reviews",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 158.5,
+      "p95_ms": 215.4,
+      "max_ms": 227.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/feedback-settings",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 135.6,
+      "p95_ms": 160.6,
+      "max_ms": 168.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/churn",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 146.9,
+      "p95_ms": 176.2,
+      "max_ms": 176.3
+    },
+    {
+      "path": "/api/v1/organizations/{org}/agent-kpis",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 178.6,
+      "p95_ms": 206.2,
+      "max_ms": 218.9
+    },
+    {
+      "path": "/api/v1/organizations/{org}/scenario-cases",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 119.1,
+      "p95_ms": 180.3,
+      "max_ms": 183.7
+    },
+    {
+      "path": "/api/v1/organizations/{org}/reports/insights/settings",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 114.6,
+      "p95_ms": 186.5,
+      "max_ms": 195.2
+    },
+    {
+      "path": "/api/v1/organizations/{org}/agents",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 124.6,
+      "p95_ms": 164.9,
+      "max_ms": 190.3
+    },
+    {
+      "path": "/api/v1/organizations/{org}/agent-llm",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 205.8,
+      "p95_ms": 238.2,
+      "max_ms": 238.5
+    },
+    {
+      "path": "/api/v1/organizations/{org}/agent-runs",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 133.7,
+      "p95_ms": 167.6,
+      "max_ms": 167.9
+    },
+    {
+      "path": "/api/v1/organizations/{org}/agent-proposals",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 118.3,
+      "p95_ms": 164.9,
+      "max_ms": 186.9
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal-admin/settings",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 117.9,
+      "p95_ms": 149.4,
+      "max_ms": 151.4
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal-admin/link-requests",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 122.8,
+      "p95_ms": 161.4,
+      "max_ms": 188.0
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal-admin/consent-versions",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 126.1,
+      "p95_ms": 166.2,
+      "max_ms": 179.1
+    },
+    {
+      "path": "/api/v1/organizations/{org}/portal-admin/privacy-requests",
+      "requests": 23,
+      "errors": 0,
+      "p50_ms": 143.0,
+      "p95_ms": 183.1,
+      "max_ms": 247.0
+    }
+  ]
+}

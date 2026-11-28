@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { Bell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { DataBoundary } from '@/components/DataBoundary'
@@ -28,10 +29,7 @@ export function NotificationsPage() {
 
   return (
     <section className="mx-auto max-w-2xl space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('notifications.title')}</h1>
-        <p className="text-muted-foreground">{t('notifications.description')}</p>
-      </div>
+      <PageHeader title={t('notifications.title')} description={t('notifications.description')} />
       <DataBoundary
         resource={notifications}
         isEmpty={(page) => page.items.length === 0}
@@ -42,7 +40,10 @@ export function NotificationsPage() {
         {(page) => (
           <ul className="space-y-2">
             {page.items.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4 text-sm">
+              <li
+                key={n.id}
+                className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border bg-card p-5 shadow-card text-sm"
+              >
                 <div className="space-y-1">
                   <p className={n.read_at ? '' : 'font-semibold'}>
                     {!n.read_at ? <span className="sr-only">{t('notifications.unread')} </span> : null}

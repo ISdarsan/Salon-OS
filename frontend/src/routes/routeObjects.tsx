@@ -13,9 +13,30 @@ import { BookPage } from '@/pages/portal/BookPage'
 import { CustomerHomePage } from '@/pages/portal/CustomerHomePage'
 import { CustomerLayout } from '@/pages/portal/CustomerLayout'
 import { PortalAdminPage } from '@/pages/portal/PortalAdminPage'
+import { AddonsPage } from '@/pages/access/AddonsPage'
 import { LegacyAccountsPage } from '@/pages/access/LegacyAccountsPage'
 import { UsersAccessPage } from '@/pages/access/UsersAccessPage'
+import { AdvancesPage } from '@/pages/finance/AdvancesPage'
+import { ExpensesPage } from '@/pages/finance/ExpensesPage'
+import { ExpenseCategoriesPage, FinanceSettingsPage } from '@/pages/finance/FinanceAdminPages'
+import { FinanceDashboardPage } from '@/pages/finance/FinanceDashboardPage'
+import { MyAdvancesPage, MyPayslipsPage } from '@/pages/finance/MyFinancePages'
+import { PayrollPage } from '@/pages/finance/PayrollPage'
+import { PayrollRunPage } from '@/pages/finance/PayrollRunPage'
+import { SalariesPage } from '@/pages/finance/SalariesPage'
 import { PrivacyPage } from '@/pages/portal/PrivacyPage'
+import { FeedbackPage } from '@/pages/portal/FeedbackPage'
+import { ComplaintsPage } from '@/pages/feedback/ComplaintsPage'
+import { FeedbackSettingsPage } from '@/pages/feedback/FeedbackSettingsPage'
+import { AgentProposalsPage } from '@/pages/agents/AgentProposalsPage'
+import { AgentRunPage } from '@/pages/agents/AgentRunPage'
+import { AgentsPage } from '@/pages/agents/AgentsPage'
+import { KpiPage } from '@/pages/demo/KpiPage'
+import { ScenarioCasePage } from '@/pages/demo/ScenarioCasePage'
+import { ScenarioCasesPage } from '@/pages/demo/ScenarioCasesPage'
+import { ShelfPage } from '@/pages/demo/ShelfPage'
+import { ShelfPhotoPage } from '@/pages/demo/ShelfPhotoPage'
+import { ReviewsPage } from '@/pages/feedback/ReviewsPage'
 import { ProfilePage } from '@/pages/portal/ProfilePage'
 import { ServicesPage } from '@/pages/portal/ServicesPage'
 import { MyAttendancePage } from '@/pages/me/MyAttendancePage'
@@ -47,14 +68,35 @@ import { AttendanceOverviewPage } from '@/pages/workforce/AttendanceOverviewPage
 import { LeaveApprovalsPage } from '@/pages/workforce/LeaveApprovalsPage'
 import { StaffSchedulesPage } from '@/pages/workforce/StaffSchedulesPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
+import { ManageBookingPage } from '@/pages/public/ManageBookingPage'
+import { PublicBookingPage } from '@/pages/public/PublicBookingPage'
+import { ReviewPage } from '@/pages/public/ReviewPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { NoAccessPage } from '@/pages/NoAccessPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PortalHomePage } from '@/pages/PortalHomePage'
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage'
-import { PORTAL_PATHS, Perm, type RoleKey } from '@/lib/permissions'
+import { LEGACY_PORTAL_REDIRECTS, PORTAL_PATHS, Perm, type RoleKey } from '@/lib/permissions'
+import {
+  AppointmentsReportRoute,
+  CustomersReportRoute,
+  ExperienceReportRoute,
+  FinancialReportRoute,
+  InsightsRoute,
+  InventoryReportRoute,
+  MyPerformanceRoute,
+  ReportsOverviewRoute,
+  StaffReportRoute,
+} from './reportPages'
 import { AuthenticatedRoot } from './AuthenticatedRoot'
-import { PublicOnly, RequireMembership, RequirePermission, RequireRole, RoleRedirect } from './guards'
+import {
+  PublicOnly,
+  RequireAnyPermission,
+  RequireMembership,
+  RequirePermission,
+  RequireRole,
+  RoleRedirect,
+} from './guards'
 import { paths } from './paths'
 
 const handle = (crumb: RouteHandle['crumb']): RouteHandle => ({ crumb })
@@ -84,10 +126,49 @@ function permissionRoute(
   }
 }
 
+function anyPermissionRoute(
+  path: string,
+  permissions: readonly string[],
+  crumb: NonNullable<RouteHandle['crumb']>,
+  element: ReactElement,
+): RouteObject {
+  return {
+    path,
+    element: <RequireAnyPermission permissions={permissions} />,
+    handle: handle(crumb),
+    children: [{ index: true, element }],
+  }
+}
+
+const EMPLOYEE_ROLES: readonly RoleKey[] = ['staff', 'branch_manager', 'hr', 'accountant']
+
+function employeePermissionRoute(
+  path: string,
+  permission: string,
+  crumb: NonNullable<RouteHandle['crumb']>,
+  element: ReactElement,
+): RouteObject {
+  return {
+    path,
+    element: <RequireRole roles={EMPLOYEE_ROLES} />,
+    handle: handle(crumb),
+    children: [
+      {
+        element: <RequirePermission permission={permission} />,
+        children: [{ index: true, element }],
+      },
+    ],
+  }
+}
+
 export const routeObjects: RouteObject[] = [
   {
     errorElement: <ErrorScreen />,
     children: [
+      // Open to anyone, signed in or not: the salon's own booking page and the private links it sends.
+      { path: paths.publicBook, element: <PublicBookingPage /> },
+      { path: paths.manageBooking, element: <ManageBookingPage /> },
+      { path: paths.publicReview, element: <ReviewPage /> },
       {
         element: <PublicOnly />,
         children: [
@@ -118,6 +199,7 @@ export const routeObjects: RouteObject[] = [
                       { path: 'history', element: <HistoryPage /> },
                       { path: 'profile', element: <ProfilePage /> },
                       { path: 'privacy', element: <PrivacyPage /> },
+                      { path: 'feedback', element: <FeedbackPage /> },
                     ],
                   },
                 ],
@@ -127,8 +209,12 @@ export const routeObjects: RouteObject[] = [
                 children: [
                   portalRoute('owner', 'nav.portal.owner'),
                   portalRoute('branch_manager', 'nav.portal.branch_manager'),
-                  portalRoute('receptionist', 'nav.portal.receptionist'),
+                  portalRoute('hr', 'nav.portal.hr'),
                   portalRoute('accountant', 'nav.portal.accountant'),
+                  ...LEGACY_PORTAL_REDIRECTS.map((from) => ({
+                    path: from,
+                    element: <Navigate to={paths.branches} replace />,
+                  })),
                   portalRoute('staff', 'nav.portal.staff'),
                   {
                     path: paths.branches,
@@ -173,12 +259,171 @@ export const routeObjects: RouteObject[] = [
                   ),
                   permissionRoute(paths.attendance, Perm.ATTENDANCE_READ, 'nav.attendance', <AttendanceOverviewPage />),
                   permissionRoute(paths.leaveApprovals, Perm.LEAVE_READ, 'nav.leaveApprovals', <LeaveApprovalsPage />),
-                  permissionRoute(paths.myDay, Perm.APPOINTMENT_PROGRESS, 'nav.myDay', <MyDayPage />),
-                  permissionRoute(paths.myAttendance, Perm.ATTENDANCE_PUNCH, 'nav.myAttendance', <MyAttendancePage />),
-                  permissionRoute(paths.myLeave, Perm.LEAVE_REQUEST, 'nav.myLeave', <MyLeavePage />),
+                  employeePermissionRoute(paths.myDay, Perm.APPOINTMENT_PROGRESS, 'nav.myDay', <MyDayPage />),
+                  employeePermissionRoute(
+                    paths.myAttendance,
+                    Perm.ATTENDANCE_PUNCH,
+                    'nav.myAttendance',
+                    <MyAttendancePage />,
+                  ),
+                  employeePermissionRoute(paths.myLeave, Perm.LEAVE_REQUEST, 'nav.myLeave', <MyLeavePage />),
                   permissionRoute(paths.customerPortal, Perm.CUSTOMER_LINK, 'nav.customerPortal', <PortalAdminPage />),
                   permissionRoute(paths.access, Perm.USER_MANAGE_STAFF, 'access.nav.title', <UsersAccessPage />),
                   permissionRoute(paths.accessLegacy, Perm.USER_MANAGE, 'access.nav.legacy', <LegacyAccountsPage />),
+                  permissionRoute(paths.accessAddons, Perm.USER_MANAGE, 'access.nav.addons', <AddonsPage />),
+                  anyPermissionRoute(
+                    paths.finance,
+                    [Perm.EXPENSE_READ, Perm.PAYROLL_READ, Perm.ADVANCE_READ],
+                    'finance.nav.dashboard',
+                    <FinanceDashboardPage />,
+                  ),
+                  permissionRoute(
+                    paths.financeSettings,
+                    Perm.FINANCE_CONFIGURE,
+                    'finance.nav.settings',
+                    <FinanceSettingsPage />,
+                  ),
+                  permissionRoute(paths.payroll, Perm.PAYROLL_READ, 'finance.nav.payroll', <PayrollPage />),
+                  permissionRoute(paths.payrollRun, Perm.PAYROLL_READ, 'finance.nav.payroll', <PayrollRunPage />),
+                  anyPermissionRoute(
+                    paths.salaries,
+                    [Perm.PAYROLL_READ, Perm.SALARY_MANAGE],
+                    'finance.nav.salaries',
+                    <SalariesPage />,
+                  ),
+                  permissionRoute(paths.advances, Perm.ADVANCE_READ, 'finance.nav.advances', <AdvancesPage />),
+                  employeePermissionRoute(
+                    paths.myAdvances,
+                    Perm.ADVANCE_REQUEST,
+                    'finance.nav.myAdvances',
+                    <MyAdvancesPage />,
+                  ),
+                  employeePermissionRoute(
+                    paths.myPayroll,
+                    Perm.PAYROLL_READ_OWN,
+                    'finance.nav.myPayroll',
+                    <MyPayslipsPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.expenses,
+                    [Perm.EXPENSE_READ, Perm.EXPENSE_CREATE, Perm.EXPENSE_APPROVE, Perm.EXPENSE_APPROVE_ANY],
+                    'finance.nav.expenses',
+                    <ExpensesPage />,
+                  ),
+                  permissionRoute(
+                    paths.expenseCategories,
+                    Perm.EXPENSE_CATEGORY_MANAGE,
+                    'finance.nav.categories',
+                    <ExpenseCategoriesPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.complaints,
+                    [Perm.COMPLAINT_READ, Perm.COMPLAINT_READ_INVOLVED],
+                    'feedback.nav.complaints',
+                    <ComplaintsPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.reviews,
+                    [Perm.REVIEW_READ, Perm.REVIEW_READ_ABOUT_ME],
+                    'feedback.nav.reviews',
+                    <ReviewsPage />,
+                  ),
+                  permissionRoute(
+                    paths.feedbackSettings,
+                    Perm.FEEDBACK_CONFIGURE,
+                    'feedback.nav.settings',
+                    <FeedbackSettingsPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.reports,
+                    [
+                      Perm.REPORT_FINANCIAL,
+                      Perm.REPORT_OPERATIONS,
+                      Perm.REPORT_STAFF,
+                      Perm.REPORT_READ_OWN,
+                      Perm.REPORT_INSIGHTS,
+                      Perm.INVENTORY_REPORT,
+                      Perm.REVIEW_READ,
+                    ],
+                    'reports.nav.overview',
+                    <ReportsOverviewRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsFinancial,
+                    Perm.REPORT_FINANCIAL,
+                    'reports.nav.financial',
+                    <FinancialReportRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsAppointments,
+                    Perm.REPORT_OPERATIONS,
+                    'reports.nav.appointments',
+                    <AppointmentsReportRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsCustomers,
+                    Perm.REPORT_OPERATIONS,
+                    'reports.nav.customers',
+                    <CustomersReportRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsInventory,
+                    Perm.INVENTORY_REPORT,
+                    'reports.nav.inventory',
+                    <InventoryReportRoute />,
+                  ),
+                  permissionRoute(paths.reportsStaff, Perm.REPORT_STAFF, 'reports.nav.staff', <StaffReportRoute />),
+                  permissionRoute(
+                    paths.reportsExperience,
+                    Perm.REVIEW_READ,
+                    'reports.nav.experience',
+                    <ExperienceReportRoute />,
+                  ),
+                  employeePermissionRoute(
+                    paths.reportsMine,
+                    Perm.REPORT_READ_OWN,
+                    'reports.nav.mine',
+                    <MyPerformanceRoute />,
+                  ),
+                  permissionRoute(
+                    paths.reportsInsights,
+                    Perm.REPORT_INSIGHTS,
+                    'reports.nav.insights',
+                    <InsightsRoute />,
+                  ),
+                  anyPermissionRoute(
+                    paths.agents,
+                    [Perm.AGENT_READ, Perm.AGENT_RUN],
+                    'agents.nav.overview',
+                    <AgentsPage />,
+                  ),
+                  permissionRoute(
+                    paths.agentProposals,
+                    Perm.AGENT_APPROVE,
+                    'agents.nav.proposals',
+                    <AgentProposalsPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.agentRun,
+                    [Perm.AGENT_READ, Perm.AGENT_RUN],
+                    'agents.nav.run',
+                    <AgentRunPage />,
+                  ),
+                  permissionRoute(paths.shelf, Perm.INVENTORY_READ, 'demo.nav.shelf', <ShelfPage />),
+                  permissionRoute(paths.shelfPhoto, Perm.INVENTORY_READ, 'demo.nav.shelf', <ShelfPhotoPage />),
+                  anyPermissionRoute(
+                    paths.cases,
+                    [Perm.AGENT_READ, Perm.AGENT_RUN],
+                    'demo.nav.cases',
+                    <ScenarioCasesPage />,
+                  ),
+                  anyPermissionRoute(
+                    paths.scenarioCase,
+                    [Perm.AGENT_READ, Perm.AGENT_RUN],
+                    'demo.nav.cases',
+                    <ScenarioCasePage />,
+                  ),
+                  anyPermissionRoute(paths.kpis, [Perm.AGENT_READ, Perm.AGENT_RUN], 'demo.nav.kpis', <KpiPage />),
                   permissionRoute(paths.pos, Perm.INVOICE_CREATE, 'billing.nav.newBill', <PosPage />),
                   permissionRoute(paths.invoices, Perm.INVOICE_READ, 'billing.nav.invoices', <InvoicesPage />),
                   permissionRoute(

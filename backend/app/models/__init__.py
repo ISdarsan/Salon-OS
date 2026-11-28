@@ -1,9 +1,18 @@
 """SQLAlchemy ORM models. Importing this package registers every model on Base.metadata."""
 
+from app.models.agent import (
+    AgentOrganizationSetting,
+    AgentProposal,
+    AgentProposalExecution,
+    AgentRun,
+    AgentToolCall,
+    LlmUsage,
+)
 from app.models.audit_log import AuditLog
 from app.models.billing import (
     BillingSettings,
     BranchTaxSettings,
+    CashClosingCheck,
     CashReconciliation,
     Invoice,
     InvoiceCounter,
@@ -12,8 +21,36 @@ from app.models.billing import (
     Payment,
 )
 from app.models.branch import Branch
+from app.models.business_hours import BranchBusinessHours, BranchClosure
 from app.models.catalogue import BranchVariantOverride, Service, ServiceCategory, ServiceVariant
 from app.models.customer_link import CustomerBranchLink
+from app.models.feedback import (
+    Complaint,
+    ComplaintCategory,
+    ComplaintMessage,
+    ComplaintStatusHistory,
+    FeedbackBranchSettings,
+    FeedbackSettings,
+    Review,
+    ReviewInvite,
+    ReviewModerationHistory,
+    ReviewResponse,
+)
+from app.models.finance import (
+    AdvanceRecovery,
+    Expense,
+    ExpenseCategory,
+    ExpenseReceipt,
+    FinanceBranchSettings,
+    FinanceSettings,
+    PayrollAdjustment,
+    PayrollDayResolution,
+    PayrollLine,
+    PayrollPayment,
+    PayrollRun,
+    SalaryAdvance,
+    SalaryStructure,
+)
 from app.models.inventory import (
     BranchStockSetting,
     GoodsReceipt,
@@ -35,6 +72,7 @@ from app.models.inventory import (
     UnitConversion,
 )
 from app.models.membership import Membership
+from app.models.notifications import ChurnStatus
 from app.models.organization import Organization
 from app.models.portal import (
     ConsentVersion,
@@ -46,7 +84,10 @@ from app.models.portal import (
     PrivacyRequestEvent,
 )
 from app.models.product import Product, ProductGroup, ProductGroupMember, ServiceProductMapping
-from app.models.role import Permission, Role, RolePermission
+from app.models.public_booking import NotificationOutbox, OtpChallenge, PublicRateEvent
+from app.models.reports import ReportInsightSetting
+from app.models.role import Permission, Role, RolePermission, RolePermissionSwitch
+from app.models.scenarios import BusinessEvent, ScenarioCase, ScenarioStep, ShelfObservation
 from app.models.scheduling import (
     Appointment,
     AppointmentInternalNote,
@@ -64,8 +105,19 @@ from app.models.scheduling import (
 )
 from app.models.staff import StaffBranchAssignment, StaffDesignation, StaffMember, StaffServiceSkill
 from app.models.user_profile import UserProfile
+from app.models.vision import ShelfPhoto, ShelfZone
 
 __all__ = [
+    "NotificationOutbox",
+    "OtpChallenge",
+    "PublicRateEvent",
+    "AgentOrganizationSetting",
+    "AgentProposal",
+    "AgentProposalExecution",
+    "AgentRun",
+    "AgentToolCall",
+    "LlmUsage",
+    "ReportInsightSetting",
     "BranchStockSetting",
     "GoodsReceipt",
     "GoodsReceiptLine",
@@ -86,6 +138,7 @@ __all__ = [
     "UnitConversion",
     "BillingSettings",
     "BranchTaxSettings",
+    "CashClosingCheck",
     "CashReconciliation",
     "Invoice",
     "InvoiceCounter",
@@ -107,6 +160,36 @@ __all__ = [
     "AttendanceRecord",
     "Customer",
     "CustomerBranchLink",
+    "AdvanceRecovery",
+    "Expense",
+    "ExpenseCategory",
+    "ExpenseReceipt",
+    "Complaint",
+    "ComplaintCategory",
+    "ComplaintMessage",
+    "ComplaintStatusHistory",
+    "FeedbackBranchSettings",
+    "FeedbackSettings",
+    "Review",
+    "BusinessEvent",
+    "ChurnStatus",
+    "ScenarioCase",
+    "ScenarioStep",
+    "ShelfObservation",
+    "ShelfPhoto",
+    "ShelfZone",
+    "ReviewInvite",
+    "ReviewModerationHistory",
+    "ReviewResponse",
+    "FinanceBranchSettings",
+    "FinanceSettings",
+    "PayrollAdjustment",
+    "PayrollDayResolution",
+    "PayrollPayment",
+    "PayrollLine",
+    "PayrollRun",
+    "SalaryAdvance",
+    "SalaryStructure",
     "LeaveRequest",
     "LeaveType",
     "Notification",
@@ -115,6 +198,8 @@ __all__ = [
     "StaffScheduleOverride",
     "AuditLog",
     "Branch",
+    "BranchBusinessHours",
+    "BranchClosure",
     "BranchVariantOverride",
     "Membership",
     "Organization",
@@ -124,6 +209,7 @@ __all__ = [
     "ProductGroupMember",
     "Role",
     "RolePermission",
+    "RolePermissionSwitch",
     "Service",
     "ServiceCategory",
     "ServiceProductMapping",

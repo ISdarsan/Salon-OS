@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import (
     CHAR,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -443,6 +444,17 @@ class ServiceConsumption(UUIDPrimaryKeyMixin, Base):
         tenant_fk(
             "staff_id", "staff_members", "fk_service_consumptions_org_staff_id_staff_members"
         ),
+        CheckConstraint("review_status IN ('none','pending','reviewed')", name="review_status"),
+        CheckConstraint(
+            "(review_status = 'reviewed') = (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)",
+            name="reviewed",
+        ),
+        Index(
+            "ix_service_consumptions_review",
+            "organization_id",
+            "branch_id",
+            postgresql_where=text("review_status = 'pending'"),
+        ),
     )
 
     organization_id: Mapped[uuid.UUID] = organization_column()
@@ -470,6 +482,11 @@ class ServiceConsumption(UUIDPrimaryKeyMixin, Base):
     reversed_by: Mapped[uuid.UUID | None] = profile_column()
     reversed_at: Mapped[datetime | None] = _tz()
     reverse_reason: Mapped[str | None] = mapped_column(Text)
+    review_status: Mapped[str] = mapped_column(String(10), nullable=False, server_default="none")
+    review_reason: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[uuid.UUID | None] = profile_column()
+    reviewed_at: Mapped[datetime | None] = _tz()
+    review_note: Mapped[str | None] = mapped_column(Text)
     idempotency_key: Mapped[str] = mapped_column(String(64), nullable=False)
     request_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
 

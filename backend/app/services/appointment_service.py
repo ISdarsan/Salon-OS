@@ -12,7 +12,7 @@ Business rules live here (never in route handlers or the UI):
 
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import insert, select, update
@@ -65,22 +65,33 @@ from app.services.availability import (
     StaffFacts,
     end_from_duration,
     evaluate,
+    evaluate_hours,
     load_timezone,
     total_minutes,
 )
+from app.services.booking_hours import load_hours
+from app.services.branch_service import readiness_checks
 from app.services.customer_identity import ensure_customer
 from app.services.notification_service import Kind, notify
 from app.services.portal_availability import verify_requested_slot
 
 TRANSITIONS: dict[str, set[str]] = {
-    "PENDING": {"CONFIRMED", "CANCELLED"},
+    "PENDING": {"CONFIRMED", "REJECTED", "EXPIRED", "CANCELLED"},
     "CONFIRMED": {"IN_PROGRESS", "CANCELLED", "NO_SHOW"},
     "IN_PROGRESS": {"COMPLETED"},
     "COMPLETED": set(),
     "CANCELLED": set(),
     "NO_SHOW": set(),
+    "REJECTED": set(),
+    "EXPIRED": set(),
 }
 EDITABLE = {"PENDING", "CONFIRMED"}
+PENDING_HOLD = timedelta(hours=12)
+
+
+def pending_expiry(created_at: datetime, starts_at: datetime) -> datetime:
+    """A request holds its slot 12 hours, or until one hour before the start, whichever comes first."""
+    return min(created_at + PENDING_HOLD, starts_at - timedelta(hours=1))
 
 
 class AppointmentConflictError(ConflictError):
@@ -91,6 +102,16 @@ class AppointmentConflictError(ConflictError):
 class StylistUnavailableError(ConflictError):
     code = "stylist_unavailable"
     message = "The stylist is not available at that time."
+
+
+class OutsideBusinessHoursError(ConflictError):
+    code = "outside_business_hours"
+    message = "The branch is closed at that time."
+
+
+class BranchNotReadyError(ConflictError):
+    code = "branch_not_ready"
+    message = "This branch cannot accept online bookings yet."
 
 
 class SlotUnavailableError(ConflictError):
@@ -222,6 +243,58 @@ def load_facts(
         approved_leave=appointments.approved_leave(org, staff_id, day),
         busy=appointments.busy(org, staff_id, starts_at, ends_at, exclude),
     )
+
+
+def check_hours(
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    branch: Branch,
+    starts_at: datetime,
+    ends_at: datetime | None,
+    *,
+    override_schedule: bool = False,
+    override_reason: str | None = None,
+) -> list[str]:
+    """Refuse a booking outside the branch's opening hours or on a closure (master prompt 3.1).
+
+    A person who may assign stylists (Manager or Admin) can override it knowingly: `override_schedule` plus a reason of
+    at least 3 characters. The override is audited. Returns the unverified reasons (hours or time zone not set)."""
+    zone = load_timezone(branch.timezone)
+    if zone is None:
+        return []
+    hours = load_hours(session, org, branch.id, starts_at.astimezone(zone).date())
+    blocking, unverified = evaluate_hours(hours, starts_at, ends_at, zone)
+    if not blocking:
+        return unverified
+    reason = (override_reason or "").strip()
+    if not (
+        override_schedule
+        and len(reason) >= 3
+        and ctx.has_permission(Perm.APPOINTMENT_ASSIGN, org, branch.id)
+    ):
+        raise OutsideBusinessHoursError(
+            extra={
+                "reasons": blocking,
+                "overridable": True,
+                "override_needs": "override_schedule=true, override_reason (3+ characters) and appointment.assign",
+            }
+        )
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="appointment.hours_override",
+        resource_type="branch",
+        resource_id=branch.id,
+        organization_id=org,
+        branch_id=branch.id,
+        metadata={
+            "reasons": blocking,
+            "reason": reason,
+            "starts_at": starts_at.isoformat(),
+        },
+    )
+    return unverified
 
 
 def check_stylist(
@@ -398,6 +471,8 @@ def service_state(appointment: Appointment) -> str:
         "COMPLETED": "done",
         "CANCELLED": "closed",
         "NO_SHOW": "closed",
+        "REJECTED": "closed",
+        "EXPIRED": "closed",
     }.get(
         appointment.status,
         "waiting" if appointment.source == "walk_in" and appointment.arrival_at else "scheduled",
@@ -529,6 +604,16 @@ def create_appointment(
     ends_at = _resolve_end(data.starts_at, data.ends_at, duration_of(lines))
     if data.requested_staff_id is not None:
         _require_bookable(session, org, branch.id, data.requested_staff_id)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        data.starts_at,
+        ends_at,
+        override_schedule=data.override_schedule,
+        override_reason=data.override_reason,
+    )
     if data.staff_id is not None:
         check_stylist(
             session,
@@ -593,6 +678,16 @@ def create_walk_in(
     ends_at = end_from_duration(arrival, duration_of(lines))
     if data.requested_staff_id is not None:
         _require_bookable(session, org, branch.id, data.requested_staff_id)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        arrival,
+        ends_at,
+        override_schedule=data.override_schedule,
+        override_reason=data.override_reason,
+    )
     if data.staff_id is not None:
         check_stylist(
             session,
@@ -636,10 +731,20 @@ def create_booking_request(
     branch = _branch(session, org, data.branch_id)
     if data.starts_at <= _now():
         raise UnprocessableError("A booking request must be for a future time.")
+    if not readiness_checks(session, org, branch.id).ready_for_public_booking:
+        raise BranchNotReadyError()
     customer = ensure_customer(session, ctx, org)
     lines = _load_lines(session, org, data.services)
     if data.requested_staff_id is not None:
         _require_bookable(session, org, branch.id, data.requested_staff_id)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        data.starts_at,
+        end_from_duration(data.starts_at, duration_of(lines)),
+    )
     # Re-check at creation time (the displayed slot may have been taken meanwhile). None = cannot be verified
     # (manual review by the salon); False = verifiably not possible.
     if (
@@ -661,6 +766,7 @@ def create_booking_request(
         requested_staff_id=data.requested_staff_id,
         customer_note=data.customer_note,
     )
+    appointment.expires_at = pending_expiry(_now(), data.starts_at)
     session.add(appointment)
     session.flush()
     _add_lines(session, org, appointment.id, lines)
@@ -713,8 +819,10 @@ def _move(
     elif target == "COMPLETED":
         appointment.completed_at = now
         appointment.started_at = appointment.started_at or now
-    elif target == "CANCELLED":
-        appointment.cancelled_reason = reason
+    elif target in ("CANCELLED", "REJECTED", "EXPIRED"):
+        appointment.cancelled_reason = (
+            reason  # one column holds why a request or booking was closed
+        )
     session.flush()
     _history(
         session, ctx, appointment, event, from_status=previous, to_status=target, reason=reason
@@ -729,6 +837,8 @@ def confirm(
     require(ctx, Perm.APPOINTMENT_CONFIRM, org, appointment.branch_id)
     if appointment.status != "PENDING":
         raise InvalidTransitionError("Only a pending request can be confirmed.")
+    if appointment.expires_at is not None and appointment.expires_at <= _now():
+        raise InvalidTransitionError("This request has expired and its slot was released.")
     branch = _branch(session, org, appointment.branch_id)
     starts_at = body.starts_at or appointment.starts_at
     lines = AppointmentRepository(session).active_lines(org, appointment.id)
@@ -743,6 +853,22 @@ def confirm(
     staff_id = body.staff_id or appointment.staff_id or appointment.requested_staff_id
     if body.staff_id is not None and body.staff_id != appointment.staff_id:
         require(ctx, Perm.APPOINTMENT_ASSIGN, org, appointment.branch_id)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        starts_at,
+        ends_at,
+        override_schedule=body.override_schedule,
+        override_reason=body.override_reason,
+    )
+    if staff_id is None or ends_at is None:
+        # Stage 4: a confirmed booking always names its stylist, start and end (the database then keeps stylists from
+        # being double booked). An unknown duration must be settled by the salon first.
+        raise UnprocessableError(
+            "Choose a stylist and make sure the end time is known before confirming."
+        )
     if staff_id is not None:
         check_stylist(
             session,
@@ -787,7 +913,7 @@ def reject(
     require(ctx, Perm.APPOINTMENT_CONFIRM, org, appointment.branch_id)
     if appointment.status != "PENDING":
         raise InvalidTransitionError("Only a pending request can be rejected.")
-    _move(session, ctx, appointment, "CANCELLED", event="rejected", reason=reason)
+    _move(session, ctx, appointment, "REJECTED", event="rejected", reason=reason)
     _notify_participants(
         session, ctx, appointment, Kind.BOOKING_REJECTED, "Booking request declined", reason
     )
@@ -872,6 +998,16 @@ def reschedule(
         [line.duration_minutes for line in lines], [line.buffer_minutes for line in lines]
     )
     ends_at = _resolve_end(body.starts_at, body.ends_at, minutes)
+    check_hours(
+        session,
+        ctx,
+        org,
+        branch,
+        body.starts_at,
+        ends_at,
+        override_schedule=body.override_schedule,
+        override_reason=body.override_reason,
+    )
     if staff_id is not None:
         check_stylist(
             session,

@@ -35,9 +35,10 @@ from app.models import (
     BillingSettings,
     Branch,
     BranchTaxSettings,
-    BranchVariantOverride,
+    CashClosingCheck,
     CashReconciliation,
     Customer,
+    FinanceBranchSettings,
     Invoice,
     InvoiceLine,
     MembershipCard,
@@ -94,6 +95,7 @@ FORBIDDEN_ISSUES = {
     "discount_not_permitted",
     "price_override_not_permitted",
     "discount_limit_exceeded",
+    "discount_limit_not_configured",
 }
 
 
@@ -167,6 +169,26 @@ def _translate(exc: DBAPIError) -> AppError:
 # --------------------------------------------------------------------------- settings
 def settings_row(session: Session, org: uuid.UUID) -> BillingSettings | None:
     return session.get(BillingSettings, org)
+
+
+def _branch_limits(
+    session: Session, org: uuid.UUID, branch_id: uuid.UUID
+) -> FinanceBranchSettings | None:
+    """Branch overrides of the discount/refund limits (Phase 8). Readable by every organization member."""
+    return session.get(FinanceBranchSettings, (org, branch_id))
+
+
+def lacks_override(
+    ctx: AuthContext, override_permission: str, org: uuid.UUID, branch_id: uuid.UUID
+) -> bool:
+    """True when the caller may NOT go past the configured limit for this kind of action at this branch.
+
+    Owner decision (role consolidation, T-96): the discount and refund limits apply to every Manager and every Staff
+    member with billing access. Only the Owner holds the override permissions (`discount.override`,
+    `refund.override`). Until the Owner has configured a limit, a caller without the override cannot approve that kind
+    of transaction at all.
+    """
+    return not ctx.has_permission(override_permission, org, branch_id)
 
 
 def read_settings(session: Session, org: uuid.UUID) -> BillingSettingsRead:
@@ -502,6 +524,10 @@ def evaluate(
 
     settings = settings_row(session, org)
     limit_percent = settings.discount_limit_percent if settings else None
+    # Phase 8: a branch override (finance branch settings) replaces the organization's discount limit there.
+    branch_limits = _branch_limits(session, org, branch_id)
+    if branch_limits is not None and branch_limits.discount_limit_percent is not None:
+        limit_percent = branch_limits.discount_limit_percent
     raw_lines = list(body.lines)
     if not raw_lines and ev.appointment is not None:
         raw_lines = _appointment_lines(session, org, branch_id, ev.appointment, ev)
@@ -533,24 +559,10 @@ def evaluate(
             )
             if not staff_ok:
                 ev.issue("staff_not_found", "The selected stylist could not be found.", index)
-        override = session.scalars(
-            select(BranchVariantOverride).where(
-                BranchVariantOverride.branch_id == branch_id,
-                BranchVariantOverride.variant_id == variant.id,
-                BranchVariantOverride.status == "active",
-            )
-        ).first()
-        regular = (
-            override.regular_price
-            if override and override.regular_price is not None
-            else variant.regular_price
-        )
-        member = (
-            override.member_price
-            if override and override.member_price is not None
-            else variant.member_price
-        )
-        available = override.is_available if override else True
+        # One menu and one price for every branch (branch overrides are retired, master prompt 3.1).
+        regular = variant.regular_price
+        member = variant.member_price
+        available = True
         base = decide_price(
             regular=regular,
             member=member,
@@ -593,6 +605,12 @@ def evaluate(
             if discount > ZERO:
                 if not can_discount:
                     ev.issue("discount_not_permitted", "You cannot apply discounts.", index)
+                elif limit_percent is None and not can_override_discount:
+                    ev.issue(
+                        "discount_limit_not_configured",
+                        "No discount limit has been configured yet; the owner must apply this discount.",
+                        index,
+                    )
                 elif (
                     limit_percent is not None
                     and gross > ZERO
@@ -713,15 +731,6 @@ def pos_catalogue(
     card = active_card(session, org, customer_id) if customer_id is not None else None
     is_member = card_valid_at(session, org, card, branch_id)
     tax = session.get(BranchTaxSettings, branch_id)
-    overrides = {
-        o.variant_id: o
-        for o in session.scalars(
-            select(BranchVariantOverride).where(
-                BranchVariantOverride.branch_id == branch_id,
-                BranchVariantOverride.status == "active",
-            )
-        )
-    }
     rows = session.execute(
         select(Service, ServiceCategory.name)
         .outerjoin(ServiceCategory, ServiceCategory.id == Service.category_id)
@@ -734,12 +743,8 @@ def pos_catalogue(
         for v in service.variants:
             if v.status != "active":
                 continue
-            ov = overrides.get(v.id)
-            regular = ov.regular_price if ov and ov.regular_price is not None else v.regular_price
-            member = ov.member_price if ov and ov.member_price is not None else v.member_price
-            available = ov.is_available if ov else True
-            if not available:
-                continue
+            regular = v.regular_price
+            member = v.member_price
             d = decide_price(
                 regular=regular,
                 member=member,
@@ -1422,14 +1427,23 @@ def refund(
     if invoice.status != "issued":
         raise ConflictError("This invoice is cancelled; nothing can be refunded.")
     settings = settings_row(session, org)
+    refund_limit = settings.refund_limit_amount if settings is not None else None
+    # Phase 8: a branch override (finance branch settings) replaces the organization's refund limit there.
+    branch_limits = _branch_limits(session, org, invoice.branch_id)
+    if branch_limits is not None and branch_limits.refund_limit_amount is not None:
+        refund_limit = branch_limits.refund_limit_amount
+    if refund_limit is None and lacks_override(ctx, Perm.REFUND_OVERRIDE, org, invoice.branch_id):
+        raise ForbiddenError(
+            "No refund limit has been configured yet; the owner must approve this refund.",
+            extra={"issues": [{"code": "refund_limit_not_configured"}]},
+        )
     if (
-        settings is not None
-        and settings.refund_limit_amount is not None
-        and amount > settings.refund_limit_amount
+        refund_limit is not None
+        and amount > refund_limit
         and not ctx.has_permission(Perm.REFUND_OVERRIDE, org, invoice.branch_id)
     ):
         raise ForbiddenError(
-            f"This refund is above the configured limit of {settings.refund_limit_amount}.",
+            f"This refund is above the configured limit of {refund_limit}.",
             extra={"issues": [{"code": "refund_limit_exceeded"}]},
         )
     paid, refunded = _sums(session, [invoice.id]).get(invoice.id, (ZERO, ZERO))
@@ -1851,8 +1865,92 @@ def collection_summary(
         received_total=received,
         refunded_total=refunded,
         net_total=received - refunded,
-        reconciliation=ReconciliationRead.model_validate(latest) if latest else None,
+        reconciliation=_recon_read(session, latest) if latest else None,
     )
+
+
+def _recon_read(session: Session, row: CashReconciliation) -> ReconciliationRead:
+    out = ReconciliationRead.model_validate(row)
+    check = session.scalars(
+        select(CashClosingCheck).where(CashClosingCheck.reconciliation_id == row.id)
+    ).first()
+    if check is not None:
+        out.verified_by = check.verified_by
+        out.verified_at = check.verified_at
+        out.verify_note = check.note
+    return out
+
+
+def verify_closing(
+    session: Session,
+    ctx: AuthContext,
+    org: uuid.UUID,
+    branch_id: uuid.UUID,
+    reconciliation_id: uuid.UUID,
+    note: str | None,
+) -> ReconciliationRead:
+    """The Accountant verifies a day's closing: once, never one's own count, never a count a newer one replaced."""
+    require(ctx, Perm.CASH_VERIFY, org, branch_id)
+    row = session.scalars(
+        select(CashReconciliation).where(
+            CashReconciliation.organization_id == org,
+            CashReconciliation.branch_id == branch_id,
+            CashReconciliation.id == reconciliation_id,
+        )
+    ).first()
+    if row is None:
+        raise NotFoundError()
+    if _recon_read(session, row).verified_at is not None:
+        return _recon_read(session, row)
+    if row.recorded_by == ctx.profile_id:
+        raise ForbiddenError()
+    newer = session.scalar(
+        select(func.count())
+        .select_from(CashReconciliation)
+        .where(
+            CashReconciliation.organization_id == org,
+            CashReconciliation.branch_id == branch_id,
+            CashReconciliation.business_date == row.business_date,
+            CashReconciliation.recorded_at > row.recorded_at,
+        )
+    )
+    if newer:
+        raise ConflictError("A newer count replaced this closing; verify the latest one.")
+    try:
+        with session.begin_nested():
+            session.add(
+                CashClosingCheck(
+                    id=uuid.uuid4(),
+                    organization_id=org,
+                    branch_id=branch_id,
+                    reconciliation_id=row.id,
+                    verified_by=ctx.profile_id,
+                    note=note,
+                )
+            )
+            session.flush()
+    except IntegrityError as exc:
+        again = _recon_read(session, row)
+        if (
+            again.verified_at is not None
+        ):  # a concurrent verification won; the unique key keeps it to one
+            return again
+        raise ConflictError("This closing can no longer be verified.") from exc
+    record_audit_event(
+        session,
+        actor_user_id=ctx.profile_id,
+        action="cash.verified",
+        resource_type="cash_reconciliation",
+        resource_id=row.id,
+        organization_id=org,
+        branch_id=branch_id,
+        metadata={
+            "business_date": row.business_date.isoformat(),
+            "variance": str(row.variance),
+            "note": note,
+        },
+    )
+    return _recon_read(session, row)
 
 
 def reconcile_cash(
@@ -1874,6 +1972,10 @@ def reconcile_cash(
     cash = next((r for r in totals["methods"] if r[0] == "cash"), None)
     expected = money(Decimal(cash[1]) - Decimal(cash[2])) if cash else ZERO
     counted = money(counted)
+    if counted != expected and not (note or "").strip():
+        raise UnprocessableError(
+            "The counted cash differs from the expected cash; give the reason in the note."
+        )
     row = CashReconciliation(
         id=uuid.uuid4(),
         organization_id=org,
@@ -1903,4 +2005,4 @@ def reconcile_cash(
             "variance": str(row.variance),
         },
     )
-    return ReconciliationRead.model_validate(row)
+    return _recon_read(session, row)

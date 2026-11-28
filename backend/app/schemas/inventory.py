@@ -216,6 +216,10 @@ class ReverseBody(WriteModel):
     reason: Reason
 
 
+class ReviewBody(WriteModel):
+    note: Reason
+
+
 class LevelRead(BaseModel):
     branch_id: uuid.UUID | None  # None = summed over the branches the caller may see
     product_id: uuid.UUID
@@ -550,6 +554,11 @@ class ConsumptionRead(BaseModel):
     confirmed_at: datetime
     reversed_at: datetime | None
     reverse_reason: str | None
+    review_status: str
+    review_reason: str | None
+    reviewed_by: uuid.UUID | None
+    reviewed_at: datetime | None
+    review_note: str | None
     lines: list[ConsumptionLineRead]
     warnings: list[str]
 

@@ -305,7 +305,8 @@ def test_attendance_visibility(api: Api, world: World, p4: P4) -> None:
     assert (
         api.get(p4.reception, "/attendance").status_code == 403
     )  # front desk has no attendance rights
-    assert api.get(world.accountant_a_all, "/attendance").status_code == 403
+    # Stage 3 rule (2.1): the organization-wide Accountant views attendance in every branch
+    assert api.get(world.accountant_a_all, "/attendance").status_code == 200
     sneaky = api.get(p4.other_staff, "/attendance", staff_id=str(p4.self_staff)).json()
     assert sneaky["total"] == 0  # a staff filter cannot widen a staff member's view
 
@@ -475,18 +476,63 @@ def test_leave_request_and_approval_workflow(api: Api, world: World, p4: P4) -> 
             403,
             404,
         ), who.email
-    approved = api.post(
+    # C4 fixes (D-055): two steps. The Manager approves first; only HR or the Admin approve finally.
+    first = api.post(
         world.manager_a1, f"{path}/decision", {"decision": "APPROVED", "comment": "Enjoy"}
     )
+    assert first.status_code == 200, first.text
+    assert first.json()["status"] == "MANAGER_APPROVED" and first.json()["decided_by"] is None
+    assert first.json()["first_decided_by"] == str(world.manager_a1.profile_id)
+    assert "leave_final_waiting" in [
+        n["kind"] for n in api.get(world.owner_a, "/notifications").json()["items"]
+    ]
+    # the Manager cannot give the final approval, and the person is still bookable
+    assert (
+        api.post(world.manager_a1, f"{path}/decision", {"decision": "APPROVED"}).status_code == 403
+    )
+    approved = api.post(
+        world.owner_a, f"{path}/decision", {"decision": "APPROVED", "comment": "Final"}
+    )
     assert approved.status_code == 200, approved.text
-    assert approved.json()["status"] == "APPROVED" and approved.json()["manager_comment"] == "Enjoy"
-    assert approved.json()["decided_by"] == str(world.manager_a1.profile_id)
+    assert approved.json()["status"] == "APPROVED" and approved.json()["manager_comment"] == "Final"
+    assert approved.json()["decided_by"] == str(world.owner_a.profile_id)
     assert (
         api.post(world.owner_a, f"{path}/decision", {"decision": "REJECTED"}).status_code == 409
     )  # already decided
     assert "leave_approved" in [
         n["kind"] for n in api.get(world.staff_a1, "/notifications").json()["items"]
     ]
+
+
+def test_final_approval_needs_the_manager_first_and_a_clash_with_bookings_raises_an_alert(
+    api: Api, world: World, p4: P4, admin: Any
+) -> None:
+    """C4 fixes: the owner cannot skip the Manager step in one call; a clash with a booking is shown and alerted."""
+    leave_type = make_type(api, world, "Clash Leave")
+    request = apply(api, world.staff_a1, leave_type["id"], "2031-06-02", "2031-06-03").json()
+    path = f"/leave-requests/{request['id']}/decision"
+    admin.execute(
+        text(
+            "INSERT INTO salonos.appointments (organization_id, branch_id, customer_id, staff_id, status, source, "
+            "starts_at, ends_at, confirmed_at) VALUES (:o, :b, :c, :s, 'CONFIRMED', 'internal', "
+            "'2031-06-02 09:00+00', '2031-06-02 10:00+00', now())"
+        ),
+        {"o": world.org_a, "b": world.branch_a1, "c": p4.customer, "s": p4.self_staff},
+    )
+    admin.commit()
+    listed = api.get(world.manager_a1, "/leave-requests").json()["items"]
+    mine = next(r for r in listed if r["id"] == request["id"])
+    assert mine["booking_clashes"] == 1  # shown to the approver before they decide
+    # an HR or Admin final approval straight from PENDING is refused by the state machine
+    refused = api.post(world.owner_a, path, {"decision": "APPROVED"})
+    assert (
+        refused.status_code == 200 and refused.json()["status"] == "MANAGER_APPROVED"
+    )  # first step only
+    final = api.post(world.owner_a, path, {"decision": "APPROVED"})
+    assert final.status_code == 200 and final.json()["status"] == "APPROVED"
+    assert final.json()["booking_clashes"] == 1
+    kinds = [n["kind"] for n in api.get(world.manager_a1, "/notifications").json()["items"]]
+    assert "leave_booking_clash" in kinds  # the scheduling alert reached the Manager
 
 
 def test_rejection_notifies_and_is_final(api: Api, world: World, p4: P4) -> None:
@@ -588,9 +634,12 @@ def test_approved_leave_removes_availability_and_blocks_booking(
 
     assert status()["status"] == "available"
     assert status()["status"] == "available"  # a pending request does not change availability yet
-    api.post(
-        world.manager_a1, f"/leave-requests/{request['id']}/decision", {"decision": "APPROVED"}
-    )
+    path = f"/leave-requests/{request['id']}/decision"
+    api.post(world.manager_a1, path, {"decision": "APPROVED"})
+    assert (
+        status()["status"] == "available"
+    )  # the Manager's first approval does not block bookings yet
+    api.post(world.owner_a, path, {"decision": "APPROVED"})
     after = status()
     assert after["status"] == "unavailable" and after["reasons"] == ["on_approved_leave"]
     booking = {

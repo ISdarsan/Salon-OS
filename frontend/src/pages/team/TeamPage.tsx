@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -82,10 +83,7 @@ export function TeamPage() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('team.title')}</h1>
-          <p className="text-muted-foreground">{t('team.description')}</p>
-        </div>
+        <PageHeader title={t('team.title')} description={t('team.description')} />
         {canManage ? <Button onClick={() => setSelected('new')}>{t('team.newStaff')}</Button> : null}
       </div>
 
@@ -156,7 +154,7 @@ export function TeamPage() {
         </>
       )}
 
-      <section className="space-y-3 rounded-xl border p-4" aria-labelledby="designations-heading">
+      <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-card" aria-labelledby="designations-heading">
         <div>
           <h2 id="designations-heading" className="text-base font-medium">
             {t('team.designations')}

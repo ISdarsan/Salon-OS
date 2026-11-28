@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { Api, signedIn, state } from './support'
+import { Api, openNavGroup, signedIn, state } from './support'
 
 /**
  * Role & access management against the REAL stack (browser + FastAPI + PostgreSQL with row-level security and the S-1/0008
@@ -25,6 +25,7 @@ test('the owner sees everyone, with the four-role vocabulary and retired roles m
       .first(),
   ).toBeVisible()
   await expect(page.getByText(/Branch admin/)).toHaveCount(0) // the role is shown as Manager
+  await openNavGroup(page, 'Administration')
   await expect(page.getByRole('link', { name: 'Legacy accounts' }).first()).toBeVisible()
   await context.close()
 })
@@ -40,17 +41,17 @@ test('the owner gives a signed-in person Manager access at one branch (UI), and 
   await sheet.getByRole('button', { name: 'Find account' }).click()
   await expect(sheet.getByText('Account found')).toBeVisible()
   const options = await sheet.getByLabel('Role').locator('option').allTextContents()
-  expect(options).toEqual(['Choose a role', 'Owner', 'Manager', 'Staff']) // retired and delegation roles are never offered
+  expect(options).toEqual(['Choose a role', 'Admin', 'Manager', 'Staff', 'Accountant', 'HR']) // exactly the five business roles: retired, delegation and add-on roles are never offered
   await sheet.getByLabel('Role').selectOption('branch_manager')
   await expect(sheet.getByRole('button', { name: 'Give access' })).toBeDisabled() // a branch is required
-  await sheet.getByLabel('Live Branch One').check()
+  await sheet.getByLabel('Live Branch Seven').check() // the other branches already have their one Manager
   await sheet.getByRole('button', { name: 'Give access' }).click()
   await expect(page.getByRole('heading', { name: 'Live Newcomer One' })).toBeVisible() // the person's panel opens
 
   // verified independently in the real backend and database
   const owner = await Api.as('owner')
   const detail = await owner.get(`/access/users/${NEWCOMER_ONE.profile_id}`)
-  expect(detail.memberships).toMatchObject([{ role_key: 'branch_manager', branch_id: A1, status: 'active' }])
+  expect(detail.memberships).toMatchObject([{ role_key: 'branch_manager', branch_id: state.a7, status: 'active' }])
   const history = await owner.get(`/access/users/${NEWCOMER_ONE.profile_id}/history`)
   expect(history[0]).toMatchObject({
     action: 'access.granted',
@@ -73,7 +74,7 @@ test('only the owner can grant Staff administration, after a confirmation, and t
   await expect(page.getByText(/never lets them create Owners or Managers/)).toBeVisible()
   await page.getByRole('button', { name: 'Grant for this branch' }).click()
   const confirm = page.getByRole('alertdialog')
-  await expect(confirm).toContainText('add and change Staff logins and records in Live Branch One')
+  await expect(confirm).toContainText(/add and change Staff logins and records in Live Branch \w+/)
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   expect(await manager.status('/access/users')).toBe(403) // cancelling changed nothing
   await page.getByRole('button', { name: 'Grant for this branch' }).click()
@@ -99,15 +100,17 @@ test('a delegated Manager adds Staff access in their own branch only, and sees n
   await expect(sheet.getByText('Account found')).toBeVisible()
   expect(await sheet.getByLabel('Role').locator('option').allTextContents()).toEqual(['Choose a role', 'Staff'])
   await sheet.getByLabel('Role').selectOption('staff')
-  await expect(sheet.getByLabel('Live Branch One')).toBeVisible()
-  await expect(sheet.getByLabel('Live Branch Two')).toHaveCount(0) // only the branch they administer
-  await sheet.getByLabel('Live Branch One').check()
+  const branches = sheet.getByRole('group', { name: 'Branches' }).getByRole('checkbox')
+  await expect(branches).toHaveCount(1) // only the one branch they administer
+  await expect(sheet.getByLabel('Live Branch Two')).toHaveCount(0)
+  await branches.check()
   await sheet.getByRole('button', { name: 'Give access' }).click()
   await expect(page.getByRole('heading', { name: 'Live Newcomer Two' })).toBeVisible()
   const owner = await Api.as('owner')
-  expect((await owner.get(`/access/users/${NEWCOMER_TWO.profile_id}`)).memberships).toMatchObject([
-    { role_key: 'staff', branch_id: A1 },
-  ])
+  const given = (await owner.get(`/access/users/${NEWCOMER_TWO.profile_id}`)).memberships as { role_key: string; branch_id: string }[]
+  expect(given).toHaveLength(1) // one membership, at the delegate's own branch (Live Branch Three), not at the other branches
+  expect(given[0]!.role_key).toBe('staff')
+  expect([A1, A2]).not.toContain(given[0]!.branch_id)
   // no delegation controls and no access history for a delegate
   await expect(page.getByText(/Access history is visible to owners only/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Grant for this branch' })).toHaveCount(0)
@@ -262,7 +265,16 @@ test('legacy accounts: a dry run changes nothing; one confirmed person is mapped
   await expect(row).toBeVisible()
   const choose = row.getByLabel('Live Branch One') // only offered when the old access had no single branch
   if ((await choose.count()) > 0) await choose.check()
+  // the diff is shown first: Staff plus add-ons, never Manager; the owner must accept what the person would gain
+  await expect(row.getByText('staff + addon_billing_desk + addon_booking_desk')).toBeVisible()
+  await expect(row.getByText(/Permissions lost \(0\)/)).toBeVisible()
   await row.getByLabel('I confirm this change for this person').check()
+  await expect(page.getByRole('button', { name: 'Apply confirmed changes' })).toBeDisabled() // not accepted yet
+  await row.getByLabel('I accept the permissions this person would gain').check()
+  // the legacy Accountant is shown but never offered for conversion
+  const accountantRow = page.getByRole('listitem').filter({ hasText: state.people.legacy_accountant.email })
+  await expect(accountantRow.getByText(/Never converted/)).toBeVisible()
+  await expect(accountantRow.getByLabel('I confirm this change for this person')).toHaveCount(0)
   await page.getByRole('button', { name: 'Apply confirmed changes' }).click()
   await expect(page.getByText(/Legacy access revoked/)).toBeVisible()
 
@@ -270,7 +282,10 @@ test('legacy accounts: a dry run changes nothing; one confirmed person is mapped
   const reception = await owner.get(`/access/users/${receptionId}`)
   const roles = reception.memberships.map((m: { role_key: string; status: string }) => `${m.role_key}:${m.status}`)
   expect(roles).toContain('receptionist:revoked')
-  expect(roles).toContain('branch_manager:active')
+  expect(roles).toEqual(
+    expect.arrayContaining(['staff:active', 'addon_billing_desk:active', 'addon_booking_desk:active']),
+  )
+  expect(roles.some((r: string) => r.startsWith('branch_manager'))).toBe(false)
   const accountant = await owner.get(`/access/users/${accountantId}`)
   expect(accountant.memberships.map((m: { role_key: string; status: string }) => `${m.role_key}:${m.status}`)).toEqual([
     'accountant:active',
@@ -283,12 +298,13 @@ test('a Manager of two branches switches between them and "All my branches"; a o
 }) => {
   const both = await Api.as('manager_both')
   const branches = await both.get('/branches')
-  expect(branches.items.map((b: { name: string }) => b.name).sort()).toEqual(['Live Branch One', 'Live Branch Two'])
+  expect(branches.items.map((b: { name: string }) => b.name).sort()).toEqual(['Live Branch Five', 'Live Branch Six'])
+  const six = branches.items.find((b: { name: string }) => b.name === 'Live Branch Six').id as string
   const one = await Api.as('manager_a1')
   expect((await one.get('/branches')).items.map((b: { name: string }) => b.name)).toEqual(['Live Branch One'])
-  // the combined view never reaches a branch the person does not hold: forced calls for branch two are refused
-  expect(await one.status(`/branches/${A2}/billing/summary`)).toBeGreaterThanOrEqual(403)
-  expect(await both.status(`/branches/${A2}/billing/summary`)).toBe(200)
+  // the combined view never reaches a branch the person does not hold: forced calls for another manager's branch are refused
+  expect(await one.status(`/branches/${six}/billing/summary`)).toBeGreaterThanOrEqual(403)
+  expect(await both.status(`/branches/${six}/billing/summary`)).toBe(200)
 
   const { context, page } = await signedIn(browser, 'manager_both')
   await page.goto('/branches')
@@ -296,9 +312,9 @@ test('a Manager of two branches switches between them and "All my branches"; a o
   await expect(switcher).toBeVisible()
   await switcher.click()
   const menu = page.getByRole('menu')
-  await expect(menu.getByRole('menuitemradio')).toHaveText(['All my branches', 'Live Branch One', 'Live Branch Two'])
-  await menu.getByRole('menuitemradio', { name: 'Live Branch Two' }).click()
-  await expect(page.getByRole('button', { name: 'Branch: Live Branch Two' })).toBeVisible()
+  await expect(menu.getByRole('menuitemradio')).toHaveText(['All my branches', 'Live Branch Five', 'Live Branch Six'])
+  await menu.getByRole('menuitemradio', { name: 'Live Branch Six' }).click()
+  await expect(page.getByRole('button', { name: 'Branch: Live Branch Six' })).toBeVisible()
   // a radio menu stays open after a choice, so the next choice is made in the same menu
   await page.getByRole('menuitemradio', { name: 'All my branches' }).click()
   await page.keyboard.press('Escape')

@@ -11,7 +11,7 @@ Reason codes (stable strings the API and UI can translate):
   note:        duration_unknown
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Literal
@@ -29,6 +29,8 @@ HARD_REASONS = {
 }
 # Reasons an authorized person may knowingly override. Conflicts and approved leave can never be overridden.
 OVERRIDABLE_REASONS = {"not_working_day", "outside_working_hours", "on_break", "day_off_override"}
+# Branch opening hours and closures (master prompt 3.1). A Manager or Admin may override them, with a reason.
+HOURS_REASONS = {"branch_closure", "branch_closed_day", "outside_business_hours"}
 
 
 def load_timezone(name: str | None) -> ZoneInfo | None:
@@ -111,6 +113,47 @@ class Availability:
         """True when every blocking reason is one an authorized person may override."""
         hard = [r for r in self.reasons if r in HARD_REASONS]
         return bool(hard) and all(r in OVERRIDABLE_REASONS for r in hard)
+
+
+@dataclass(frozen=True)
+class BusinessHoursFacts:
+    """The branch's weekly opening hours (weekday 0 = Monday; None = closed that day) and active closures."""
+
+    weekly: Mapping[int, tuple[time, time] | None]
+    closures: Sequence[tuple[date, date, str]] = ()
+
+
+def evaluate_hours(
+    hours: BusinessHoursFacts | None,
+    starts_at: datetime,
+    ends_at: datetime | None,
+    timezone: ZoneInfo | None,
+) -> tuple[list[str], list[str]]:
+    """(blocking reasons, unverified reasons) for [starts_at, ends_at) against the branch's opening hours.
+
+    Nothing is assumed: missing hours or a missing time zone make the result unverified, never open."""
+    if timezone is None:
+        return [], []  # reported as branch_timezone_missing by the caller
+    local_start = starts_at.astimezone(timezone)
+    day = local_start.date()
+    if hours is None:
+        return [], ["business_hours_missing"]
+    if any(first <= day <= last for first, last, _kind in hours.closures):
+        return ["branch_closure"], []
+    if day.weekday() not in hours.weekly:
+        return [], ["business_hours_missing"]
+    window = hours.weekly[day.weekday()]
+    if window is None:
+        return ["branch_closed_day"], []
+    opens, closes = window
+    local_end = ends_at.astimezone(timezone) if ends_at is not None else None
+    if (
+        local_start.time() < opens
+        or local_start.time() >= closes
+        or (local_end is not None and (local_end.date() != day or local_end.time() > closes))
+    ):
+        return ["outside_business_hours"], []
+    return [], []
 
 
 def total_minutes(durations: Sequence[int | None], buffers: Sequence[int]) -> int | None:

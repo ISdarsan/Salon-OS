@@ -9,6 +9,7 @@ import { AppointmentStatusBadge } from '@/components/scheduling/AppointmentStatu
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { deviceTimeZone, formatDayIn, formatTimeIn, zonedLocalToInstant } from '@/lib/datetime'
+import { cn } from '@/lib/utils'
 import { portalApi } from '@/services/portalService'
 import type { PortalAppointment, PortalMe } from '@/types/portal'
 
@@ -17,60 +18,99 @@ export function LinkPendingNotice({ me }: { me: PortalMe | null }) {
   const { t } = useTranslation()
   if (me?.state !== 'link_pending') return null
   return (
-    <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+    <p role="status" className="rounded-xl border border-[var(--copper)]/40 bg-[var(--copper)]/10 p-4 text-sm">
       {t('cportal.linkPending')}
     </p>
   )
 }
 
+/**
+ * The ticket: a boarding-pass composition reused everywhere an appointment is shown (home's featured next visit,
+ * the appointments and history lists, and booking's own review/confirmation steps), so the portal has one signature
+ * way of presenting a visit instead of a generic card repeated with different data.
+ */
 export function AppointmentCard({
   appointment,
   organizationId,
   onChanged,
+  featured = false,
 }: {
   appointment: PortalAppointment
   organizationId: string
   onChanged: () => void
+  /** The one on Home: larger date stub, no list context. */
+  featured?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const zone = appointment.timezone ?? deviceTimeZone()
   const [dialog, setDialog] = useState<'withdraw' | 'change' | null>(null)
+  const month = new Intl.DateTimeFormat(i18n.language, { month: 'short', timeZone: zone }).format(
+    new Date(appointment.starts_at),
+  )
+  const day = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', timeZone: zone }).format(
+    new Date(appointment.starts_at),
+  )
   return (
-    <li className="space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-xs">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-base font-semibold">
-            {formatDayIn(appointment.starts_at, zone, i18n.language)},{' '}
+    <li
+      className={cn(
+        'reveal relative isolate flex overflow-hidden rounded-[1.75rem] border bg-card text-sm shadow-card',
+        featured && 'shadow-raised',
+      )}
+    >
+      <div
+        className={cn(
+          'relative flex w-24 shrink-0 flex-col items-center justify-center gap-0.5 bg-sidebar px-2 py-5 text-center text-sidebar-accent-foreground',
+          featured && 'w-32 py-7',
+        )}
+      >
+        <span className="text-[0.62rem] font-semibold tracking-[0.16em] text-sidebar-primary uppercase">{month}</span>
+        <span className={cn('hero-title leading-none', featured ? 'text-5xl' : 'text-3xl')}>{day}</span>
+        <span className="text-[0.65rem] text-sidebar-foreground/55">
+          {formatDayIn(appointment.starts_at, zone, i18n.language).split(',')[0]}
+        </span>
+        {/* The ticket's torn edge: a row of notches cut from the card's own background colour. */}
+        <div
+          aria-hidden="true"
+          className="absolute top-0 right-0 flex h-full -translate-x-1/2 flex-col justify-between py-2"
+        >
+          {Array.from({ length: featured ? 7 : 5 }, (_, i) => (
+            <span key={i} className="size-2 rounded-full bg-background" />
+          ))}
+        </div>
+      </div>
+      <div className="min-w-0 flex-1 space-y-2 p-4 pl-6 sm:p-5 sm:pl-7">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className={cn('font-semibold', featured ? 'text-lg' : 'text-base')}>
             {formatTimeIn(appointment.starts_at, zone, i18n.language)}
           </p>
-          <p className="text-muted-foreground">{appointment.branch_name}</p>
+          <AppointmentStatusBadge status={appointment.status} />
         </div>
-        <AppointmentStatusBadge status={appointment.status} />
+        <p className="font-medium">{appointment.services.join(', ')}</p>
+        <p className="text-muted-foreground">{appointment.branch_name}</p>
+        <p className="text-muted-foreground">
+          {appointment.stylist_name
+            ? t('cportal.stylistIs', { name: appointment.stylist_name })
+            : appointment.preferred_stylist_name
+              ? t('cportal.stylistPreferred', { name: appointment.preferred_stylist_name })
+              : t('cportal.stylistNone')}
+        </p>
+        {appointment.status === 'PENDING' ? <p className="text-muted-foreground">{t('cportal.awaiting')}</p> : null}
+        {appointment.needs_manual_review ? <p className="text-muted-foreground">{t('cportal.manualReview')}</p> : null}
+        {appointment.can_withdraw || appointment.can_request_change ? (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {appointment.can_withdraw ? (
+              <Button size="sm" variant="outline" onClick={() => setDialog('withdraw')}>
+                {t('cportal.withdraw')}
+              </Button>
+            ) : null}
+            {appointment.can_request_change ? (
+              <Button size="sm" variant="outline" onClick={() => setDialog('change')}>
+                {t('cportal.askChange')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-      <p>{appointment.services.join(', ')}</p>
-      <p className="text-muted-foreground">
-        {appointment.stylist_name
-          ? t('cportal.stylistIs', { name: appointment.stylist_name })
-          : appointment.preferred_stylist_name
-            ? t('cportal.stylistPreferred', { name: appointment.preferred_stylist_name })
-            : t('cportal.stylistNone')}
-      </p>
-      {appointment.status === 'PENDING' ? <p className="text-muted-foreground">{t('cportal.awaiting')}</p> : null}
-      {appointment.needs_manual_review ? <p className="text-muted-foreground">{t('cportal.manualReview')}</p> : null}
-      {appointment.can_withdraw || appointment.can_request_change ? (
-        <div className="flex flex-wrap gap-2">
-          {appointment.can_withdraw ? (
-            <Button size="sm" variant="outline" onClick={() => setDialog('withdraw')}>
-              {t('cportal.withdraw')}
-            </Button>
-          ) : null}
-          {appointment.can_request_change ? (
-            <Button size="sm" variant="outline" onClick={() => setDialog('change')}>
-              {t('cportal.askChange')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
       {dialog === 'withdraw' ? (
         <ConfirmDialog
           title={t('cportal.withdrawTitle')}

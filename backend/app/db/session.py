@@ -22,6 +22,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 
 from sqlalchemy import Connection, Engine, create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -32,9 +33,16 @@ logger = logging.getLogger(__name__)
 
 class Database:
     def __init__(
-        self, url: str, *, app_role: str, pool_size: int = 5, max_overflow: int = 5
+        self,
+        url: str,
+        *,
+        app_role: str,
+        pool_size: int = 5,
+        max_overflow: int = 5,
+        public_role: str = "salonos_public",
     ) -> None:
         self.app_role = app_role
+        self.public_role = public_role
         self.engine: Engine = create_engine(
             url,
             pool_pre_ping=True,
@@ -53,7 +61,16 @@ class Database:
             session.begin(),
         ):
             self._apply_context(session, auth_user_id)
-            yield session
+            try:
+                yield session
+            except SQLAlchemyError as exc:
+                # Business errors (AppError) are not database errors; only the driver's failures are logged here.
+                logger.error(
+                    "database error; transaction rolled back",
+                    extra={"error_type": type(exc).__name__},
+                    exc_info=True,
+                )
+                raise
 
     def _apply_context(self, session: Session, auth_user_id: uuid.UUID | None) -> None:
         # app_role is validated as a plain identifier by Settings; it is double-quoted regardless.
@@ -65,6 +82,19 @@ class Database:
             text("SELECT set_config('app.auth_user_id', :auth_user_id, true)"),
             {"auth_user_id": str(auth_user_id) if auth_user_id else ""},
         )
+
+    @contextmanager
+    def public_transaction(self) -> Iterator[Session]:
+        """One transaction for an anonymous caller: the narrow `salonos_public` role, no identity.
+
+        That role has no table privileges at all; it can only call the allow-listed `public_*` functions."""
+        with (
+            Session(self.engine, expire_on_commit=False, autoflush=False) as session,
+            session.begin(),
+        ):
+            session.execute(text(f'SET LOCAL ROLE "{self.public_role}"'))
+            session.execute(text("SET LOCAL TIME ZONE 'UTC'"))
+            yield session
 
     @contextmanager
     def admin_connection(self) -> Iterator[Connection]:
@@ -99,4 +129,5 @@ def get_database() -> Database:
         app_role=settings.db_app_role,
         pool_size=settings.db_pool_size,
         max_overflow=settings.db_max_overflow,
+        public_role=settings.db_public_role,
     )

@@ -374,12 +374,13 @@ def test_roles_carry_the_documented_inventory_permissions(admin: Connection) -> 
         )
     ).all()
     by_role = {k: set(v) for k, v in rows}
-    assert len(by_role["owner"]) == 12
+    assert len(by_role["owner"]) == 14  # Stage 5 added consume.own and consume.review
     assert by_role["branch_manager"] == by_role["owner"] - {
         "inventory.configure",
         "inventory.supplier.manage",
         "inventory.import.approve",
     }
     assert by_role["accountant"] == {"inventory.read", "inventory.report"}
-    for role in ("receptionist", "staff", "customer"):
+    assert by_role["staff"] == {"inventory.consume.own"}  # Stage 5: their own appointments only
+    for role in ("receptionist", "customer"):
         assert role not in by_role  # nobody else gets inventory rights by default

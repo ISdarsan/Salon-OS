@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { CalendarClock } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -49,7 +50,7 @@ export function StaffSchedulesPage() {
     !!organizationId && !!selectedBranchId,
   )
   const person = overview.data?.find((p) => p.staff_id === editing) ?? null
-  const dayName = (weekday: number) => t(`weekdays.d${weekday}` as never)
+  const dayName = (weekday: number): string => String(t(`weekdays.d${weekday}` as never))
 
   const saveZone = async (event: FormEvent) => {
     event.preventDefault()
@@ -65,10 +66,7 @@ export function StaffSchedulesPage() {
 
   return (
     <section className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('schedules.title')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('schedules.description')}</p>
-      </div>
+      <PageHeader title={t('schedules.title')} description={t('schedules.description')} />
 
       {!selectedBranchId ? (
         <EmptyState
@@ -78,7 +76,7 @@ export function StaffSchedulesPage() {
         />
       ) : (
         <>
-          <div className="space-y-2 rounded-xl border p-4">
+          <div className="space-y-2 rounded-2xl border bg-card p-4 shadow-card">
             <h2 className="text-base font-medium">{t('schedules.timezone')}</h2>
             <p className="text-sm text-muted-foreground">
               {selectedBranch?.timezone
@@ -112,46 +110,82 @@ export function StaffSchedulesPage() {
             loadFailed={t('schedules.loadFailed')}
           >
             {(rows) => (
-              <div className="overflow-x-auto rounded-xl border">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b bg-muted/40 text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="px-4 py-2 font-medium">
-                        {t('schedules.columns.person')}
-                      </th>
-                      <th scope="col" className="px-4 py-2 font-medium">
-                        {t('schedules.columns.pattern')}
-                      </th>
-                      <th scope="col" className="px-4 py-2 font-medium">
-                        {t('schedules.columns.overrides')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => (
-                      <tr key={row.staff_id} className="border-b last:border-0">
-                        <th scope="row" className="px-4 py-3 font-medium">
+              <ul className="grid gap-3 xl:grid-cols-2">
+                {rows.map((row, index) => {
+                  const live = row.rows.filter((r) => r.effective_to === null)
+                  const text = row.schedule_configured ? summary(row, dayName) || t('schedules.noWorkingDays') : ''
+                  return (
+                    <li
+                      key={row.staff_id}
+                      className="reveal lift relative rounded-2xl border bg-card p-4 shadow-card"
+                      style={{ ['--i' as string]: Math.min(index, 8) }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="grid size-10 shrink-0 place-items-center rounded-full bg-sidebar text-sm font-semibold text-sidebar-accent-foreground"
+                        >
+                          {row.name.trim().charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            className="text-left underline-offset-4 hover:underline"
+                            className="text-left font-semibold after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                             onClick={() => setEditing(row.staff_id)}
                           >
                             {row.name}
                           </button>
-                        </th>
-                        <td className="px-4 py-3">
-                          {row.schedule_configured ? (
-                            summary(row, dayName) || t('schedules.noWorkingDays')
-                          ) : (
-                            <span className="text-muted-foreground">{t('schedules.notConfiguredShort')}</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">{row.overrides.length}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                          <p className="text-xs text-muted-foreground">
+                            {t('schedules.columns.overrides')}: {row.overrides.length}
+                          </p>
+                        </div>
+                        {!row.schedule_configured ? (
+                          <span className="rounded-full bg-[var(--copper)]/15 px-2.5 py-1 text-xs font-medium text-[var(--copper)]">
+                            {t('schedules.notConfiguredShort')}
+                          </span>
+                        ) : null}
+                      </div>
+                      {row.schedule_configured ? (
+                        <>
+                          <p className="sr-only">{text}</p>
+                          <div aria-hidden="true" className="mt-4 grid grid-cols-7 gap-1.5">
+                            {[1, 2, 3, 4, 5, 6, 7].map((weekday) => {
+                              const day = live.find((r) => r.weekday === weekday)
+                              return (
+                                <div
+                                  key={weekday}
+                                  className={
+                                    day
+                                      ? 'rounded-lg bg-primary/10 px-1 py-2 text-center text-primary'
+                                      : 'rounded-lg bg-muted/60 px-1 py-2 text-center text-muted-foreground/70'
+                                  }
+                                >
+                                  <p className="text-[0.65rem] font-semibold tracking-wider uppercase">
+                                    {dayName(weekday).slice(0, 3)}
+                                  </p>
+                                  <p className="mt-1 text-[0.7rem] leading-tight tabular-nums">
+                                    {day ? (
+                                      <>
+                                        {shortTime(day.start_time)}
+                                        <br />
+                                        {shortTime(day.end_time)}
+                                      </>
+                                    ) : (
+                                      '–'
+                                    )}
+                                  </p>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </>
+                      ) : (
+                        <p className="mt-3 text-sm text-muted-foreground">{t('schedules.notConfigured')}</p>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
             )}
           </DataBoundary>
         </>

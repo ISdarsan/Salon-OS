@@ -16,6 +16,7 @@ export interface State {
   org: string
   a1: string
   a2: string
+  a7: string
   stylist: string
   customer: string
   people: Record<
@@ -30,7 +31,13 @@ export interface State {
     | 'delegate_candidate'
     | 'legacy_reception'
     | 'legacy_accountant'
-    | 'manager_both',
+    | 'manager_both'
+    | 'desk_staff'
+    | 'manager_reports'
+    | 'hr_staff'
+    | 'accountant_staff'
+    | 'customer_login'
+    | 'hr_role',
     Person
   >
   import_file: string
@@ -128,9 +135,12 @@ export async function movementsOf(api: Api, branch: string, productId: string) {
 
 export async function chooseBranch(page: Page, name: string): Promise<void> {
   const trigger = page.getByRole('button', { name: /^Branch:/ })
+  await trigger.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined) // the header renders after the profile loads
   if ((await trigger.count()) === 0) return // a single-branch person has nothing to choose
   await trigger.click()
   await page.getByRole('menuitemradio', { name }).click()
+  await page.keyboard.press('Escape') // a radio menu stays open after a choice; close it so it does not block the page
+  await page.getByRole('menu').waitFor({ state: 'hidden' }).catch(() => undefined)
 }
 
 export async function productIdByName(api: Api, name: string): Promise<string> {
@@ -150,4 +160,22 @@ export async function pickProduct(page: Page, name: RegExp | string, index = 1):
   await select.selectOption({
     label: typeof name === 'string' ? name : ((await page.getByRole('option', { name }).first().textContent()) ?? ''),
   })
+}
+
+/**
+ * Opens the navigation for a group the way a person would: the rail flyout on a desktop or tablet, the menu drawer on a
+ * phone. Links inside a closed flyout exist in the page but are hidden until their group is opened.
+ */
+export async function openNavGroup(page: Page, group: string): Promise<void> {
+  const rail = page.getByRole('navigation', { name: /main/i })
+  const menu = page.getByRole('button', { name: 'Open navigation menu' })
+  // Wait for the page to show one of the two navigations before deciding which one this screen has.
+  await rail.or(menu).first().waitFor({ state: 'visible' })
+  const trigger = rail.getByRole('button', { name: group })
+  if (await trigger.isVisible()) {
+    await trigger.click()
+    return
+  }
+  // A group with one entry is a direct link on the rail (nothing to open); a phone has no rail and uses the menu drawer.
+  if (await menu.isVisible()) await menu.click()
 }

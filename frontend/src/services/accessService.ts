@@ -1,11 +1,13 @@
 import type {
   AccessUserPage,
   AccessUser,
+  AddonOption,
   ChangeResult,
   CustomerLookupMatch,
   CustomerLookupResult,
   HistoryItem,
   LegacyReport,
+  ManagerReportRollout,
   ProfileLookupResult,
   RoleOption,
 } from '@/types/access'
@@ -41,8 +43,18 @@ export const accessApi = {
     apiGet<HistoryItem[]>(`${base(org)}/access/users/${id}/history`, opts(undefined, signal)),
   legacy: (org: string, signal?: AbortSignal) =>
     apiGet<LegacyReport>(`${base(org)}/access/legacy`, opts(undefined, signal)),
-  applyLegacy: (org: string, mappings: { membership_id: string; branch_ids: string[]; confirm: boolean }[]) =>
-    apiPost<LegacyReport>(`${base(org)}/access/legacy/apply`, { mappings }),
+  applyLegacy: (
+    org: string,
+    mappings: { membership_id: string; branch_ids: string[]; confirm: boolean; accept_added_permissions: boolean }[],
+  ) => apiPost<LegacyReport>(`${base(org)}/access/legacy/apply`, { mappings }),
+  addons: (org: string, signal?: AbortSignal) =>
+    apiGet<AddonOption[]>(`${base(org)}/access/addons`, opts(undefined, signal)),
+  grantAddon: (org: string, body: { user_id: string; branch_id: string; addon_key: string }) =>
+    apiPost<ChangeResult>(`${base(org)}/access/addons`, body),
+  revokeAddon: (org: string, body: { user_id: string; branch_id: string; addon_key: string }) =>
+    apiPost<ChangeResult>(`${base(org)}/access/addons/revoke`, body),
+  managerReports: (org: string, signal?: AbortSignal) =>
+    apiGet<ManagerReportRollout>(`${base(org)}/access/addons/manager-reports`, opts(undefined, signal)),
   customerLookup: (org: string, body: { phone?: string; email?: string }) =>
     apiPost<CustomerLookupResult>(`${base(org)}/customers/lookup`, body),
   customerAssociate: (org: string, id: string, body: { branch_id: string; phone?: string; email?: string }) =>

@@ -25,6 +25,7 @@ export function errorMessageKey(error: unknown): ParseKeys {
     if (error.code === 'appointment_conflict') return 'errors.appointmentConflict'
     if (error.code === 'stylist_unavailable') return 'errors.stylistUnavailable'
     if (error.code === 'slot_unavailable') return 'errors.slotUnavailable'
+    if (error.code === 'outside_business_hours') return 'errors.outsideBusinessHours'
     if (error.code === 'link_pending') return 'errors.linkPending'
     if (['token_expired', 'invalid_token', 'not_authenticated'].includes(error.code)) return 'errors.sessionExpired'
     if (error.status === 403) return 'errors.forbidden'

@@ -72,6 +72,18 @@ class UnprocessableError(AppError):
     message = "The request could not be processed."
 
 
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    code = "payload_too_large"
+    message = "The upload is larger than allowed."
+
+
+class TooManyRequestsError(AppError):
+    status_code = 429
+    code = "quota_exceeded"
+    message = "The upload limit for today has been reached."
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"
@@ -121,7 +133,11 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
         logger.exception(
-            "Unhandled error", extra={"request_id": getattr(request.state, "request_id", None)}
+            "Unhandled error",
+            extra={
+                "request_id": getattr(request.state, "request_id", None),
+                "method": request.method,
+            },
         )
         return JSONResponse(
             _body("internal_error", "An unexpected error occurred.", request), status_code=500

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -81,22 +82,24 @@ export function PrivacyPage() {
 
   return (
     <section className="mx-auto max-w-2xl space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('cportal.privacyTitle')}</h1>
-        <p className="text-muted-foreground">{t('cportal.privacyText')}</p>
-      </div>
+      <PageHeader title={t('cportal.privacyTitle')} description={t('cportal.privacyText')} />
       <FormError error={failure} />
 
       <section aria-labelledby="consent-heading" className="space-y-3">
-        <h2 id="consent-heading" className="text-lg font-semibold">
+        <h2
+          id="consent-heading"
+          className="flex items-center gap-2 text-lg font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']"
+        >
           {t('cportal.consentTitle')}
         </h2>
         {consents.data?.length === 0 ? (
-          <p className="rounded-xl border p-4 text-sm text-muted-foreground">{t('cportal.noConsents')}</p>
+          <p className="rounded-2xl border bg-card p-5 shadow-card text-sm text-muted-foreground">
+            {t('cportal.noConsents')}
+          </p>
         ) : null}
         <ul className="space-y-3">
           {consents.data?.map((c) => (
-            <li key={c.version_id} className="space-y-2 rounded-2xl border p-4 text-sm">
+            <li key={c.version_id} className="reveal lift space-y-2 rounded-2xl border bg-card p-5 text-sm shadow-card">
               <h3 className="font-semibold">{c.title}</h3>
               <p className="whitespace-pre-line text-muted-foreground">{c.body}</p>
               <p className="text-xs text-muted-foreground">
@@ -128,8 +131,11 @@ export function PrivacyPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="data-heading" className="space-y-3">
-        <h2 id="data-heading" className="text-lg font-semibold">
+      <section aria-labelledby="data-heading" className="space-y-3 rounded-2xl border bg-card p-5 shadow-card">
+        <h2
+          id="data-heading"
+          className="flex items-center gap-2 text-lg font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']"
+        >
           {t('cportal.dataTitle')}
         </h2>
         <p className="text-sm text-muted-foreground">{t('cportal.dataText')}</p>
@@ -139,10 +145,13 @@ export function PrivacyPage() {
       </section>
 
       <section aria-labelledby="requests-heading" className="space-y-3">
-        <h2 id="requests-heading" className="text-lg font-semibold">
+        <h2
+          id="requests-heading"
+          className="flex items-center gap-2 text-lg font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']"
+        >
           {t('cportal.requestsTitle')}
         </h2>
-        <form className="space-y-3 rounded-2xl border p-4" onSubmit={(event) => void submit(event)}>
+        <form className="space-y-3 rounded-2xl border bg-card p-5 shadow-card" onSubmit={(event) => void submit(event)}>
           <SelectField
             label={t('cportal.requestKind')}
             value={kind}
@@ -162,10 +171,10 @@ export function PrivacyPage() {
         ) : null}
         <ul className="space-y-2">
           {requests.data?.map((r) => (
-            <li key={r.id} className="space-y-1 rounded-xl border p-4 text-sm">
+            <li key={r.id} className="reveal space-y-1 rounded-2xl border bg-card p-4 text-sm shadow-card">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">{t(`cportal.kind.${r.kind}`)}</span>
-                <span className="rounded-full border px-2 py-0.5 text-xs">
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
                   {t(`cportal.requestStatus.${r.status}`)}
                 </span>
               </div>

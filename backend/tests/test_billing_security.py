@@ -36,6 +36,12 @@ def api(api6: Api) -> Api:
 @pytest.fixture
 def ready(api: Api, world: World, p6: P6) -> P6:
     configure_tax(api, world)
+    # Role consolidation (T-96): limits bind everyone but the Owner; generous ones keep these scenarios about mechanics.
+    api.put(
+        world.owner_a,
+        "/billing/settings",
+        {"discount_limit_percent": "100.00", "refund_limit_amount": "100000.00"},
+    )
     return p6
 
 
@@ -178,6 +184,7 @@ def test_every_billing_endpoint_enforces_its_permission(
                 {
                     "business_date": datetime.now(ZoneInfo(TZ_NAME)).date().isoformat(),
                     "counted_cash": "0.00",
+                    "note": "permission probe",  # Stage 6: a difference needs a reason
                 },
             ),
             {"owner", "manager", "accountant"},
@@ -253,19 +260,30 @@ def test_receptionist_billing_rights_are_confirmed_and_data(admin: Connection) -
             )
         )
     }
-    assert accountant == {"invoice.read", "cash.reconcile", "report.financial"}
+    # report.export (Phase 10, migration 0013) lets the accountant export the reports they may already view
+    assert accountant == {
+        "invoice.read",
+        "cash.reconcile",
+        "cash.verify",  # Stage 6: the Accountant verifies the daily closing
+        "report.financial",
+        "report.export",
+    }
+    # Staff and customers have no billing or financial-report right. The only match is Phase 10's report.read_own
+    # (staff only): the staff member's own activity counts, no money (migration 0013).
+    allowed = {"staff": {"report.read_own"}, "customer": set()}
     for role in ("staff", "customer"):
-        assert (
-            admin.execute(
+        held = {
+            r[0]
+            for r in admin.execute(
                 text(
-                    "SELECT count(*) FROM salonos.roles r JOIN salonos.role_permissions rp ON rp.role_id = r.id "
+                    "SELECT p.key FROM salonos.roles r JOIN salonos.role_permissions rp ON rp.role_id = r.id "
                     "JOIN salonos.permissions p ON p.id = rp.permission_id WHERE r.key = :r "
                     "AND p.key ~ '^(invoice|payment|discount|refund|membership|cash|report|billing)'"
                 ),
                 {"r": role},
-            ).scalar_one()
-            == 0
-        )
+            )
+        }
+        assert held == allowed[role], role
 
 
 def test_a_role_made_of_data_can_be_given_a_billing_right_without_code(

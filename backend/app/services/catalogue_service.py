@@ -305,6 +305,11 @@ def update_variant(
 
 
 # --------------------------------------------------------------------------- branch overrides and effective view
+class BranchOverridesRetiredError(ConflictError):
+    code = "branch_overrides_retired"
+    message = "Branch price and availability overrides are retired: every branch has the same menu and prices."
+
+
 def set_override(
     session: Session,
     actor: uuid.UUID | None,
@@ -313,61 +318,25 @@ def set_override(
     variant_id: uuid.UUID,
     data: OverrideWrite,
 ) -> BranchVariantOverride:
-    repo = CatalogueRepository(session)
-    variant = repo.get_variant(org, variant_id)
-    if variant is None:
-        raise NotFoundError()
-    if not data.is_available and (data.regular_price is not None or data.member_price is not None):
-        raise UnprocessableError("An unavailable variant cannot carry an override price.")
-    override = repo.get_override(branch_id, variant_id)
-    if override is None:
-        override = BranchVariantOverride(
-            organization_id=org, branch_id=branch_id, variant_id=variant_id
-        )
-        session.add(override)
-    override.is_available = data.is_available
-    override.regular_price = data.regular_price
-    override.member_price = data.member_price
-    override.status = data.status
-    run_or_conflict(session, lambda: None, "The override conflicts with an existing one.")
-    record_audit_event(
-        session,
-        actor_user_id=actor,
-        action="catalogue.branch_override_set",
-        resource_type="branch_variant_override",
-        resource_id=override.id,
-        organization_id=org,
-        branch_id=branch_id,
-        metadata={
-            "variant_id": str(variant_id),
-            "available": data.is_available,
-            "status": data.status,
-        },
-    )
-    return override
+    """Retired (master prompt 3.1): every branch has the same menu and prices, so nothing is written.
+
+    Existing rows are kept for the report (`python -m app.cli override-report`) and are no longer read anywhere."""
+    raise BranchOverridesRetiredError()
 
 
 def branch_catalogue(
     session: Session, org: uuid.UUID, branch_id: uuid.UUID
 ) -> list[BranchServiceView]:
-    """Active services as offered at one branch: organization prices unless the branch overrides them."""
+    """Active services as offered at one branch: one menu and one price for every branch (overrides are retired)."""
     repo = CatalogueRepository(session)
-    overrides = {o.variant_id: o for o in repo.overrides_for_branch(branch_id)}
     views: list[BranchServiceView] = []
     for service in repo.active_services_with_variants(org):
         variants: list[BranchVariantView] = []
         for variant in sorted(service.variants, key=lambda v: (v.sort_order, v.label or "")):
             if variant.status != "active":
                 continue
-            override = overrides.get(variant.id)
             regular: Decimal | None = variant.regular_price
             member: Decimal | None = variant.member_price
-            overridden = False
-            if override is not None:
-                if override.regular_price is not None:
-                    regular, overridden = override.regular_price, True
-                if override.member_price is not None:
-                    member, overridden = override.member_price, True
             variants.append(
                 BranchVariantView(
                     variant_id=variant.id,
@@ -378,8 +347,8 @@ def branch_catalogue(
                     member_available=variant.member_available,
                     is_starting_price=variant.is_starting_price,
                     duration_minutes=variant.duration_minutes,
-                    is_available=override.is_available if override is not None else True,
-                    price_overridden=overridden,
+                    is_available=True,
+                    price_overridden=False,
                 )
             )
         if variants and any(v.is_available for v in variants):

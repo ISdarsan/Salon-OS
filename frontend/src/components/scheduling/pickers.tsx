@@ -37,7 +37,7 @@ export function CustomerPicker({ organizationId, value, onChange, branchId = nul
   const selected = value?.kind === 'existing' ? value.customer : null
 
   return (
-    <fieldset className="space-y-3 rounded-lg border p-3">
+    <fieldset className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
       <legend className="px-1 text-sm font-medium">{t('pickers.customer')}</legend>
       {mode === 'search' ? (
         <>
@@ -180,7 +180,7 @@ export function ServicePicker({ organizationId, value, onChange }: ServicePicker
     onChange(value.map((v) => (v.serviceId === service.id ? { ...v, variantId: variantId || null } : v)))
 
   return (
-    <fieldset className="space-y-2 rounded-lg border p-3">
+    <fieldset className="space-y-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
       <legend className="px-1 text-sm font-medium">{t('pickers.services')}</legend>
       {services.loading ? <p className="text-sm text-muted-foreground">{t('common.loading')}</p> : null}
       {services.error ? <p className="text-sm text-destructive">{t('pickers.servicesFailed')}</p> : null}

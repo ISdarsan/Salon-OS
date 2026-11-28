@@ -22,6 +22,7 @@ interface InvoiceSheetProps {
   canCollect: boolean
   canRefund: boolean
   canCancel: boolean
+  canInviteReview?: boolean
   onClose: () => void
   onChanged: () => void
 }
@@ -35,6 +36,7 @@ export function InvoiceSheet({
   canCollect,
   canRefund,
   canCancel,
+  canInviteReview = false,
   onClose,
   onChanged,
 }: InvoiceSheetProps) {
@@ -207,6 +209,10 @@ export function InvoiceSheet({
         ) : null}
       </div>
 
+      {canInviteReview && invoice.status === 'issued' && invoice.appointment_id ? (
+        <ReviewLink organizationId={organizationId} appointmentId={invoice.appointment_id} />
+      ) : null}
+
       {mode === 'collect' ? (
         <CollectForm organizationId={organizationId} invoice={invoice} onDone={changed} onClose={() => setMode(null)} />
       ) : null}
@@ -256,6 +262,42 @@ export function InvoiceSheet({
   )
 }
 
+/** The single-use review link for this visit, to hand to the customer (the server refuses a visit that is not completed and billed). */
+function ReviewLink({ organizationId, appointmentId }: { organizationId: string; appointmentId: string }) {
+  const { t } = useTranslation()
+  const [link, setLink] = useState<string | null>(null)
+  const [failure, setFailure] = useState<unknown>(null)
+  const [busy, setBusy] = useState(false)
+  const create = async () => {
+    setBusy(true)
+    setFailure(null)
+    try {
+      const invite = await billingApi.reviewInvite(organizationId, appointmentId)
+      setLink(`${window.location.origin}/review/${invite.token}`)
+    } catch (error) {
+      setFailure(error)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="space-y-2">
+      <Button variant="outline" disabled={busy} onClick={() => void create()}>
+        {t('billing.invoices.reviewLink')}
+      </Button>
+      <FormError error={failure} />
+      {link ? (
+        <p className="text-sm" role="status">
+          {t('billing.invoices.reviewLinkHelp')}{' '}
+          <a className="break-all underline underline-offset-4" href={link} target="_blank" rel="noopener noreferrer">
+            {link}
+          </a>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 function CollectForm({
   organizationId,
   invoice,
@@ -292,7 +334,7 @@ function CollectForm({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      className="space-y-3 rounded-lg border p-3"
+      className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border"
       aria-label={t('billing.invoices.collectTitle')}
     >
       <h3 className="font-medium">{t('billing.invoices.collectTitle')}</h3>
@@ -349,7 +391,7 @@ function RefundForm({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      className="space-y-3 rounded-lg border p-3"
+      className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border"
       aria-label={t('billing.invoices.refund')}
     >
       <h3 className="font-medium">{t('billing.invoices.refund')}</h3>

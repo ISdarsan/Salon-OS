@@ -1,6 +1,7 @@
 import { ArrowLeftRight } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { DataBoundary } from '@/components/DataBoundary'
+import { FormShell } from '@/components/inventory/FormShell'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
@@ -49,28 +50,39 @@ function NewTransfer({ branchId, onCreated }: { branchId: string; onCreated: () 
     })
   }
   return (
-    <form onSubmit={submit} className="max-w-4xl space-y-4 rounded-xl border p-4">
-      <h2 className="text-lg font-semibold">{t('inventory.transfers.new')}</h2>
-      <div className="grid gap-3 md:grid-cols-2">
-        <SelectField label={t('inventory.transfers.to')} value={to} onChange={(event) => setTo(event.target.value)}>
-          <option value="">{t('inventory.transfers.chooseBranch')}</option>
-          {(destinations.data ?? [])
-            .filter((b) => b.id !== branchId)
-            .map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-        </SelectField>
-        <FormField label={t('inventory.entry.note')} value={notes} onChange={(event) => setNotes(event.target.value)} />
-      </div>
-      <LinesEditor rows={rows} onChange={setRows} products={products.data?.items ?? []} />
-      <p className="text-xs text-muted-foreground">{t('inventory.transfers.help')}</p>
-      <FormError error={action.failure} />
-      <Button type="submit" disabled={action.busy || !lines || !to}>
-        {t('inventory.transfers.request')}
-      </Button>
-    </form>
+    <FormShell
+      onSubmit={submit}
+      title={t('inventory.transfers.new')}
+      details={
+        <div className="grid gap-3 md:grid-cols-2">
+          <SelectField label={t('inventory.transfers.to')} value={to} onChange={(event) => setTo(event.target.value)}>
+            <option value="">{t('inventory.transfers.chooseBranch')}</option>
+            {(destinations.data ?? [])
+              .filter((b) => b.id !== branchId)
+              .map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+          </SelectField>
+          <FormField
+            label={t('inventory.entry.note')}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </div>
+      }
+      lines={<LinesEditor rows={rows} onChange={setRows} products={products.data?.items ?? []} />}
+      aside={
+        <>
+          <p className="text-xs text-muted-foreground">{t('inventory.transfers.help')}</p>
+          <FormError error={action.failure} />
+          <Button type="submit" disabled={action.busy || !lines || !to}>
+            {t('inventory.transfers.request')}
+          </Button>
+        </>
+      }
+    />
   )
 }
 
@@ -145,7 +157,7 @@ function TransferList({ branchId }: { branchId: string }) {
             {page.items.map((tr) => {
               const outgoing = tr.from_branch_id === branchId
               return (
-                <li key={tr.id} className="rounded-xl border p-3 text-sm">
+                <li key={tr.id} className="rounded-2xl border bg-card p-4 shadow-card text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">
                       {tr.from_branch_name ?? '?'} → {tr.to_branch_name ?? '?'}

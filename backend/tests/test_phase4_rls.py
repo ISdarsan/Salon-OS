@@ -18,6 +18,9 @@ from tests.helpers import Person, World, affected_rows
 from tests.phase4_helpers import P4
 from tests.test_rls_isolation import ids, rows
 
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
+
 NEW_TABLES = [
     "customers",
     "appointments",
@@ -266,7 +269,8 @@ def test_appointments_follow_branch_and_ownership(
         s4.appt_a1
     }  # only their own booking
     assert visible(database, p4.other_customer_login, "appointments") == set()
-    assert visible(database, world.accountant_a_all, "appointments") == set()
+    # Stage 3 rule (2.1): the organization-wide Accountant views operational data in every branch
+    assert {s4.appt_a1, s4.appt_a2} <= visible(database, world.accountant_a_all, "appointments")
 
 
 def test_children_of_appointments_inherit_the_same_visibility(
@@ -282,7 +286,6 @@ def test_children_of_appointments_inherit_the_same_visibility(
         for person in (
             world.staff_a1,
             world.customer_a,
-            world.accountant_a_all,
             p4.other_customer_login,
         ):
             assert rows(database, person, f"SELECT 1 FROM salonos.{table}") == [], (
@@ -314,7 +317,8 @@ def test_customers_see_themselves_and_staff_see_whom_they_serve(
         p4.customer_login
     }  # the one customer booked with them
     assert visible(database, p4.other_staff, "customers") == set()
-    assert visible(database, world.accountant_a_all, "customers") == set()
+    # Stage 3 rule (2.1): the organization-wide Accountant views operational data in every branch
+    assert p4.customer_login in visible(database, world.accountant_a_all, "customers")
 
 
 def test_workforce_tables_follow_branch_and_ownership(
@@ -347,7 +351,8 @@ def test_workforce_tables_follow_branch_and_ownership(
     assert visible(database, p4.other_staff, "leave_requests") == set()
     assert visible(database, world.manager_a1, "leave_requests") == {s4.leave_self}
     assert visible(database, p4.reception, "leave_requests") == set()
-    assert visible(database, world.accountant_a_all, "leave_requests") == set()
+    # Stage 3 rule (2.1): the organization-wide Accountant views operational data in every branch
+    assert s4.leave_self in visible(database, world.accountant_a_all, "leave_requests")
 
 
 def test_leave_types_are_visible_to_members_only(
@@ -607,9 +612,22 @@ def test_nobody_approves_their_own_leave(
             {"i": other},
         )
     admin.rollback()
-    # a genuine approver still works
-    assert not _denied(
+    # a genuine approver still works, in two steps (C4 fixes): the Manager's first approval, then the Admin's final one
+    first = (
+        "UPDATE salonos.leave_requests SET status = 'MANAGER_APPROVED', first_decided_by = :d, "
+        "first_decided_at = now() WHERE id = :i"
+    )
+    assert _denied(
         database, world.manager_a1, approve, d=world.manager_a1.profile_id, i=s4.leave_self
+    )
+    assert not _denied(
+        database, world.manager_a1, first, d=world.manager_a1.profile_id, i=s4.leave_self
+    )
+    assert _denied(
+        database, world.manager_a1, approve, d=world.manager_a1.profile_id, i=s4.leave_self
+    )
+    assert not _denied(
+        database, world.owner_a, approve, d=world.owner_a.profile_id, i=s4.leave_self
     )
 
 

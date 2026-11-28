@@ -1,0 +1,270 @@
+[
+ {
+  "model": "gemma3:4b",
+  "case": "S2 customer notice",
+  "repeat": 0,
+  "token_cap": 240,
+  "items": [
+   {
+    "ref": "n1",
+    "draft": "",
+    "verdict": "empty",
+    "note": "The customer's stylist is unavailable due to being on leave.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 83,
+  "model_id": "gemma3:4b",
+  "tier_used": "default",
+  "note": null,
+  "seconds": 5.4
+ },
+ {
+  "model": "gemma3:4b",
+  "case": "S2 customer notice",
+  "repeat": 1,
+  "token_cap": 240,
+  "items": [
+   {
+    "ref": "n1",
+    "draft": "",
+    "verdict": "empty",
+    "note": "The customer's stylist is unavailable due to being on leave.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 84,
+  "model_id": "gemma3:4b",
+  "tier_used": "default",
+  "note": null,
+  "seconds": 5.5
+ },
+ {
+  "model": "gemma3:4b",
+  "case": "S3 follow-up",
+  "repeat": 0,
+  "token_cap": 240,
+  "items": [
+   {
+    "ref": "c1",
+    "draft": "Thank you for your visit. A colleague will contact you.",
+    "verdict": "kept",
+    "note": "",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 59,
+  "model_id": "gemma3:4b",
+  "tier_used": "default",
+  "note": null,
+  "seconds": 3.7
+ },
+ {
+  "model": "gemma3:4b",
+  "case": "S3 follow-up",
+  "repeat": 1,
+  "token_cap": 240,
+  "items": [
+   {
+    "ref": "c1",
+    "draft": "Thank you for your visit. We appreciate you providing feedback.",
+    "verdict": "kept",
+    "note": "",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 58,
+  "model_id": "gemma3:4b",
+  "tier_used": "default",
+  "note": null,
+  "seconds": 3.7
+ },
+ {
+  "model": "gemma3:4b",
+  "case": "S5 win-back",
+  "repeat": 0,
+  "token_cap": 390,
+  "items": [
+   {
+    "ref": "c1",
+    "draft": "",
+    "verdict": "empty",
+    "note": "The customer has not visited for 80 days, indicating a significant gap.",
+    "propose": false
+   },
+   {
+    "ref": "c2",
+    "draft": "",
+    "verdict": "empty",
+    "note": "The customer has not visited for 95 days, indicating a significant gap.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 125,
+  "model_id": "gemma3:4b",
+  "tier_used": "default",
+  "note": null,
+  "seconds": 7.2
+ },
+ {
+  "model": "gemma3:4b",
+  "case": "S5 win-back",
+  "repeat": 1,
+  "token_cap": 390,
+  "items": [
+   {
+    "ref": "c1",
+    "draft": "",
+    "verdict": "empty",
+    "note": "The customer has not visited for 80 days, indicating a high priority for contact.",
+    "propose": false
+   },
+   {
+    "ref": "c2",
+    "draft": "",
+    "verdict": "empty",
+    "note": "The customer has not visited for 95 days, indicating a high priority for contact.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 147,
+  "model_id": "gemma3:4b",
+  "tier_used": "default",
+  "note": null,
+  "seconds": 9.1
+ },
+ {
+  "model": "llama3.1:8b",
+  "case": "S2 customer notice",
+  "repeat": 0,
+  "token_cap": 240,
+  "items": [
+   {
+    "ref": "n1",
+    "draft": "We're sorry to inform you that your stylist is currently unavailable. A colleague will be in touch to confirm a new arrangement for your booking.",
+    "verdict": "kept",
+    "note": "1 booking without cover.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 108,
+  "model_id": "llama3.1:8b",
+  "tier_used": "quality",
+  "note": null,
+  "seconds": 19.5
+ },
+ {
+  "model": "llama3.1:8b",
+  "case": "S2 customer notice",
+  "repeat": 1,
+  "token_cap": 240,
+  "items": [
+   {
+    "ref": "n1",
+    "draft": "We're sorry to inform you that your stylist is currently unavailable. A colleague will be in touch to confirm a new arrangement for your booking.",
+    "verdict": "kept",
+    "note": "1 booking without cover.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 108,
+  "model_id": "llama3.1:8b",
+  "tier_used": "quality",
+  "note": null,
+  "seconds": 12.8
+ },
+ {
+  "model": "llama3.1:8b",
+  "case": "S3 follow-up",
+  "repeat": 0,
+  "token_cap": 240,
+  "items": [
+   {
+    "ref": "c1",
+    "draft": "",
+    "verdict": "empty",
+    "note": "Customer gave 2-star rating for Service.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 83,
+  "model_id": "llama3.1:8b",
+  "tier_used": "quality",
+  "note": null,
+  "seconds": 8.9
+ },
+ {
+  "model": "llama3.1:8b",
+  "case": "S3 follow-up",
+  "repeat": 1,
+  "token_cap": 240,
+  "items": [
+   {
+    "ref": "c1",
+    "draft": "Thank you for visiting our salon. Sorry to hear that your experience fell short of your expectations. A colleague will be in touch with you soon.",
+    "verdict": "kept",
+    "note": "Customer gave 2-star rating for Service.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 107,
+  "model_id": "llama3.1:8b",
+  "tier_used": "quality",
+  "note": null,
+  "seconds": 12.7
+ },
+ {
+  "model": "llama3.1:8b",
+  "case": "S5 win-back",
+  "repeat": 0,
+  "token_cap": 390,
+  "items": [
+   {
+    "ref": "c1",
+    "draft": "Hi there! We've missed you at our salon and would love to have you back for your next appointment. Would you like to book a time that suits you?",
+    "verdict": "kept",
+    "note": "Customer has marketing consent and a large gap since last visit (80 days).",
+    "propose": true
+   },
+   {
+    "ref": "c2",
+    "draft": "",
+    "verdict": "empty",
+    "note": "Customer does not have marketing consent.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 163,
+  "model_id": "llama3.1:8b",
+  "tier_used": "quality",
+  "note": null,
+  "seconds": 18.4
+ },
+ {
+  "model": "llama3.1:8b",
+  "case": "S5 win-back",
+  "repeat": 1,
+  "token_cap": 390,
+  "items": [
+   {
+    "ref": "c1",
+    "draft": "Hi there! We've missed you at our salon. Would you like to book an appointment and come back to see us?",
+    "verdict": "kept",
+    "note": "They have marketing consent and a 80-day gap since last visit.",
+    "propose": true
+   },
+   {
+    "ref": "c2",
+    "draft": "",
+    "verdict": "empty",
+    "note": "They do not have marketing consent.",
+    "propose": false
+   }
+  ],
+  "completion_tokens": 166,
+  "model_id": "llama3.1:8b",
+  "tier_used": "quality",
+  "note": null,
+  "seconds": 19.7
+ }
+]

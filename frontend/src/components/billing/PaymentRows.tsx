@@ -39,7 +39,10 @@ export function PaymentRows({ rows, onChange, dueInPaise }: PaymentRowsProps) {
         </div>
       ) : null}
       {rows.map((row, index) => (
-        <div key={row.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[8rem_1fr_1fr_auto] sm:items-end">
+        <div
+          key={row.id}
+          className="grid gap-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border sm:grid-cols-[8rem_1fr_1fr_auto] sm:items-end"
+        >
           <div className="space-y-1.5">
             <label htmlFor={`${row.id}-method`} className="text-sm font-medium">
               {t('billing.pos.payments')} {index + 1}

@@ -22,9 +22,11 @@ from app.services.availability import (
     ScheduleRow,
     StaffFacts,
     evaluate,
+    evaluate_hours,
     load_timezone,
     total_minutes,
 )
+from app.services.booking_hours import load_hours
 
 
 @dataclass
@@ -127,6 +129,11 @@ def candidate_slots(
         result.reasons.append("duration_unknown")
     if result.slot_minutes is None:
         result.reasons.append("slot_length_not_set")
+    hours = load_hours(session, org, branch.id, day)
+    if hours is None and result.timezone is not None:
+        result.reasons.append(
+            "business_hours_missing"
+        )  # nothing is assumed about when the branch is open
     repo = AppointmentRepository(session)
     people = [
         p for p in repo.bookable_staff(org, branch.id) if staff_id is None or p[0] == staff_id
@@ -154,7 +161,11 @@ def candidate_slots(
         while cursor < day_end:
             start = cursor.astimezone(UTC)
             end = start + timedelta(minutes=minutes)
-            if start > now and evaluate(facts, start, end, zone).status == "available":
+            if (
+                start > now
+                and not evaluate_hours(hours, start, end, zone)[0]
+                and evaluate(facts, start, end, zone).status == "available"
+            ):
                 result.slots.setdefault(start, []).append(sid)
             cursor += timedelta(minutes=step)
     if scheduled == 0:

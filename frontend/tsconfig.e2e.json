@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "noUncheckedIndexedAccess": false
   },
-  "include": ["e2e", "e2e-live", "playwright.config.ts", "playwright.live.config.ts"]
+  "include": ["e2e", "e2e-live", "e2e-dev", "playwright.config.ts", "playwright.live.config.ts", "playwright.dev.config.ts"]
 }

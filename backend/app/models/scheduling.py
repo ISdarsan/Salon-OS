@@ -59,11 +59,25 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         UniqueConstraint("organization_id", "id", name="uq_customers_org_id"),
         CheckConstraint("status IN ('active','inactive','archived')", name="status"),
         Index("ix_customers_org_name", "organization_id", "full_name"),
+        CheckConstraint(
+            "phone_e164 IS NULL OR phone_e164 ~ '^\+[1-9][0-9]{7,14}$'", name="phone_e164"
+        ),
+        Index(
+            "ix_customers_org_phone_e164",
+            "organization_id",
+            "phone_e164",
+            postgresql_where=text("phone_e164 IS NOT NULL"),
+        ),
     )
 
     organization_id: Mapped[uuid.UUID] = organization_column()
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
     phone: Mapped[str | None] = mapped_column(String(32))
+    # The identity key (Stage 4): set by a database trigger when `phone` is a valid E.164 number; shared by every branch.
+    phone_e164: Mapped[str | None] = mapped_column(String(20))
+    identity_conflict: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     email: Mapped[str | None] = mapped_column(String(320))
     notes: Mapped[str | None] = mapped_column(Text)
     user_profile_id: Mapped[uuid.UUID | None] = profile_column()
@@ -84,7 +98,7 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "fk_appointments_org_requested_staff_id_staff_members",
         ),
         CheckConstraint(
-            "status IN ('PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED','NO_SHOW')",
+            "status IN ('PENDING','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED','NO_SHOW','REJECTED','EXPIRED')",
             name="status",
         ),
         CheckConstraint("source IN ('internal','customer','walk_in')", name="source"),
@@ -92,6 +106,11 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("ix_appointments_branch_start", "organization_id", "branch_id", "starts_at"),
         Index("ix_appointments_staff_start", "staff_id", "starts_at"),
         Index("ix_appointments_customer", "organization_id", "customer_id"),
+        Index(
+            "ix_appointments_pending_expiry",
+            "expires_at",
+            postgresql_where=text("status = 'PENDING' AND expires_at IS NOT NULL"),
+        ),
     )
 
     organization_id: Mapped[uuid.UUID] = organization_column()
@@ -111,6 +130,7 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     completed_at: Mapped[datetime | None] = _tz()
     confirmed_by: Mapped[uuid.UUID | None] = profile_column()
     confirmed_at: Mapped[datetime | None] = _tz()
+    expires_at: Mapped[datetime | None] = _tz()
     cancelled_reason: Mapped[str | None] = mapped_column(Text)
     customer_note: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID | None] = profile_column()
@@ -384,6 +404,8 @@ class LeaveType(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Boolean, nullable=False, server_default=text("false")
     )
     status: Mapped[str] = mapped_column(String(12), nullable=False, server_default="active")
+    # Phase 8 (migration 0010): approved leave of an unpaid type reduces salary; paid leave does not.
+    is_paid: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
 
 class LeaveRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -394,7 +416,15 @@ class LeaveRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "leave_type_id", "leave_types", "fk_leave_requests_org_leave_type_id_leave_types"
         ),
         CheckConstraint("end_date >= start_date", name="dates"),
-        CheckConstraint("status IN ('PENDING','APPROVED','REJECTED','CANCELLED')", name="status"),
+        CheckConstraint(
+            "status IN ('PENDING','MANAGER_APPROVED','APPROVED','REJECTED','CANCELLED')",
+            name="status",
+        ),
+        CheckConstraint(
+            "(status <> 'MANAGER_APPROVED' OR (first_decided_by IS NOT NULL AND first_decided_at IS NOT NULL)) "
+            "AND (first_decided_by IS NULL OR first_decided_by <> requested_by)",
+            name="first_step",
+        ),
         CheckConstraint(
             "status NOT IN ('APPROVED','REJECTED') OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)",
             name="decision",
@@ -412,7 +442,7 @@ class LeaveRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     end_date: Mapped[date] = mapped_column(Date, nullable=False)
     reason: Mapped[str | None] = mapped_column(Text)
     attachment_reference: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(12), nullable=False, server_default="PENDING")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="PENDING")
     requested_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey(f"{APP_SCHEMA}.user_profiles.id", ondelete="RESTRICT"),
@@ -421,6 +451,10 @@ class LeaveRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     decided_by: Mapped[uuid.UUID | None] = profile_column()
     decided_at: Mapped[datetime | None] = _tz()
     manager_comment: Mapped[str | None] = mapped_column(Text)
+    # two-step leave (migration 0035): the Manager's first approval; decided_* is the final one (HR or Admin)
+    first_decided_by: Mapped[uuid.UUID | None] = profile_column()
+    first_decided_at: Mapped[datetime | None] = _tz()
+    first_comment: Mapped[str | None] = mapped_column(Text)
 
 
 class Notification(UUIDPrimaryKeyMixin, Base):

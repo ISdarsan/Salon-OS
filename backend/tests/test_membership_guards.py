@@ -28,6 +28,9 @@ from tests.access_helpers import (
 )
 from tests.helpers import World, _grant, _person
 
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
+
 ROLE_BY_KEY = "(SELECT id FROM salonos.roles WHERE key = :r)"
 
 
@@ -643,8 +646,6 @@ def test_no_op_updates_are_ignored(database: Database, admin: Connection, world:
     ("role", "branch_kind"),
     [
         ("receptionist", "branch"),
-        ("accountant", "branch"),
-        ("accountant", "org"),
         ("receptionist", "org"),
     ],
 )

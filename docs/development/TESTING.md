@@ -25,7 +25,7 @@ No test uses real customer or employee information, production credentials, or a
 
 > **Windows:** run Vitest from a shell whose working directory starts with an **uppercase** drive letter (`D:\…`). A lowercase `d:\…` breaks Vitest's module resolution (see LOCAL_SETUP troubleshooting).
 
-## 2. Backend (pytest) — 555 tests
+## 2. Backend (pytest) — 555 tests when this section was written; **1,304 at 2026-11-22** (see `PROJECT_STATUS_PHASES_1_10.md`)
 
 ### Database used by tests
 Tests create their **own temporary database**, migrate it with Alembic, and drop it at the end.
@@ -96,6 +96,47 @@ Three jobs on every push to `main` and every pull request: **Secret scan**, **Ba
 
 * **Acceptance audit additions:** lookup privacy and throttling, D-13 contact masking on every read path, migration 0008 up/down/up with the S-1 guard body, policies and triggers compared with what 0007 installed (`test_access_api.py`, `test_role_access_migration.py`), and live tests for a two-branch Manager with the branch switcher, keyboard-only confirmation dialogs and the 429 limit (`access.spec.ts`). * **Delegation lifecycle (migration 0009):** `test_delegation_lifecycle.py` (13 tests: normal delegated work and its limits; suspending the parent disables the delegation in the same transaction, including direct API calls and the restricted role; reactivation restores only what the parent suspended; a delegation revoked or suspended on its own is not silently restored; revoking the parent revokes the delegation for good, even if an operator restores the parent; parent role/branch change ends it; no delegation without an active parent in the same branch, no transfer, never organization-wide, the cascade marker cannot be written by callers; another Manager, another branch and another organization cannot use it; audit rows for parent and delegation, and no forging, changing or deleting of audit rows; the delegation role carries exactly `user.manage_staff` and `user.read`), `test_delegation_lifecycle_migration.py` (orphan backfill, S-1 guard/audit function/policies/triggers unchanged through upgrade, downgrade and re-upgrade, composite key refuses a cross-organization link), the approved bundle golden `backend/tests/authz/role_bundles.json` now includes the delegation role, and the live test that suspends, reactivates and revokes only the Manager access through the screens.
 * Totals at the final acceptance run: backend 1016 tests (0 skipped), frontend 216, mocked browser 10, live browser 72 (one combined desktop + mobile run).
+
+## Phase 8 legacy paid-run tests
+* `test_payroll_payments_migration.py` (0010 data -> 0011, no invented rows, balances, new payments, downgrade restriction, clean downgrade and re-upgrade), `test_payroll_payments.py::test_a_run_paid_before_payment_records_*` and `test_an_adjustment_after_a_legacy_paid_run_*` (API, employee payslip, dashboard, adjustments, new partial payments), Vitest (legacy note, no payment list).
+
+## Phase 8 final policy reconciliation tests
+* Backend: `test_payroll_payments.py` (13: partial/full employee payments and run status, never PAID with a balance, whole-run payment as one record per employee, pay permission/branch/organization isolation, duplicate reference, concurrency, adjustments after payment, employee visibility, dashboard/list/CSV figures, half days on the payslip and paid half-day leave, database refusals as the restricted role, append-only records, row isolation), `test_payroll_payments_migration.py` (0011 additive/reversible/refuses with payments), `test_payroll_calc.py` (half-day policy, rounding), `test_front_desk_role.py` (no limit configured means no independent approval; customers and appointments at the own branch only).
+* Frontend: `src/pages/finance.test.tsx` (+6: per-employee payment form, partly paid / paid-in-full states, no actions without the right, half-day deduction, employee payslip). Live: `e2e-live/finance.spec.ts` now pays one employee in two payments through the screens.
+
+## Phase 8 tests
+* Backend: `test_payroll_calc.py` (14 pure calculation tests: proration, leave, absence, cut-off, advances, divisors, leap year, rounding), `test_finance_api.py` (11 end-to-end API flows incl. advance → payroll → paid, partial recovery, leave/absence deductions, isolation, salary history, expenses within/above limit, self-approval, categories, settings), `test_front_desk_role.py` (4: billing within branch limits, no financial administration, assignable role), `test_finance_database.py` (5, as the restricted role: limits, state machines, immutability, isolation), `test_payroll_migration.py`.
+* Frontend: `src/pages/finance.test.tsx` (11). Live: `e2e-live/finance.spec.ts` (expense submit → owner approve → manager pay; payroll calculate → submit → approve → finalize) and the finance screens in `layout.spec.ts` (desktop and mobile).
+
+## Phase 9 tests
+* Backend: `test_complaints_api.py` (20: submit and track, appointment branch, customer isolation, role checks, the full lifecycle with internal notes that never reach the customer, invalid transitions, the 14-day reopen window and the owner-configured window, cross-branch assignment, manager and organization isolation, filters/search/summary, priority and due date, staff involvement, front desk logging, forged fields, categories), `test_reviews_api.py` (14: eligibility, duplicates, edit-once with the original preserved, withdraw, ownership, moderation workflow and history, moderation permissions and branches, staff see only published reviews about themselves, responses, low-rating alert and complaint-from-review, filters, the same public link for every rating, branch override, link validation, owner-only settings), `test_feedback_database.py` (13, as the restricted application role: forced RLS and least privilege on every table, append-only, state machine and field rules for customers and managers, forged complaint and review rows, internal-note visibility at SQL level, cross-tenant keys, owner-only settings), `test_feedback_migration.py` (2).
+* Frontend: `src/pages/feedback.test.tsx` (21). Live (real stack): `e2e-live/feedback.spec.ts` (customer complaint through the portal, manager triage with internal note, reply, assignment and resolution, the customer sees the reply and resolution but never the internal note and reopens it, another branch's manager and an unrelated role are refused, owner sets the public link, every customer is offered the same link after a 2-star and a 5-star review, moderation with a reason and a management response that leave the customer's words untouched).
+
+## Phase 10 tests (reports)
+
+## Role consolidation tests (migration 0014)
+* `test_role_addons_migration.py` (2): additive except three approved Manager rows, exact add-on bundles, nothing forbidden in an add-on, retirement of `front_desk`, guard keeps every earlier rule, clean round trip, refusal while add-on memberships exist.
+* `test_role_addons.py` (15): exact permissions at the add-on's branch only; base and branch rules; Owner-only assignment (a Manager and a delegate are refused); the lifecycle (suspend, reactivate, independent suspension stays, revoke); delegate cascade; no moving or forging; audit; the Owner-only API; reception Staff bill within limits but reach no payroll, salary, expense, report, user-administration or other branch; discount and refund limits bind Managers and desk Staff, not the Owner; the staged Manager reports rollout on a scratch database (refused until every Manager has the add-on, applies, restores, audited).
+* Legacy tooling tests in `test_legacy_cli.py` and `test_access_api.py` now cover Staff + add-on mapping, permission diffs, per-person acceptance, branch selection, Accountant never offered, suspended memberships never reactivated.
+* Frontend: `access.test.tsx` (legacy diff page, add-ons page, owner only), `app.test.tsx` (retired workspace addresses redirect).
+* The reception persona of the finance and feedback fixtures is Staff + `addon_billing_desk` (proving permission equivalence through the existing front-desk scenarios).
+* `test_role_profiles.py` (8): the 5-profile permission matrix at the database level (about 50 permissions x Owner, Manager, HR, Accountant, Staff), no profile but the Owner reaches another branch or the whole organization, add-ons at one branch need the base at that branch, Owner-only assignment, lifecycle on suspend and revoke, the legacy Accountant untouched, what HR and the Accountant reach through the API, and that neither can create, pay, refund or approve.
+* `test_role_addons_migration.py` now also covers 0015 (additive, exact contents, nothing forbidden, round trip, refusal with data).
+* Backend (119 new): `test_reports_financial.py` (16: a hand-calculated two-branch ledger with 12% and 18% GST, partial payments, refunds, a cancelled invoice;
+  reconciliation against the billing module's daily collection summary; branch-local date boundary; branch without a time zone; manager/accountant/staff/front-desk
+  scope), `test_reports_margin.py` (7: the payroll formula proved against the run-level totals, draft runs, cash vs accrual vs Legacy settled, expense statuses and
+  the stock-purchase warning, the margin with every completeness note), `test_reports_appointments.py` (11), `test_reports_inventory.py` (6: weighted average
+  cost, partial valuation, reversals netting, below-minimum), `test_reports_staff.py` (18: attribution only through invoice lines, no ranking, attendance rate only with a
+  schedule, five-review suppression, complaints, the personal report, SQL-level tests of `own_service_counts`), `test_reports_export.py` (36: `csv_safe`, the fixed
+  expense export, CSV/JSON parity for every report, PDF text, audit, rate limit, permissions), `test_reports_insights.py` (13: every rule positive and negative,
+  thresholds, minimum samples, branch scope, no notification), `test_reports_migration.py` (9: migration round trip, settings-table RLS, periods, scope, catalogue),
+  `test_reports_performance.py` (3: synthetic 30,000-invoice dataset, timings, RLS overhead and plans; the rows are removed afterwards).
+* Frontend: `src/pages/reports.test.tsx` (28). Live (real stack): `e2e-live/reports.spec.ts` (10: ledger setup, owner figures equal the API, margin label and
+  completeness, manager scope, accountant limits, front desk and customer refused, staff own page, staff performance without ranking, CSV and PDF downloads, insights off
+  until configured).
+* **Time-zone note for running the suite:** a few older tests (Phase 7 inventory and the live `flow.spec.ts` test 4) mix the machine's local date with UTC dates. On a machine
+  whose local date is ahead of UTC (for example India between 00:00 and 05:30) they fail for that reason alone, which CI (UTC) never sees. Run with `TZ=UTC` in that window
+  (PowerShell: `$env:TZ='UTC'`). See `PHASE_10_FINAL_ACCEPTANCE_REPORT.md` section G.
 
 ## 5. What is *not* automatically tested yet
 

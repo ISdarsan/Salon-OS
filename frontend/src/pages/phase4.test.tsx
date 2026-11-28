@@ -307,6 +307,14 @@ describe('appointment panel', () => {
     )
   })
 
+  it('says plainly, not as an error, that a login has no staff record yet', async () => {
+    mockApi(backend([staffUser], { [`${BASE}/me/staff`]: () => errorResponse(404, 'not_found') }))
+    renderApp({ path: '/my/day', client: signedIn() })
+    expect(await screen.findByText('No staff record yet')).toBeInTheDocument()
+    expect(screen.getByText(/not linked to a staff record/)).toBeInTheDocument()
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument()
+  })
+
   it('shows staff only the progress actions they hold, and no internal notes', async () => {
     mockApi(backend([staffUser]))
     mockApi(backend([staffUser], { [`${BASE}/attendance/me`]: {} }))
@@ -753,7 +761,7 @@ describe('leave', () => {
       start_date: '2031-04-01',
       end_date: '2031-04-02',
     })
-    expect(await screen.findAllByText('Pending')).not.toHaveLength(0)
+    expect(await screen.findAllByText('Waiting for the Manager')).not.toHaveLength(0)
   })
 
   it('rejects an end date before the start date without calling the API', async () => {

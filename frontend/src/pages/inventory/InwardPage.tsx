@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { FormShell } from '@/components/inventory/FormShell'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/forms/FormField'
 import { SelectField } from '@/components/forms/SelectField'
@@ -81,46 +82,53 @@ function InwardForm({ branchId }: { branchId: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="max-w-4xl space-y-4">
-      <div className="grid gap-3 md:grid-cols-3">
-        <SelectField
-          label={t('inventory.inward.order')}
-          value={orderId}
-          onChange={(event) => fillFromOrder(event.target.value)}
-        >
-          <option value="">{t('inventory.inward.noOrder')}</option>
-          {(orders.data?.items ?? []).map((o) => (
-            <option key={o.id} value={o.id}>
-              {(o.reference ?? o.id.slice(0, 8)) + ' · ' + (o.supplier_name ?? '')}
-            </option>
-          ))}
-        </SelectField>
-        <FormField
-          label={t('inventory.inward.reference')}
-          value={reference}
-          maxLength={80}
-          onChange={(event) => setReference(event.target.value)}
-        />
-        <FormField
-          label={t('inventory.inward.receivedOn')}
-          type="date"
-          max={today()}
-          value={receivedOn}
-          onChange={(event) => setReceivedOn(event.target.value)}
-        />
-      </div>
-      <LinesEditor rows={rows} onChange={setRows} products={products.data?.items ?? []} batch cost />
-      <p className="text-xs text-muted-foreground">{t('inventory.inward.help')}</p>
-      <FormError error={action.failure} />
-      {action.done && lastKey ? (
-        <p role="status" className="text-sm">
-          {t('inventory.inward.done')}
-        </p>
-      ) : null}
-      <Button type="submit" disabled={action.busy || !lines}>
-        {t('inventory.inward.confirm')}
-      </Button>
-    </form>
+    <FormShell
+      onSubmit={submit}
+      details={
+        <div className="grid gap-3 md:grid-cols-3">
+          <SelectField
+            label={t('inventory.inward.order')}
+            value={orderId}
+            onChange={(event) => fillFromOrder(event.target.value)}
+          >
+            <option value="">{t('inventory.inward.noOrder')}</option>
+            {(orders.data?.items ?? []).map((o) => (
+              <option key={o.id} value={o.id}>
+                {(o.reference ?? o.id.slice(0, 8)) + ' · ' + (o.supplier_name ?? '')}
+              </option>
+            ))}
+          </SelectField>
+          <FormField
+            label={t('inventory.inward.reference')}
+            value={reference}
+            maxLength={80}
+            onChange={(event) => setReference(event.target.value)}
+          />
+          <FormField
+            label={t('inventory.inward.receivedOn')}
+            type="date"
+            max={today()}
+            value={receivedOn}
+            onChange={(event) => setReceivedOn(event.target.value)}
+          />
+        </div>
+      }
+      lines={<LinesEditor rows={rows} onChange={setRows} products={products.data?.items ?? []} batch cost />}
+      aside={
+        <>
+          <p className="text-xs text-muted-foreground">{t('inventory.inward.help')}</p>
+          <FormError error={action.failure} />
+          {action.done && lastKey ? (
+            <p role="status" className="text-sm">
+              {t('inventory.inward.done')}
+            </p>
+          ) : null}
+          <Button type="submit" disabled={action.busy || !lines}>
+            {t('inventory.inward.confirm')}
+          </Button>
+        </>
+      }
+    />
   )
 }
 

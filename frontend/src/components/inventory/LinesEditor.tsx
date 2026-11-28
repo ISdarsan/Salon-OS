@@ -25,7 +25,10 @@ export function LinesEditor({ rows, onChange, products, batch = false, cost = fa
         const product = products.find((p) => p.product_id === row.productId)
         const units = product ? UNIT_CHOICES[product.base_unit] : []
         return (
-          <div key={row.key} className="grid gap-2 rounded-lg border p-3 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
+          <div
+            key={row.key}
+            className="pop-in grid gap-2 rounded-xl bg-muted/50 p-3 ring-1 ring-border md:grid-cols-[2fr_1fr_1fr_auto] md:items-end"
+          >
             <SelectField
               label={`${t('inventory.lines.product')} ${index + 1}`}
               value={row.productId}
@@ -87,12 +90,17 @@ export function LinesEditor({ rows, onChange, products, batch = false, cost = fa
               </>
             ) : null}
             {cost ? (
-              <FormField
-                label={t('inventory.lines.cost')}
-                inputMode="decimal"
-                value={row.cost}
-                onChange={(event) => patch(row.key, { cost: event.target.value })}
-              />
+              <div className="space-y-1">
+                <FormField
+                  label={row.unit ? t('inventory.lines.costPerUnit', { unit: row.unit }) : t('inventory.lines.cost')}
+                  inputMode="decimal"
+                  value={row.cost}
+                  onChange={(event) => patch(row.key, { cost: event.target.value })}
+                />
+                {row.unit ? (
+                  <p className="text-xs text-muted-foreground">{t('inventory.lines.costHelp', { unit: row.unit })}</p>
+                ) : null}
+              </div>
             ) : null}
           </div>
         )

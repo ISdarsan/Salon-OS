@@ -122,6 +122,14 @@ def _check_branches(session: Session, org: uuid.UUID, branch_ids: list[uuid.UUID
         raise UnprocessableError("One or more branches do not exist in this organization.")
 
 
+def _check_single_branch(branch_ids: list[uuid.UUID]) -> None:
+    """A staff member belongs to exactly one branch (master prompt section 2). The database enforces it as well."""
+    if len(set(branch_ids)) > 1:
+        raise UnprocessableError(
+            "A staff member belongs to exactly one branch. Only an Admin can transfer them to another."
+        )
+
+
 def _check_services(session: Session, org: uuid.UUID, service_ids: list[uuid.UUID]) -> None:
     if not service_ids:
         return
@@ -233,6 +241,10 @@ def _apply_branches(
     wanted = set(branch_ids)
     for assignment in existing.values():
         assignment.is_primary = False  # clear first so the one-primary unique index never trips
+    # End the branches that are no longer wanted BEFORE adding a new one, so the one-active-branch index never trips.
+    for branch_id, ended in existing.items():
+        if branch_id not in wanted:
+            ended.status = "ended"
     session.flush()
     for branch_id in wanted:
         row = existing.get(branch_id)
@@ -242,9 +254,6 @@ def _apply_branches(
             )
         else:
             row.status = "active"
-    for branch_id, row in existing.items():
-        if branch_id not in wanted:
-            row.status = "ended"
     session.flush()
     if primary is not None:
         for row in StaffRepository(session).all_assignments(staff_id):
@@ -288,6 +297,7 @@ def create_staff(
     _check_designation(session, org, data.designation_id)
     _check_login(session, org, data.user_profile_id)
     _check_branches(session, org, data.branch_ids)
+    _check_single_branch(data.branch_ids)
     _check_services(session, org, data.service_ids)
     _check_primary(data.branch_ids, data.primary_branch_id)
     member = StaffMember(
@@ -376,8 +386,30 @@ def set_branches(
     _require_in_scope(session, member, scope)
     _require_branches_in_scope(data.branch_ids, scope)
     _check_branches(session, org, data.branch_ids)
+    _check_single_branch(data.branch_ids)
     _check_primary(data.branch_ids, data.primary_branch_id)
+    current = {
+        a.branch_id
+        for a in StaffRepository(session).all_assignments(member.id)
+        if a.status == "active"
+    }
+    transfer = bool(current) and bool(data.branch_ids) and set(data.branch_ids) != current
+    if transfer and ctx is not None and not ctx.has_permission(Perm.USER_MANAGE, org, None):
+        raise ForbiddenError("Only an Admin can transfer a staff member to another branch.")
     _apply_branches(session, org, member.id, data.branch_ids, data.primary_branch_id)
+    if transfer:
+        record_audit_event(
+            session,
+            actor_user_id=actor,
+            action="staff.transferred",
+            resource_type="staff_member",
+            resource_id=member.id,
+            organization_id=org,
+            metadata={
+                "from": sorted(str(b) for b in current),
+                "to": [str(b) for b in data.branch_ids],
+            },
+        )
     record_audit_event(
         session,
         actor_user_id=actor,

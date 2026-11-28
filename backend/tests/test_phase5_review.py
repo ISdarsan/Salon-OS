@@ -140,6 +140,7 @@ def test_two_accounts_cannot_both_claim_the_same_record(
     assert {"customer.link_requested", "customer.link_approved"} <= audit
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_concurrent_confirmations_of_one_slot_allow_exactly_one(
     api: Api, client: TestClient, world: World, p4: P4
 ) -> None:
@@ -157,7 +158,11 @@ def test_concurrent_confirmations_of_one_slot_allow_exactly_one(
     def confirm(appointment_id: str) -> int:
         barrier.wait()
         return int(
-            api.post(p4.reception, f"/appointments/{appointment_id}/confirm", {}).status_code
+            api.post(
+                p4.reception,
+                f"/appointments/{appointment_id}/confirm",
+                {"staff_id": str(p4.stylist1)},
+            ).status_code
         )
 
     with ThreadPoolExecutor(max_workers=len(ids)) as pool:
@@ -167,6 +172,7 @@ def test_concurrent_confirmations_of_one_slot_allow_exactly_one(
     assert confirmed["total"] == 1
 
 
+@pytest.mark.usefixtures("ready_a1")
 def test_the_portal_cannot_bypass_the_appointment_status_rules(
     api: Api, world: World, p4: P4, database: Database, admin: Connection
 ) -> None:
@@ -189,7 +195,7 @@ def test_the_portal_cannot_bypass_the_appointment_status_rules(
         == 403
     )
     # direct database writes as the customer cannot change the status of a confirmed or finished booking
-    api.post(p4.reception, f"/appointments/{mine['id']}/confirm", {})
+    api.post(p4.reception, f"/appointments/{mine['id']}/confirm", {"staff_id": str(p4.stylist1)})
     assert _denied(
         database,
         world.customer_a,

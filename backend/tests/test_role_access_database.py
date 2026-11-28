@@ -23,6 +23,9 @@ from tests.access_helpers import (
 )
 from tests.helpers import Person, World, _grant, _person
 
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
+
 DELEGATE = "delegate_staff_admin"
 
 
@@ -408,7 +411,8 @@ def test_the_role_flags_match_the_decisions(admin: Connection) -> None:
     }
     assert flags["owner"] == (True, False) and flags["branch_manager"] == (True, False)
     assert flags["staff"] == (True, True) and flags[DELEGATE] == (True, False)
-    assert flags["receptionist"][0] is False and flags["accountant"][0] is False
+    assert flags["receptionist"][0] is False
+    assert flags["accountant"][0] is True  # Stage 3: the Accountant is a current role again
     assert (
         admin.execute(
             text("SELECT name FROM salonos.roles WHERE key = 'branch_manager'")
@@ -475,9 +479,8 @@ def test_a_customer_created_by_a_manager_is_visible_to_them(
             {"i": cid, "o": world.org_a, "p": world.manager_a1.profile_id},
         )
     assert cid in visible_customers(database, world.manager_a1)
-    assert cid not in visible_customers(
-        database, world.accountant_a_all
-    )  # and not to people without appointment rights
+    # Stage 3 rule (2.1): the organization-wide Accountant views operational data, so sees the customer too
+    assert cid in visible_customers(database, world.accountant_a_all)
 
 
 def lookup(

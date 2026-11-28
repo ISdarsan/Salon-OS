@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -25,15 +26,25 @@ export function ProfilePage() {
     !!organizationId && me.data?.state !== 'link_pending',
   )
   return (
-    <section className="mx-auto max-w-lg space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('cportal.nav.profile')}</h1>
-        <p className="text-muted-foreground">{t('cportal.profileText')}</p>
-      </div>
+    <section className="mx-auto max-w-3xl space-y-5">
+      <PageHeader title={t('cportal.nav.profile')} description={t('cportal.profileText')} />
       <LinkPendingNotice me={me.data} />
       {me.data?.state === 'link_pending' ? null : (
         <DataBoundary resource={profile} isEmpty={() => false} emptyTitle="" loadFailed={t('cportal.loadFailed')}>
-          {(data) => <ProfileForm organizationId={organizationId} profile={data} />}
+          {(data) => (
+            <div className="grid gap-5 md:grid-cols-[15rem_minmax(0,1fr)] md:items-start">
+              <div
+                aria-hidden="true"
+                className="pop-in flex flex-col items-center gap-3 rounded-2xl bg-sidebar p-6 text-center text-sidebar-accent-foreground shadow-raised"
+              >
+                <span className="grid size-16 place-items-center rounded-full bg-sidebar-primary text-2xl font-semibold text-sidebar-primary-foreground">
+                  {data.full_name.trim().charAt(0).toUpperCase()}
+                </span>
+                <p className="hero-title text-xl leading-tight">{data.full_name}</p>
+              </div>
+              <ProfileForm organizationId={organizationId} profile={data} />
+            </div>
+          )}
         </DataBoundary>
       )}
       <p className="text-sm">
@@ -73,7 +84,11 @@ function ProfileForm({ organizationId, profile }: { organizationId: string; prof
   }
 
   return (
-    <form className="space-y-4 rounded-2xl border p-5" onSubmit={(event) => void submit(event)} noValidate>
+    <form
+      className="space-y-4 rounded-2xl border bg-card p-5 shadow-card"
+      onSubmit={(event) => void submit(event)}
+      noValidate
+    >
       <div className="space-y-1">
         <p className="text-sm font-medium">{t('cportal.accountEmail')}</p>
         <p className="text-sm">{profile.account_email ?? '—'}</p>

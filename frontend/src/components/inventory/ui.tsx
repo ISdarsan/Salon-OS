@@ -1,4 +1,7 @@
+import { Building2 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { EmptyState } from '@/components/feedback/EmptyState'
+import { cn } from '@/lib/utils'
 import { useBranch } from '@/features/branch/useBranch'
 import { useInv } from './useInv'
 
@@ -8,28 +11,29 @@ export function NeedBranch({ children }: { children: (branchId: string) => React
   const { selectedBranchId } = useBranch()
   if (!selectedBranchId) {
     return (
-      <p role="status" className="text-muted-foreground">
-        {t('inventory.common.chooseBranch')}
-      </p>
+      <div role="status">
+        <EmptyState icon={Building2} title={t('inventory.common.chooseBranch')} />
+      </div>
     )
   }
   return <>{children(selectedBranchId)}</>
 }
 
-export function PageHeader({ title, description }: { title: string; description?: string }) {
-  return (
-    <div className="space-y-1">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {description ? <p className="max-w-2xl text-muted-foreground">{description}</p> : null}
-    </div>
-  )
-}
+export { PageHeader } from '@/components/ui/page-header'
 
-export function SimpleTable({ columns, children }: { columns: string[]; children: ReactNode }) {
+export function SimpleTable({
+  columns,
+  children,
+  className,
+}: {
+  columns: string[]
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <div className="overflow-x-auto rounded-xl border">
+    <div className={cn('overflow-x-auto', className)}>
       <table className="w-full text-left text-sm">
-        <thead className="border-b bg-muted/40 text-muted-foreground">
+        <thead>
           <tr>
             {columns.map((column) => (
               <th key={column} scope="col" className="px-3 py-2 font-medium">

@@ -102,7 +102,7 @@ describe('application rendering and authentication state', () => {
     mockApi(backendFor(owner))
     const client = makeAuthClient(SESSION)
     const { user } = renderApp({ client })
-    await screen.findByRole('heading', { name: 'Owner workspace' })
+    await screen.findByRole('heading', { name: /Owner workspace/ })
     await user.click(screen.getByRole('button', { name: 'Account menu' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
     expect(await screen.findByRole('heading', { name: 'Sign in to SalonOS' })).toBeInTheDocument()
@@ -122,7 +122,7 @@ describe('navigation and protected routes', () => {
   it('sends an owner to the owner workspace with navigation, breadcrumbs and the organization', async () => {
     mockApi(backendFor(owner))
     renderApp({ client: makeAuthClient(SESSION) })
-    expect(await screen.findByRole('heading', { name: 'Owner workspace' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Owner workspace/ })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
     expect(nav).toHaveTextContent('Owner')
     expect(nav).toHaveTextContent('Branches')
@@ -133,7 +133,7 @@ describe('navigation and protected routes', () => {
   it('navigates between areas the role may open', async () => {
     mockApi(backendFor(owner))
     const { user, router } = renderApp({ client: makeAuthClient(SESSION) })
-    await screen.findByRole('heading', { name: 'Owner workspace' })
+    await screen.findByRole('heading', { name: /Owner workspace/ })
     await user.click(
       within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Branches' }),
     )
@@ -145,7 +145,7 @@ describe('navigation and protected routes', () => {
   it('shows each role only its own workspace link', async () => {
     mockApi(backendFor(staff, [makeBranch(BRANCH_1, 'First Test Branch', 'T1')]))
     renderApp({ client: makeAuthClient(SESSION) })
-    expect(await screen.findByRole('heading', { name: 'Staff workspace' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Staff workspace/ })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
     expect(within(nav).queryByRole('link', { name: 'Owner' })).not.toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Staff' })).toBeInTheDocument()
@@ -156,14 +156,23 @@ describe('navigation and protected routes', () => {
     const { router } = renderApp({ path: '/owner', client: makeAuthClient(SESSION) })
     expect(await screen.findByRole('heading', { name: 'You do not have access to this page' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/unauthorized')
-    expect(screen.queryByRole('heading', { name: 'Owner workspace' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Owner workspace/ })).not.toBeInTheDocument()
   })
 
   it('protects every role workspace route', async () => {
-    for (const path of ['/owner', '/branch', '/accountant', '/customer']) {
+    for (const path of ['/owner', '/branch', '/customer']) {
       mockApi(backendFor(staff, [makeBranch(BRANCH_1, 'First Test Branch', 'T1')]))
       const { router } = renderApp({ path, client: makeAuthClient(SESSION) })
       await waitFor(() => expect(router.state.location.pathname).toBe('/unauthorized'))
+      cleanup()
+    }
+  })
+
+  it('redirects the retired front desk, reception and accountant workspace addresses instead of showing a role workspace', async () => {
+    for (const path of ['/accountant', '/reception', '/front-desk']) {
+      mockApi(backendFor(staff, [makeBranch(BRANCH_1, 'First Test Branch', 'T1')]))
+      const { router } = renderApp({ path, client: makeAuthClient(SESSION) })
+      await waitFor(() => expect(router.state.location.pathname).toBe('/branches'))
       cleanup()
     }
   })
@@ -189,7 +198,7 @@ describe('navigation and protected routes', () => {
     expect(screen.queryByText(/internal detail/)).not.toBeInTheDocument() // raw server text never shown
     healthy = true
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('heading', { name: 'Owner workspace' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Owner workspace/ })).toBeInTheDocument()
   })
 
   it('shows the not-found page for unknown addresses', async () => {
@@ -201,7 +210,7 @@ describe('navigation and protected routes', () => {
   it('switches language from the user menu', async () => {
     mockApi(backendFor(owner))
     const { user } = renderApp({ client: makeAuthClient(SESSION) })
-    await screen.findByRole('heading', { name: 'Owner workspace' })
+    await screen.findByRole('heading', { name: /Owner workspace/ })
     await user.click(screen.getByRole('button', { name: 'Account menu' }))
     await user.click(await screen.findByRole('menuitemradio', { name: 'മലയാളം' }))
     expect(await screen.findByRole('link', { name: 'ഉടമ' })).toBeInTheDocument()

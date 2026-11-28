@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Connection, text
 
 from tests.api_helpers import Api
-from tests.helpers import KeyPair, Person, World, _grant, _person
+from tests.helpers import KeyPair, Person, World, _grant, _person, legacy_holders
 from tests.phase4_helpers import P4
 
 DELEGATE = "delegate_staff_admin"
@@ -41,12 +41,15 @@ def cast(admin: Connection, world: World, p4: P4) -> Cast:
             _grant(admin, person, world.org_a, role, branch)
         return person
 
-    manager_a2 = make("api_mgr_a2", "branch_manager", world.branch_a2)
-    both = make("api_mgr_both", "branch_manager", world.branch_a1, world.branch_a2)
-    delegate = make("api_delegate", "branch_manager", world.branch_a1)
-    _grant(admin, delegate, world.org_a, DELEGATE, world.branch_a1)
-    staff_a2 = make("api_staff_a2", "staff", world.branch_a2)
-    suspended = make("api_suspended", "branch_manager", world.branch_a1)
+    # Legacy shape on purpose: several managers per branch exist in today's data and must keep working. The
+    # single-holder trigger (0023) only guards new writes, so it is switched off for this seeding.
+    with legacy_holders(admin):
+        manager_a2 = make("api_mgr_a2", "branch_manager", world.branch_a2)
+        both = make("api_mgr_both", "branch_manager", world.branch_a1, world.branch_a2)
+        delegate = make("api_delegate", "branch_manager", world.branch_a1)
+        _grant(admin, delegate, world.org_a, DELEGATE, world.branch_a1)
+        staff_a2 = make("api_staff_a2", "staff", world.branch_a2)
+        suspended = make("api_suspended", "branch_manager", world.branch_a1)
     revoked = make("api_revoked", "staff", world.branch_a1)
     admin.execute(
         text("UPDATE salonos.memberships SET status = 'suspended' WHERE user_id = :u"),
@@ -103,7 +106,11 @@ def test_roles_follow_the_four_role_model_with_retired_roles_marked(api: Api, ca
     assert "customer" not in owner_view
     for key in ("owner", "branch_manager", "staff"):
         assert owner_view[key]["assignable"] and owner_view[key]["can_assign"]
-    for key in ("receptionist", "accountant"):
+    # Stage 3: the Accountant is a current role again (exactly one, organization-wide)
+    assert (
+        owner_view["accountant"]["assignable"] and owner_view["accountant"]["label"] == "Accountant"
+    )
+    for key in ("receptionist",):
         assert owner_view[key]["assignable"] is False and owner_view[key]["can_assign"] is False
         assert (
             owner_view[key]["label"].endswith("(retired)") and owner_view[key]["kind"] == "legacy"
@@ -193,11 +200,14 @@ def test_the_owner_assigns_roles_and_branches(
     api: Api, cast: Cast, world: World, admin: Connection
 ) -> None:
     person = new_signed_in_person(admin, "api_assign_mgr")
-    response = assign(api, cast.owner, person, "branch_manager", world.branch_a1, world.branch_a2)
+    # Stage 3 rule: one active Manager per branch, so a seat that is taken is refused
+    taken = assign(api, cast.owner, person, "branch_manager", world.branch_a1)
+    assert taken.status_code == 409 and "only one active manager" in taken.text.lower()
+    response = assign(api, cast.owner, person, "staff", world.branch_a1, world.branch_a2)
     assert (
         response.status_code == 201 and len(response.json()["changed"]) == 2
     )  # one membership per branch (D-08)
-    again = assign(api, cast.owner, person, "branch_manager", world.branch_a1)
+    again = assign(api, cast.owner, person, "staff", world.branch_a1)
     assert (
         again.status_code == 201
         and again.json()["changed"] == []
@@ -305,9 +315,9 @@ def test_suspending_a_person_suspends_every_membership_and_blocks_them(
     )  # no business data on the next request
     again = api.post(cast.owner, f"/access/users/{cast.manager_both.profile_id}/suspend").json()
     assert again["changed"] == [] and len(again["unchanged"]) == 2  # idempotent
+    # Stage 3 rule: reactivating would give each branch a second active Manager, so the database refuses it
     back = api.post(cast.owner, f"/access/users/{cast.manager_both.profile_id}/reactivate")
-    assert back.status_code == 200 and len(back.json()["changed"]) == 2
-    assert api.get(cast.manager_both, "/branches").status_code == 200
+    assert back.status_code == 409 and "only one active manager" in back.text.lower()
 
 
 def test_revocation_is_distinct_and_permanent_until_reassigned(
@@ -426,7 +436,7 @@ def test_access_history_is_owner_only_and_records_who_did_what(
 
 
 # =========================================================================== legacy migration (D-02)
-def test_the_legacy_dry_run_changes_nothing_and_suggests_without_inventing_branches(
+def test_the_legacy_dry_run_changes_nothing_and_shows_the_full_permission_diff(
     api: Api, cast: Cast, admin: Connection
 ) -> None:
     before = admin.execute(
@@ -437,15 +447,39 @@ def test_the_legacy_dry_run_changes_nothing_and_suggests_without_inventing_branc
     rows = {r["user_id"]: r for r in report["rows"]}
     receptionist = rows[str(cast.reception.profile_id)]
     assert (
-        receptionist["suggested_role_key"] == "branch_manager"
+        receptionist["suggested_role_key"] == "staff"
         and receptionist["needs_branch_choice"] is False
     )
+    assert receptionist["convertible"] is True
+    assert receptionist["target_roles"] == ["staff", "addon_billing_desk", "addon_booking_desk"]
+    # the complete before/after diff: what the person would GAIN and LOSE
+    added, lost = set(receptionist["permissions_added"]), set(receptionist["permissions_lost"])
+    assert lost == set()  # nothing the old role did is lost
+    assert {"attendance.punch", "leave.request", "payroll.read_own", "advance.request"} <= added
+    assert set(receptionist["permissions_after"]) == set(receptionist["permissions_before"]) | added
+    # no payroll (beyond the person's OWN payslips), salary, expense, report, override or user-administration
+    # permission is ever gained
+    never = {
+        "payroll.read",
+        "payroll.generate",
+        "payroll.review",
+        "report.financial",
+        "report.export",
+        "cash.reconcile",
+    }
+    assert not added & never
+    assert not [
+        p
+        for p in added
+        if p.startswith(("expense.", "user.", "salary", "advance.approve", "advance.pay"))
+    ]
+    assert not [p for p in added if p.endswith(".override") or p == "invoice.price_override"]
+    # Accountant is never convertible: no target, no gain, no loss, no branch choice
     accountant = rows[str(cast.accountant.profile_id)]
-    assert (
-        accountant["organization_wide"] is True
-        and accountant["suggested_role_key"] is None
-        and accountant["needs_branch_choice"]
-    )
+    assert accountant["organization_wide"] is True and accountant["convertible"] is False
+    assert accountant["suggested_role_key"] is None and accountant["target_roles"] == []
+    assert accountant["permissions_added"] == [] and accountant["permissions_lost"] == []
+    assert accountant["needs_branch_choice"] is False
     after = admin.execute(
         text("SELECT count(*), count(*) FILTER (WHERE status = 'active') FROM salonos.memberships")
     ).one()
@@ -461,63 +495,153 @@ def test_the_legacy_dry_run_changes_nothing_and_suggests_without_inventing_branc
         assert api.get(blocked, "/access/legacy").status_code == 403
 
 
-def test_legacy_apply_needs_confirmation_and_chosen_branches_and_is_idempotent(
+def _roles_of(admin: Connection, person: Any) -> set[tuple[str, str, str | None]]:
+    return {
+        (str(k), str(st), str(br) if br else None)
+        for k, st, br in admin.execute(
+            text(
+                "SELECT r.key, m.status, m.branch_id FROM salonos.memberships m JOIN salonos.roles r ON r.id = m.role_id "
+                "WHERE m.user_id = :u"
+            ),
+            {"u": person.profile_id},
+        )
+    }
+
+
+def test_legacy_apply_needs_confirmation_acceptance_and_chosen_branches_and_never_converts_accountant(
     api: Api, cast: Cast, world: World, admin: Connection
 ) -> None:
     report = api.get(cast.owner, "/access/legacy").json()
     rows = {r["user_id"]: r for r in report["rows"]}
     rec, acc = rows[str(cast.reception.profile_id)], rows[str(cast.accountant.profile_id)]
-    unconfirmed = api.post(
-        cast.owner,
-        "/access/legacy/apply",
-        {"mappings": [{"membership_id": rec["membership_id"], "confirm": False}]},
-    ).json()
-    assert unconfirmed["applied"] == [] and "not confirmed" in unconfirmed["skipped"][0]
-    no_branch = api.post(
-        cast.owner,
-        "/access/legacy/apply",
-        {"mappings": [{"membership_id": acc["membership_id"], "confirm": True}]},
-    ).json()
-    assert (
-        no_branch["applied"] == [] and "not chosen any branch" in no_branch["skipped"][0]
-    )  # never invented
-    mappings = [
-        {"membership_id": rec["membership_id"], "confirm": True},
-        {
-            "membership_id": acc["membership_id"],
-            "confirm": True,
-            "branch_ids": [str(world.branch_a1), str(world.branch_a2)],
-        },
-    ]
-    done = api.post(cast.owner, "/access/legacy/apply", {"mappings": mappings}).json()
-    assert (
-        len(done["applied"]) == 2
-        and done["created_memberships"] == 3
-        and done["revoked_memberships"] == 2
+    apply = "/access/legacy/apply"
+
+    def skipped(mapping: dict[str, Any]) -> str:
+        done = api.post(cast.owner, apply, {"mappings": [mapping]}).json()
+        assert done["applied"] == [] and done["created_memberships"] == 0
+        return str(done["skipped"][0])
+
+    assert "not confirmed" in skipped({"membership_id": rec["membership_id"], "confirm": False})
+    # confirmed, but the owner has not accepted the permissions that would be gained: nothing happens
+    assert "not accepted the permissions" in skipped(
+        {"membership_id": rec["membership_id"], "confirm": True}
     )
-    statuses = admin.execute(
-        text(
-            "SELECT r.key, m.status FROM salonos.memberships m JOIN salonos.roles r ON r.id = m.role_id WHERE m.user_id IN (:a, :b)"
-        ),
-        {"a": cast.reception.profile_id, "b": cast.accountant.profile_id},
-    ).fetchall()
-    assert {(k, s) for k, s in statuses if k in ("receptionist", "accountant")} == {
-        ("receptionist", "revoked"),
-        ("accountant", "revoked"),
-    }  # kept, not deleted
-    assert sum(1 for k, s in statuses if k == "branch_manager" and s == "active") == 3
-    again = api.post(cast.owner, "/access/legacy/apply", {"mappings": mappings}).json()
+    # Accountant is never converted, however it is confirmed
+    for extra in ({}, {"accept_added_permissions": True, "branch_ids": [str(world.branch_a1)]}):
+        assert "never converted" in skipped(
+            {"membership_id": acc["membership_id"], "confirm": True, **extra}
+        )
+    assert _roles_of(admin, cast.accountant) == {("accountant", "active", None)}
+    assert _roles_of(admin, cast.reception) == {("receptionist", "active", str(world.branch_a1))}
+
+    done = api.post(
+        cast.owner,
+        apply,
+        {
+            "mappings": [
+                {
+                    "membership_id": rec["membership_id"],
+                    "confirm": True,
+                    "accept_added_permissions": True,
+                }
+            ]
+        },
+    ).json()
+    assert (
+        len(done["applied"]) == 1
+        and done["created_memberships"] == 3
+        and done["revoked_memberships"] == 1
+    )
+    a1 = str(world.branch_a1)
+    assert _roles_of(admin, cast.reception) == {
+        ("receptionist", "revoked", a1),  # kept, not deleted
+        ("staff", "active", a1),
+        ("addon_billing_desk", "active", a1),
+        ("addon_booking_desk", "active", a1),
+    }
+    assert _roles_of(admin, cast.accountant) == {("accountant", "active", None)}  # untouched
+    again = api.post(
+        cast.owner,
+        apply,
+        {
+            "mappings": [
+                {
+                    "membership_id": rec["membership_id"],
+                    "confirm": True,
+                    "accept_added_permissions": True,
+                }
+            ]
+        },
+    ).json()
     assert (
         again["created_memberships"] == 0
         and again["revoked_memberships"] == 0
         and again["applied"] == []
-    )  # idempotent
-    for blocked in (cast.manager_a1, cast.delegate_a1, cast.staff_a1, cast.other_owner):
-        assert api.post(blocked, "/access/legacy/apply", {"mappings": mappings}).status_code == 403
-    assert (
-        api.get(cast.reception, "/branches").status_code == 403
-        or api.get(cast.reception, "/branches").json() is not None
     )
+    for blocked in (cast.manager_a1, cast.delegate_a1, cast.staff_a1, cast.other_owner):
+        assert (
+            api.post(
+                blocked,
+                apply,
+                {"mappings": [{"membership_id": rec["membership_id"], "confirm": True}]},
+            ).status_code
+            == 403
+        )
+
+
+def test_an_organization_wide_receptionist_needs_chosen_branches_and_a_suspended_one_is_never_reactivated(
+    api: Api, cast: Cast, world: World, admin: Connection
+) -> None:
+    wide = _person(admin, "legacy_wide")
+    _grant(admin, wide, world.org_a, "receptionist", None)
+    held = _person(admin, "legacy_held")
+    _grant(admin, held, world.org_a, "receptionist", world.branch_a1)
+    admin.execute(
+        text("UPDATE salonos.memberships SET status = 'suspended' WHERE user_id = :u"),
+        {"u": held.profile_id},
+    )
+    # an existing, deliberately suspended Staff membership at the chosen branch must not be reactivated either
+    blocked_person = _person(admin, "legacy_blocked")
+    _grant(admin, blocked_person, world.org_a, "receptionist", None)
+    _grant(admin, blocked_person, world.org_a, "staff", world.branch_a2)
+    admin.execute(
+        text(
+            "UPDATE salonos.memberships SET status = 'suspended' WHERE user_id = :u AND branch_id IS NOT NULL"
+        ),
+        {"u": blocked_person.profile_id},
+    )
+    admin.commit()
+    rows = {r["user_id"]: r for r in api.get(cast.owner, "/access/legacy").json()["rows"]}
+    assert rows[str(wide.profile_id)]["needs_branch_choice"] is True
+    apply = "/access/legacy/apply"
+
+    def run(person: Any, **extra: Any) -> dict[str, Any]:
+        mapping = {
+            "membership_id": rows[str(person.profile_id)]["membership_id"],
+            "confirm": True,
+            "accept_added_permissions": True,
+            **extra,
+        }
+        return dict(api.post(cast.owner, apply, {"mappings": [mapping]}).json())
+
+    assert "not chosen any branch" in run(wide)["skipped"][0]  # never invented
+    assert _roles_of(admin, wide) == {("receptionist", "active", None)}
+    assert "suspended" in run(held)["skipped"][0].lower()
+    assert _roles_of(admin, held) == {("receptionist", "suspended", str(world.branch_a1))}
+    blocked = run(blocked_person, branch_ids=[str(world.branch_a2)])
+    assert "never reactivated" in blocked["skipped"][0]
+    assert ("receptionist", "active", None) in _roles_of(admin, blocked_person)
+    done = run(wide, branch_ids=[str(world.branch_a1), str(world.branch_a2)])
+    assert (
+        len(done["applied"]) == 1
+        and done["created_memberships"] == 6
+        and done["revoked_memberships"] == 1
+    )
+    assert _roles_of(admin, wide) >= {
+        ("receptionist", "revoked", None),
+        ("staff", "active", str(world.branch_a1)),
+        ("addon_booking_desk", "active", str(world.branch_a2)),
+    }
 
 
 def test_legacy_users_keep_working_until_they_are_migrated(api: Api, cast: Cast) -> None:
@@ -637,7 +761,8 @@ def test_a_customer_created_at_a_branch_is_seen_by_its_other_managers(
     api: Api, cast: Cast, world: World, admin: Connection
 ) -> None:
     second_manager = _person(admin, "api_second_mgr_a1")
-    _grant(admin, second_manager, world.org_a, "branch_manager", world.branch_a1)
+    with legacy_holders(admin):
+        _grant(admin, second_manager, world.org_a, "branch_manager", world.branch_a1)
     admin.commit()
     created = api.post(
         cast.manager_a1, "/customers", {"full_name": "Registered Today", "phone": "9666600000"}
@@ -960,30 +1085,27 @@ def test_staff_contact_details_follow_the_managers_own_branches_on_every_read_pa
     only_a2 = _staff(
         api, cast.owner, "Contact A Two", [world.branch_a2], "+91 90000 00002", "a2@example.test"
     )
-    both = _staff(
-        api,
+    # Stage 3 rule (section 2): a staff member belongs to exactly one branch, so "staff in both" cannot exist.
+    refused = api.post(
         cast.owner,
-        "Contact Both",
-        [world.branch_a1, world.branch_a2],
-        "+91 90000 00003",
-        "both@example.test",
+        "/staff",
+        {"full_name": "Contact Both", "branch_ids": [str(world.branch_a1), str(world.branch_a2)]},
     )
+    assert refused.status_code == 422
     nowhere = _staff(api, cast.owner, "Contact Nowhere", [], "+91 90000 00004", "none@example.test")
 
     # the Owner sees everything
-    for sid, mail in ((only_a1, "a1"), (only_a2, "a2"), (both, "both"), (nowhere, "none")):
+    for sid, mail in ((only_a1, "a1"), (only_a2, "a2"), (nowhere, "none")):
         assert _seen(api, cast.owner, sid)[2] == f"{mail}@example.test"
 
-    # a Manager of A1: own-branch staff (including staff who ALSO work elsewhere), never A2-only or unassigned
+    # a Manager of A1: own-branch staff, never A2-only or unassigned
     assert _seen(api, cast.manager_a1, only_a1)[1:] == ("+91 90000 00001", "a1@example.test")
-    assert _seen(api, cast.manager_a1, both)[1:] == ("+91 90000 00003", "both@example.test")
     assert _seen(api, cast.manager_a1, only_a2)[0] == 404  # not even visible
     unassigned = _seen(api, cast.manager_a1, nowhere)
     assert unassigned[0] == 404 or unassigned[1:] == (None, None)
 
     # a Manager of A2 mirrors it
     assert _seen(api, cast.manager_a2, only_a2)[1:] == ("+91 90000 00002", "a2@example.test")
-    assert _seen(api, cast.manager_a2, both)[2] == "both@example.test"
     assert _seen(api, cast.manager_a2, only_a1)[0] == 404
 
     # a Manager of both branches sees both

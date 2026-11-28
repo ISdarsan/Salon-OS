@@ -184,7 +184,9 @@ export function UserDetailSheet({ organizationId, userId, onClose, onChanged }: 
             {data ? (
               <>
                 {data.is_self ? (
-                  <p className="rounded-lg border p-3 text-sm">{t('access.detail.person_self')}</p>
+                  <p className="rounded-xl bg-muted/40 p-3 ring-1 ring-border text-sm">
+                    {t('access.detail.person_self')}
+                  </p>
                 ) : null}
                 <section aria-labelledby="acc-memberships" className="space-y-3">
                   <h3 id="acc-memberships" className="text-sm font-semibold">
@@ -297,7 +299,10 @@ export function UserDetailSheet({ organizationId, userId, onClose, onChanged }: 
                   ) : (
                     <ol className="space-y-2">
                       {(history.data ?? []).map((item, index) => (
-                        <li key={`${item.occurred_at}-${index}`} className="rounded-lg border p-2 text-xs">
+                        <li
+                          key={`${item.occurred_at}-${index}`}
+                          className="rounded-lg bg-muted/40 p-2 ring-1 ring-border text-xs"
+                        >
                           <div className="text-muted-foreground">{new Date(item.occurred_at).toLocaleString()}</div>
                           <div>{describe(item, t)}</div>
                         </li>

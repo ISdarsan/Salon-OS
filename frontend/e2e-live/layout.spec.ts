@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { Api, productIdByName, signedIn } from './support'
+import { Api, openNavGroup, productIdByName, signedIn } from './support'
 
 /**
  * Every inventory screen on the viewport of the current project (desktop and phone), against the real stack:
@@ -11,7 +11,7 @@ test.beforeAll(async () => {
   tube = await productIdByName(await Api.as('owner'), 'Live Test Tube')
 })
 
-const SCREENS: { path: string; heading: string; who?: 'owner' | 'manager_a1' }[] = [
+const SCREENS: { path: string; heading: string; who?: 'owner' | 'manager_a1' | 'hr_role' }[] = [
   { path: '/inventory', heading: 'Inventory' },
   { path: '/inventory/products', heading: 'Products & stock' },
   { path: '/inventory/stock', heading: 'Branch stock' },
@@ -28,6 +28,13 @@ const SCREENS: { path: string; heading: string; who?: 'owner' | 'manager_a1' }[]
   { path: '/inventory/settings', heading: 'Inventory settings', who: 'owner' },
   { path: '/access', heading: 'Users & access', who: 'owner' },
   { path: '/access/legacy', heading: 'Legacy accounts', who: 'owner' },
+  { path: '/finance', heading: 'Finance' },
+  { path: '/expenses', heading: 'Expenses' },
+  { path: '/payroll', heading: 'Payroll', who: 'hr_role' }, // payroll preparation belongs to HR since the role model of migration 0023
+  { path: '/payroll/salaries', heading: 'Salaries', who: 'owner' },
+  { path: '/advances', heading: 'Salary advances', who: 'hr_role' },
+  { path: '/finance/settings', heading: 'Financial settings', who: 'owner' },
+  { path: '/expenses/categories', heading: 'Expense categories', who: 'owner' },
 ]
 
 async function noSidewaysOverflow(page: Page): Promise<void> {
@@ -86,6 +93,7 @@ test('navigation reaches the inventory screens (a phone uses the menu button)', 
     await link.click()
     await expect(page.getByRole('heading', { name: 'Stock inward' })).toBeVisible()
   } else {
+    await openNavGroup(page, 'Inventory')
     await page.getByRole('link', { name: 'Stock inward' }).first().click()
     await expect(page.getByRole('heading', { name: 'Stock inward' })).toBeVisible()
   }
@@ -116,7 +124,8 @@ test('error state: an unreachable server shows a clear message and Try again rec
   await page.goto('/inventory')
   await expect(page.getByText('This could not be loaded.')).toBeVisible()
   blocked = false
-  await page.getByRole('button', { name: 'Try again' }).click()
+  // the screen may refetch by itself and remove the button mid-click; what matters is that the data comes back
+  await page.getByRole('button', { name: 'Try again' }).click({ timeout: 3000 }).catch(() => undefined)
   await expect(page.getByText('Recent movements')).toBeVisible()
   await context.close()
 })

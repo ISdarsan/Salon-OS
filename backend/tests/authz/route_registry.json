@@ -78,6 +78,42 @@
   "note": ""
  },
  {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/role-mapping",
+  "handler": "role_mapping",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/permission-switches",
+  "handler": "list_permission_switches",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/access/permission-switches",
+  "handler": "put_permission_switch",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
   "method": "POST",
   "path": "/organizations/{organization_id}/access/lookup",
   "handler": "lookup",
@@ -228,6 +264,175 @@
   "permissions": [
    "user.manage",
    "user.manage_staff"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/addons",
+  "handler": "list_addons",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": "Technical permission add-ons an Owner can grant (permission lists only)."
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/access/addons/manager-reports",
+  "handler": "manager_reports_dry_run",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": "Dry run of the staged Manager financial-reports rollout; changes nothing."
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/addons",
+  "handler": "grant_addon",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": "Owner-only grant of a branch-scoped add-on; needs an active base membership at the branch; audited by the database."
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/access/addons/revoke",
+  "handler": "revoke_addon",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "user.manage"
+  ],
+  "level": "org",
+  "note": "Owner-only revoke of a branch-scoped add-on; audited by the database."
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/advances",
+  "handler": "list_advances",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "advance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances",
+  "handler": "request_advance",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "advance.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/advances/export.csv",
+  "handler": "export_advances",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "advance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/advances/my",
+  "handler": "my_advances",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "advance.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/advances/summary",
+  "handler": "advance_summary",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "advance.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/review",
+  "handler": "review_advance",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "advance.review"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/approve",
+  "handler": "approve_advance",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "advance.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/cancel",
+  "handler": "cancel_advance",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "advance.approve",
+   "advance.request"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/pay",
+  "handler": "pay_advance",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "advance.pay"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/advances/{advance_id}/reject",
+  "handler": "reject_advance",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "advance.approve"
   ],
   "level": "any",
   "note": ""
@@ -632,6 +837,18 @@
  },
  {
   "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/billing/reconciliations/{reconciliation_id}/verify",
+  "handler": "verify_closing",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "cash.verify"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
   "path": "/organizations/{organization_id}/branches/{branch_id}/billing/reconciliations",
   "handler": "reconcile",
   "action": "Create",
@@ -788,6 +1005,18 @@
  },
  {
   "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/payroll/runs",
+  "handler": "generate",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.generate"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
   "path": "/organizations/{organization_id}/branches/{branch_id}/purchase-orders",
   "handler": "create_po",
   "action": "Create",
@@ -831,6 +1060,26 @@
   "permissions": [
    "branch.manage"
   ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/today",
+  "handler": "today_view",
+  "action": "View",
+  "enforcement": "handler",
+  "permissions": ["attendance.read", "leave.read", "schedule.read"],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/branches/{branch_id}",
+  "handler": "update_branch",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": ["branch.manage"],
   "level": "org",
   "note": ""
  },
@@ -906,7 +1155,8 @@
   "action": "Approve/Execute",
   "enforcement": "route",
   "permissions": [
-   "inventory.consume"
+   "inventory.consume",
+   "inventory.consume.own"
   ],
   "level": "any",
   "note": ""
@@ -918,7 +1168,32 @@
   "action": "View",
   "enforcement": "route",
   "permissions": [
-   "inventory.consume"
+   "inventory.consume",
+   "inventory.consume.own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/consumption/review-queue",
+  "handler": "consumption_review_queue",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume.review"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/consumption/{consumption_id}/review",
+  "handler": "consumption_review",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.consume.review"
   ],
   "level": "any",
   "note": ""
@@ -1023,6 +1298,280 @@
    "invoice.create",
    "membership.issue",
    "membership.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expense-categories",
+  "handler": "list_categories",
+  "action": "View",
+  "enforcement": "member",
+  "permissions": [],
+  "level": null,
+  "note": "Any member may read expense category names (needed to record an expense); managing them needs expense.category.manage"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expense-categories",
+  "handler": "create_category",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "expense.category.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/expense-categories/{category_id}",
+  "handler": "update_category",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "expense.category.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses",
+  "handler": "list_expenses",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses",
+  "handler": "create_expense",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses/export.csv",
+  "handler": "export_expenses",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}",
+  "handler": "get_expense",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}",
+  "handler": "update_expense",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/admin-approve",
+  "handler": "admin_approve_expense",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/cancel",
+  "handler": "cancel_expense",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.create",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/pay",
+  "handler": "pay_expense",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "expense.pay"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/receipts",
+  "handler": "list_receipts",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/receipts",
+  "handler": "upload_receipt",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/receipts/{receipt_id}",
+  "handler": "download_receipt",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.create",
+   "expense.pay",
+   "expense.read",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/reject",
+  "handler": "reject_expense",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/submit",
+  "handler": "submit_expense",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "expense.create"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/expenses/{expense_id}/verify",
+  "handler": "verify_expense",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "expense.approve_any",
+   "expense.verify"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/finance/settings",
+  "handler": "get_settings",
+  "action": "View",
+  "enforcement": "member",
+  "permissions": [],
+  "level": null,
+  "note": "Any member may read the financial policy (limits and payroll date) so screens can explain them; changing it needs finance.configure"
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/finance/settings",
+  "handler": "put_settings",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "finance.configure"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/finance/settings/branches/{branch_id}",
+  "handler": "put_branch_settings",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "finance.configure"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/finance/summary",
+  "handler": "summary",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "advance.read",
+   "expense.read",
+   "payroll.read"
   ],
   "level": "any",
   "note": ""
@@ -1321,6 +1870,7 @@
   "enforcement": "route",
   "permissions": [
    "leave.approve",
+   "leave.final",
    "leave.read",
    "leave.request"
   ],
@@ -1335,6 +1885,7 @@
   "enforcement": "route",
   "permissions": [
    "leave.approve",
+   "leave.final",
    "leave.read",
    "leave.request"
   ],
@@ -1349,6 +1900,7 @@
   "enforcement": "route",
   "permissions": [
    "leave.approve",
+   "leave.final",
    "leave.read",
    "leave.request"
   ],
@@ -1363,11 +1915,12 @@
   "enforcement": "route",
   "permissions": [
    "leave.approve",
+   "leave.final",
    "leave.read",
    "leave.request"
   ],
   "level": "any",
-  "note": ""
+  "note": "two steps: Manager (leave.approve) then HR or Admin (leave.final); C4 fixes"
  },
  {
   "method": "GET",
@@ -1445,6 +1998,162 @@
   "enforcement": "route",
   "permissions": [
    "notification.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/lines/{line_id}/adjustments",
+  "handler": "adjust",
+  "action": "Reverse",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.finalize"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/my",
+  "handler": "my_payroll",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/runs",
+  "handler": "list_runs",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}",
+  "handler": "get_run",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/approve",
+  "handler": "approve",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/export.csv",
+  "handler": "export_run",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/finalize",
+  "handler": "finalize",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.finalize"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/pay",
+  "handler": "pay",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.pay"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/payments",
+  "handler": "list_payments",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/lines/{line_id}/payments",
+  "handler": "pay_line",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.pay"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/reject",
+  "handler": "reject",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/payroll/resolve-day",
+  "handler": "resolve_day",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.resolve_day"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/payroll/runs/{run_id}/submit",
+  "handler": "submit",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.review"
   ],
   "level": "any",
   "note": ""
@@ -1922,6 +2631,45 @@
    "inventory.purchase.create"
   ],
   "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/salaries",
+  "handler": "list_salaries",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "payroll.read",
+   "salary.draft",
+   "salary.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/salaries",
+  "handler": "create_salary",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "salary.draft",
+   "salary.manage"
+  ],
+  "level": "any",
+  "note": "Admin creates an active salary; HR (salary.draft) only a draft (C4 fixes)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/salaries/{salary_id}/end",
+  "handler": "end_salary",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "salary.manage"
+  ],
+  "level": "any",
   "note": ""
  },
  {
@@ -2442,5 +3190,1386 @@
   "permissions": [],
   "level": null,
   "note": "readiness probe: reports only ready / not ready"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/complaint-categories",
+  "handler": "list_categories",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.category.manage",
+   "complaint.log",
+   "complaint.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaint-categories",
+  "handler": "create_category",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.category.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/complaint-categories/{category_id}",
+  "handler": "update_category",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.category.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/complaints",
+  "handler": "list_complaints",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "complaint.read_involved"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints",
+  "handler": "log_complaint",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.log"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/complaints/summary",
+  "handler": "complaint_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}",
+  "handler": "get_complaint",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "complaint.read_involved"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}",
+  "handler": "update_complaint",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}/assign",
+  "handler": "assign_complaint",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.manage"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}/messages",
+  "handler": "add_complaint_message",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.manage",
+   "complaint.note"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints/{complaint_id}/status",
+  "handler": "change_complaint_status",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.manage",
+   "complaint.resolve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/feedback-settings",
+  "handler": "get_feedback_settings",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "feedback.configure"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/feedback-settings",
+  "handler": "put_feedback_settings",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "feedback.configure"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/feedback-settings/branches/{branch_id}",
+  "handler": "put_feedback_branch_link",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "feedback.configure"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/complaint-categories",
+  "handler": "portal_categories",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/complaints",
+  "handler": "portal_list_complaints",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/complaints",
+  "handler": "portal_create_complaint",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/complaints/{complaint_id}",
+  "handler": "portal_get_complaint",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/complaints/{complaint_id}/messages",
+  "handler": "portal_complaint_message",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/complaints/{complaint_id}/reopen",
+  "handler": "portal_reopen_complaint",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/review-link",
+  "handler": "portal_review_link",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/reviews",
+  "handler": "portal_my_reviews",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.read_own"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/reviews",
+  "handler": "portal_create_review",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/portal/reviews/eligible",
+  "handler": "portal_eligible",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PATCH",
+  "path": "/organizations/{organization_id}/portal/reviews/{review_id}",
+  "handler": "portal_edit_review",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/portal/reviews/{review_id}/withdraw",
+  "handler": "portal_withdraw_review",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "review.submit"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reviews",
+  "handler": "list_reviews",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.read",
+   "review.read_about_me"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reviews/{review_id}",
+  "handler": "get_review",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "review.read",
+   "review.read_about_me"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/reviews/{review_id}/complaint",
+  "handler": "open_complaint_from_review",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.log"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/reviews/{review_id}/moderate",
+  "handler": "moderate_review",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "review.moderate"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/reviews/{review_id}/responses",
+  "handler": "respond_to_review",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "review.respond"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/appointments/exceptions",
+  "handler": "report_appointments_exceptions",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/appointments/peak-times",
+  "handler": "report_appointments_peak_times",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/appointments/summary",
+  "handler": "report_appointments_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/customers/membership",
+  "handler": "report_customers_membership",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/customers/retention",
+  "handler": "report_customers_retention",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/customers/summary",
+  "handler": "report_customers_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.operations"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/experience/complaints",
+  "handler": "report_experience_complaints",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "review.read"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/experience/summary",
+  "handler": "report_experience_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "review.read"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/experience/trends",
+  "handler": "report_experience_trends",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.read",
+   "review.read"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/cancellations",
+  "handler": "report_financial_cancellations",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/payments",
+  "handler": "report_financial_payments",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/profitability",
+  "handler": "report_financial_profitability",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/materials-margin",
+  "handler": "report_financial_materials_margin",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/receivables",
+  "handler": "report_financial_receivables",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/revenue-by-service",
+  "handler": "report_financial_revenue_by_service",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/summary",
+  "handler": "report_financial_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/financial/tax",
+  "handler": "report_financial_tax",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.financial"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/insights",
+  "handler": "get_insights",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.insights"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/insights/settings",
+  "handler": "get_insight_settings",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.insights"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/reports/insights/settings/{rule_key}",
+  "handler": "put_insight_setting",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "report.configure"
+  ],
+  "level": "org",
+  "note": "Owner only: insight thresholds (insights stay disabled until set)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/inventory/consumption",
+  "handler": "report_inventory_consumption",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/inventory/reorder",
+  "handler": "report_inventory_reorder",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/inventory/summary",
+  "handler": "report_inventory_summary",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/inventory/wastage",
+  "handler": "report_inventory_wastage",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/me/performance",
+  "handler": "my_performance",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.read_own"
+  ],
+  "level": "any",
+  "note": "own data only: scoped to the caller's own staff row; no revenue, customers or salary"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/scope/{report_key}",
+  "handler": "report_scope",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.report",
+   "report.financial",
+   "report.insights",
+   "report.operations",
+   "report.read_own",
+   "report.staff",
+   "review.read"
+  ],
+  "level": "any",
+  "note": "lists only the branches the report can cover for the caller; the report's own permissions are re-checked in the handler"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/staff/performance",
+  "handler": "report_staff_performance",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.staff"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/staff/trends",
+  "handler": "report_staff_trends",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "report.staff"
+  ],
+  "level": "any",
+  "note": "all permissions of the report are re-checked in the handler; the branch scope narrows to branches where the caller holds all of them; forced RLS applies"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/{report_key}/export.csv",
+  "handler": "export_csv",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "report.export"
+  ],
+  "level": "any",
+  "note": "the report's own permission is re-checked in the handler together with its scope; the audit log records every export"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/reports/{report_key}/export.pdf",
+  "handler": "export_pdf",
+  "action": "Export/Report",
+  "enforcement": "route",
+  "permissions": [
+   "report.export"
+  ],
+  "level": "any",
+  "note": "the report's own permission is re-checked in the handler together with its scope; the audit log records every export"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agents",
+  "handler": "list_agents",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-runs",
+  "handler": "list_agent_runs",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-runs/{run_id}",
+  "handler": "get_agent_run",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-runs/{run_id}/execute",
+  "handler": "execute_agent_run",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-runs/{run_id}/cancel",
+  "handler": "cancel_agent_run",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-runs/{run_id}/retry",
+  "handler": "retry_agent_run",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/agent-runs",
+  "handler": "create_agent_run",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.run"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-proposals",
+  "handler": "list_agent_proposals",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/approve",
+  "handler": "approve_agent_proposal",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "agent.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/reject",
+  "handler": "reject_agent_proposal",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "agent.approve"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/agents/{agent_key}/enablement",
+  "handler": "set_agent_enablement",
+  "action": "Configure",
+  "enforcement": "route",
+  "permissions": [
+   "agent.configure"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-llm",
+  "handler": "llm_status",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.configure"
+  ],
+  "level": "org",
+  "note": "owner-only: shows which language-model providers are configured and reachable; never returns a key"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-llm/warmup",
+  "handler": "llm_warmup",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.configure"
+  ],
+  "level": "org",
+  "note": "owner-only: explicitly loads the local model; never runs automatically"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/executions",
+  "handler": "list_agent_proposal_executions",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read",
+   "agent.run"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/agent-proposals/{proposal_id}/execute",
+  "handler": "execute_agent_proposal",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "agent.approve"
+  ],
+  "level": "any",
+  "note": "service re-checks agent.approve and the action's own permission at the proposal's branch, expiry, approval state and single execution"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/business-hours",
+  "handler": "get_business_hours",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "branch.read"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/business-hours",
+  "handler": "set_business_hours",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "branch.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/readiness",
+  "handler": "get_readiness",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "staff.read"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/closures",
+  "handler": "list_closures",
+  "action": "View",
+  "enforcement": "service",
+  "permissions": [
+   "staff.read"
+  ],
+  "level": "branch",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/closures",
+  "handler": "create_closure",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "branch.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/closures/{closure_id}/cancel",
+  "handler": "cancel_closure",
+  "action": "Configure",
+  "enforcement": "service",
+  "permissions": [
+   "branch.manage"
+  ],
+  "level": "org",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/public/{slug}/branches",
+  "handler": "branches",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "branches ready for online booking; names and city only (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/public/{slug}/branches/{branch_id}/services",
+  "handler": "services",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "bookable services with durations (services without a duration are not listed) (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/public/{slug}/branches/{branch_id}/stylists",
+  "handler": "stylists",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "stylist id and display name only; no contact or pay data (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/public/{slug}/branches/{branch_id}/slots",
+  "handler": "slots",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "free start times for one day; the same engine as the receptionist; no customer data (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/public/{slug}/otp/request",
+  "handler": "request_code",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "sends a one-time code; answers alike for known and unknown phone numbers; database rate limits per phone and per address (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/public/{slug}/otp/verify",
+  "handler": "verify_code",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "checks a one-time code (5 attempts, 5 minutes); every failure answers alike (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/public/{slug}/bookings",
+  "handler": "create_booking",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "needs a verified phone; creates a PENDING request that holds its slot; double booking is refused by the database (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/booking-links/{token}",
+  "handler": "view_link",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "signed, expiring link that names one booking; forged, expired and unknown links answer alike (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/booking-links/{token}/cancel",
+  "handler": "cancel_link",
+  "action": "Cancel/Delete",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "cancel through the signed link (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/booking-links/{token}/change-request",
+  "handler": "change_link",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "asks the salon to reschedule; nothing changes until staff act (Stage 4; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/appointments/{appointment_id}/review-invite",
+  "handler": "issue_review_invite",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "review.invite"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/complaints/escalate-overdue",
+  "handler": "escalate_overdue",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "complaint.escalation"
+  ],
+  "level": "any",
+  "note": ""
+ },
+ {
+  "method": "GET",
+  "path": "/review-links/{token}",
+  "handler": "view_review_link",
+  "action": "View",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "signed, expiring, single-use link for one visit; forged, expired, used and unknown links answer alike (Stage 8; off unless PUBLIC_BOOKING_ENABLED; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "POST",
+  "path": "/review-links/{token}",
+  "handler": "submit_review_link",
+  "action": "Create",
+  "enforcement": "public",
+  "permissions": [],
+  "level": null,
+  "note": "leaves a review through the single-use link; a rating of 3 or below also opens one complaint; the same public review link is returned for every rating (Stage 8; runs as the table-less salonos_public role)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/churn",
+  "handler": "list_churn",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "churn.view"
+  ],
+  "level": "any",
+  "note": "rows are narrowed by row-level security to the branch of the last visit (Stage 9)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/churn/refresh",
+  "handler": "refresh_churn",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "churn.view"
+  ],
+  "level": "any",
+  "note": "the service and the database function need the permission organization-wide (Admin) (Stage 9)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/churn/queue-winback",
+  "handler": "queue_winback",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "marketing.send"
+  ],
+  "level": "any",
+  "note": "Admin only; consent is checked again at queueing and at sending (Stage 9)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/customers/{customer_id}/marketing-consent",
+  "handler": "get_marketing_consent",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "marketing.send"
+  ],
+  "level": "any",
+  "note": "Admin only (Stage 9)"
+ },
+ {
+  "method": "PUT",
+  "path": "/organizations/{organization_id}/customers/{customer_id}/marketing-consent",
+  "handler": "record_marketing_consent",
+  "action": "Edit",
+  "enforcement": "route",
+  "permissions": [
+   "privacy.manage"
+  ],
+  "level": "any",
+  "note": "append-only record of the customer's marketing consent or withdrawal; needs a published marketing text (Stage 9)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/agent-kpis",
+  "handler": "agent_kpis",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read"
+  ],
+  "level": "any",
+  "note": "measured from rows row-level security lets the caller see; no free text, no customer data (C4 fixes)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/scenario-cases",
+  "handler": "list_cases",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read"
+  ],
+  "level": "any",
+  "note": "rows are narrowed by row-level security to the branches the caller may read (Stage 10)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/scenario-cases/{case_id}",
+  "handler": "get_case",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "agent.read"
+  ],
+  "level": "any",
+  "note": "findings are computed by code; free text from customers is never copied into a case (Stage 10)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/scenario-cases/{case_id}/start",
+  "handler": "start_case",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "agent.run"
+  ],
+  "level": "any",
+  "note": "needs agent.run at the case's branch (checked again by the database function); the worker runs the agents as this person (Stage 10)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-zones",
+  "handler": "list_zones",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "branch zones of one product each (Stage 11)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-zones",
+  "handler": "create_zone",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": "a zone holds one product of the organization (Stage 11)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-zones/{zone_id}/retire",
+  "handler": "retire_zone",
+  "action": "Cancel/Delete",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": "old observations keep their zone (Stage 11)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-photos",
+  "handler": "upload_photo",
+  "action": "Create",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.adjust"
+  ],
+  "level": "branch",
+  "note": "private photo, metadata stripped, queued for the worker (Stage 11)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-photos",
+  "handler": "list_photos",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "metadata only (Stage 11)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-photos/{photo_id}",
+  "handler": "get_photo",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "counts per zone (Stage 11)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-photos/{photo_id}/image",
+  "handler": "get_image",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "private image, never cached (Stage 11)"
+ },
+ {
+  "method": "GET",
+  "path": "/organizations/{organization_id}/branches/{branch_id}/shelf-vision/accuracy",
+  "handler": "accuracy",
+  "action": "View",
+  "enforcement": "route",
+  "permissions": [
+   "inventory.read"
+  ],
+  "level": "branch",
+  "note": "vision counts against verified counts (Stage 11)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/salaries/{salary_id}/approve",
+  "handler": "approve_salary",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "salary.manage"
+  ],
+  "level": "any",
+  "note": "the Admin decides a salary HR drafted; never their own (C4 fixes)"
+ },
+ {
+  "method": "POST",
+  "path": "/organizations/{organization_id}/salaries/{salary_id}/reject",
+  "handler": "reject_salary",
+  "action": "Approve/Execute",
+  "enforcement": "route",
+  "permissions": [
+   "salary.manage"
+  ],
+  "level": "any",
+  "note": "the Admin decides a salary HR drafted; never their own (C4 fixes)"
  }
 ]

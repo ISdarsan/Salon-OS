@@ -60,4 +60,12 @@ describe('roles and portals', () => {
     expect(defaultPortal(['customer'])).toBe('/customer')
     expect(defaultPortal([])).toBeNull()
   })
+
+  it('knows every active business role, so HR and the Accountant are not treated as having no salon', () => {
+    for (const role of ['owner', 'branch_manager', 'hr', 'accountant', 'staff', 'customer']) {
+      const held = roleKeysIn([orgWide(role, [])], ORG)
+      expect(held).toEqual([role])
+      expect(defaultPortal(held)).not.toBeNull()
+    }
+  })
 })

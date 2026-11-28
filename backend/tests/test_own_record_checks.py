@@ -18,6 +18,9 @@ from app.db.session import Database
 from tests.api_helpers import add_custom_role
 from tests.helpers import Person, World, _grant, _person
 
+# Seed data has several managers at one branch (older-data shape); see the `legacy_seats` fixture.
+pytestmark = pytest.mark.usefixtures("legacy_seats")
+
 PRIV = "salonos_private"
 
 

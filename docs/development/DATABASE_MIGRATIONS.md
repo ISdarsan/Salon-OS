@@ -87,8 +87,44 @@ The downgrade drops schemas `salonos` and `salonos_private` (all data in them) a
 * **Downgrade** removes the 0009 objects; suspended delegations stay suspended (safe direction); no membership row is deleted.
 * Tested on scratch databases (`test_delegation_lifecycle_migration.py`): seed orphan and independent delegations at 0008, upgrade, check states, compare the S-1 guard body, audit function, every policy and every trigger with what 0008 left, downgrade, compare again, re-upgrade. Not run against any hosted database.
 
+### Migration 0011 (Phase 8 reconciliation: individual payroll payments) — notes
+* Revision `0011_payroll_payments`, revises `0010_payroll_expenses` (single head; file dated 2026-11-26). 0001 to 0010 untouched.
+* **Additive:** table `payroll_payments` (RLS enabled and forced, composite tenant keys, SELECT and INSERT only for the app role, unique payment reference per employee line); `payroll_runs.status` widened to `varchar(20)` and the state check gains `PARTIALLY_PAID`; functions `payroll_line_balance`, `payroll_run_outstanding`, `guard_payroll_payment`, `guard_payroll_payment_immutable`, `guard_payroll_adjustment`; `guard_payroll_run` and `payroll_run_published` are replaced (a superset of their 0010 behaviour); the `payroll_adjustments` SELECT policy is widened so employees see the adjustments of their own published payslip. No role gained or lost a permission.
+* **Legacy PAID runs:** Runs paid before payment records existed (migration 0010) are flagged `payroll_runs.paid_before_payment_records` by migration 0011 and counted as paid in full for each line's net payable as it was then. The flag is a settlement baseline, **not** a payment: no payment rows, dates, methods, references or audit entries are invented, and the run-level payment record of 0010 (date, method, reference, paid_by, paid_at) stays untouched and is shown with a note. Only adjustments recorded afterwards are owed; an adjustment that already existed under 0010 reopens that run as PARTIALLY_PAID during the migration. Downgrade refuses while payments exist or a run is PARTIALLY_PAID (this includes a legacy run reopened that way). Tested in `test_payroll_payments_migration.py` (0010 data written, upgraded, byte-for-byte comparison of the historical rows, no payment or audit rows created, balances, new partial payments, downgrade and re-upgrade).
+* **Downgrade** restores the 0010 definitions exactly (tested) but **refuses** while any payroll payment exists or a run is PARTIALLY_PAID.
+* Tested on scratch databases (`test_payroll_payments_migration.py`); `test_payroll_migration.py` now upgrades to 0010 explicitly because it tests that revision. Not run against any hosted database.
+
+### Migration 0010 (Phase 8: payroll, advances, expenses, front desk) — notes
+* Revision `0010_payroll_expenses`, revises `0009_delegation_lifecycle` (single head; file dated 2026-11-25 by the one-day-per-revision label convention). 0001 to 0009 untouched.
+* Additive: ten tables, one column (`leave_types.is_paid`), nineteen permissions added to existing roles (Owner, Manager, Staff, legacy Accountant read-only), one new role `front_desk`, helper functions and triggers. No existing row, policy, S-1 or delegation object changes. Existing organizations get their settings row and the eight default categories; new organizations get them from a trigger.
+* **Downgrade** removes the 0010 objects but **refuses** while any payroll run, advance, expense, salary or front-desk membership exists.
+* Tested on scratch databases (`test_payroll_migration.py`: 0009 → 0010 → 0009 → 0010, earlier guard/policies/triggers/bundles unchanged, refusal with data). Not run against any hosted database.
+
 ## 6. Supabase notes
 
 - Supabase's `postgres` role is not a superuser but has `BYPASSRLS` and `CREATEROLE`; the migration creates `salonos_app` and grants it to the connecting role so `SET LOCAL ROLE` works.
 - Do not run migrations through the transaction pooler (port 6543).
 - Take a backup / confirm PITR before the first migration against a hosted project.
+
+### Migration 0012 (Phase 9: complaints and reviews) — notes
+* Revision `0012_complaints_reviews`, revises `0011_payroll_payments` (single head; file dated 2026-11-27). 0001 to 0011 untouched.
+* Additive: nine tables, sixteen permissions (added to Owner, Manager, Front desk, Staff and Customer; none removed), `SECURITY DEFINER` helpers and guard triggers, the eight default complaint categories and a settings row for every existing organization (new organizations get them from a trigger). No existing row is changed.
+* **Downgrade** drops the tables, functions and permissions, but refuses (`downgrade refused`) while any complaint, review, branch link or customized feedback setting exists, because dropping them would destroy customer feedback. A clean downgrade restores the 0011 state exactly (tables, policies, triggers, role bundles, helper functions; tested), and re-upgrading re-seeds the categories.
+* Tests: `test_feedback_migration.py` (round trip, no loss of earlier security, bundle additions exactly as planned, grants, refusal with data); the 0011 and Phase 7 migration tests now pin their own revision / expected permission count.
+
+### Migration 0013 (Phase 10: reports) — notes
+* Revision `0013_reports`, revises `0012_complaints_reviews` (single head; file dated 2026-11-28). 0001 to 0012 untouched.
+* Additive: one table (`report_insight_settings`), six permissions (added to Owner, Manager, Accountant and Staff as listed in `PHASE10_DESIGN.md` §4; none removed), one `SECURITY DEFINER` function. No existing row, policy, trigger or function is changed, and no index is added (the measurements showed the existing ones sufficient).
+* **Downgrade** drops the function, the table and the permissions, but refuses (`downgrade refused`) while any insight threshold exists, because dropping it would silently discard the Owner's configuration. A clean downgrade restores the 0012 state exactly (tables, policies, triggers, bundles, guard function; tested) and the upgrade can be repeated.
+* Tests: `test_reports_migration.py` (round trip, additive proof, grants, refusal with data, settings-table RLS and constraints). The 0012 migration test now pins its own revision, the Phase 7 count test expects +6 permissions, and the table and permission counts are 88 and 103 (Owner).
+
+### Migration 0014 (role consolidation: technical permission add-ons) — notes
+* Revision `0014_role_addons`, revises `0013_reports` (single head; file dated 2026-11-29). 0001 to 0013 untouched; the 0008 guard body is read from its file (not copied) and extended.
+* Adds the nullable column `roles.addon_base_role`, three add-on roles with their permission rows, three lifecycle functions and two triggers, retires `front_desk` from new assignment, and removes exactly three permission rows from the Manager bundle (`discount.override`, `refund.override`, `invoice.price_override`; owner-approved). No table, RLS policy or other permission is touched. The four Manager reporting permissions are NOT removed here (operator step, `manager-reports-apply`).
+* **Downgrade** restores the three Manager rows, the 0008 guard and `front_desk` assignability and drops the add-on objects, but refuses (`downgrade refused`) while any add-on membership exists (even a revoked one), because the record of who held what must not be discarded.
+* Tests: `test_role_addons_migration.py` (additive proof, exact add-on contents, no forbidden permission, round trip, refusal with data).
+
+### Migration 0015 (HR and Accountant add-ons) — notes
+* Revision `0015_hr_accountant_addons`, revises `0014_role_addons` (single head; file dated 2026-11-30). Purely additive: two add-on roles (`addon_hr`, 11 permissions; `addon_accountant`, 10) and their permission rows. No table, policy, trigger, function or existing bundle changes; the 0014 lifecycle already covers every add-on. The legacy Accountant bundle is untouched and not converted.
+* **Downgrade** deletes the two roles and their rows, but refuses (`downgrade refused`) while any membership of them exists, even a revoked one.
+* Tests: `test_role_addons_migration.py` (exact contents, nothing forbidden, additive, round trip, refusal with data), `test_role_profiles.py`.

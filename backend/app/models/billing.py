@@ -258,6 +258,9 @@ class CashReconciliation(UUIDPrimaryKeyMixin, Base):
     __table_args__ = (
         tenant_fk("branch_id", "branches", "fk_cash_reconciliations_org_branch_id_branches"),
         CheckConstraint("counted_cash >= 0", name="counted"),
+        CheckConstraint(
+            "variance = 0 OR (note IS NOT NULL AND length(btrim(note)) > 0)", name="reason"
+        ),
         Index(
             "ix_cash_reconciliations_branch_date",
             "organization_id",
@@ -276,3 +279,24 @@ class CashReconciliation(UUIDPrimaryKeyMixin, Base):
     note: Mapped[str | None] = mapped_column(Text)
     recorded_by: Mapped[uuid.UUID] = profile_column(nullable=False)  # type: ignore[assignment]
     recorded_at: Mapped[datetime] = _created_at()
+
+
+class CashClosingCheck(UUIDPrimaryKeyMixin, Base):
+    """The Accountant's check of one closing. Append-only; never by the person who recorded the count."""
+
+    __tablename__ = "cash_closing_checks"
+    __table_args__ = (
+        UniqueConstraint("reconciliation_id", name="uq_cash_closing_checks_reconciliation"),
+        tenant_fk("branch_id", "branches", "fk_cash_closing_checks_org_branch_id_branches"),
+    )
+
+    organization_id: Mapped[uuid.UUID] = organization_column()
+    branch_id: Mapped[uuid.UUID] = uuid_column()
+    reconciliation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(f"{APP_SCHEMA}.cash_reconciliations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    verified_by: Mapped[uuid.UUID] = profile_column(nullable=False)  # type: ignore[assignment]
+    verified_at: Mapped[datetime] = _created_at()
+    note: Mapped[str | None] = mapped_column(Text)

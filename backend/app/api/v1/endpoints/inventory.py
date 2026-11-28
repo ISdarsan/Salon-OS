@@ -51,6 +51,7 @@ from app.schemas.inventory import (
     ReceiveBody,
     RetailProductRead,
     ReverseBody,
+    ReviewBody,
     SettingsRead,
     SettingsWrite,
     StockEntry,
@@ -103,6 +104,13 @@ SupplierViewer = Annotated[
 ]
 Reporter = Annotated[AuthContext, Depends(require_any_org_permission_of(Perm.INVENTORY_REPORT))]
 ConsumeAny = Annotated[AuthContext, Depends(require_any_org_permission_of(Perm.INVENTORY_CONSUME))]
+ConsumeOrOwn = Annotated[
+    AuthContext,
+    Depends(require_any_org_permission_of(Perm.INVENTORY_CONSUME, Perm.INVENTORY_CONSUME_OWN)),
+]
+ConsumeReviewer = Annotated[
+    AuthContext, Depends(require_any_org_permission_of(Perm.INVENTORY_CONSUME_REVIEW))
+]
 TransferAny = Annotated[
     AuthContext, Depends(require_any_org_permission_of(Perm.INVENTORY_TRANSFER))
 ]
@@ -648,7 +656,7 @@ def consumption_pending(
 @router.get("/consumption/preview", response_model=ConsumptionPreview)
 def consumption_preview(
     organization_id: uuid.UUID,
-    ctx: ConsumeAny,
+    ctx: ConsumeOrOwn,
     session: DbSession,
     appointment_service_id: uuid.UUID | None = None,
     invoice_line_id: uuid.UUID | None = None,
@@ -662,7 +670,7 @@ def consumption_preview(
 def consumption_confirm(
     organization_id: uuid.UUID,
     body: ConsumptionConfirm,
-    ctx: ConsumeAny,
+    ctx: ConsumeOrOwn,
     session: DbSession,
     response: Response,
     idempotency_key: IdempotencyHeader,
@@ -699,6 +707,48 @@ def consumption_list(
         offset=paging.offset,
     )
     return Page(items=rows, total=total, limit=paging.limit, offset=paging.offset)
+
+
+@router.get("/consumption/review-queue", response_model=Page[ConsumptionRead])
+def consumption_review_queue(
+    organization_id: uuid.UUID,
+    ctx: ConsumeReviewer,
+    session: DbSession,
+    paging: Paging,
+    branch_id: uuid.UUID | None = None,
+) -> Page[ConsumptionRead]:
+    """Usage that went over the tolerance and nobody has reviewed yet (only branches the caller may review)."""
+    rows, total = cons.list_consumptions(
+        session,
+        organization_id,
+        branch_id=branch_id,
+        status="confirmed",
+        limit=paging.limit,
+        offset=paging.offset,
+        review_status="pending",
+    )
+    allowed = [
+        r
+        for r in rows
+        if ctx.has_permission(Perm.INVENTORY_CONSUME_REVIEW, organization_id, r.branch_id)
+    ]
+    return Page(
+        items=allowed,
+        total=total if len(allowed) == len(rows) else len(allowed),
+        limit=paging.limit,
+        offset=paging.offset,
+    )
+
+
+@router.post("/consumption/{consumption_id}/review", response_model=ConsumptionRead)
+def consumption_review(
+    organization_id: uuid.UUID,
+    consumption_id: uuid.UUID,
+    body: ReviewBody,
+    ctx: ConsumeReviewer,
+    session: DbSession,
+) -> ConsumptionRead:
+    return cons.review(session, ctx, organization_id, consumption_id, body.note)
 
 
 @router.post("/consumption/{consumption_id}/reverse", response_model=ConsumptionRead)

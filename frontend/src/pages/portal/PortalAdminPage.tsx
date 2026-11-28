@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -27,10 +28,7 @@ export function PortalAdminPage() {
   const organizationId = current?.id ?? ''
   return (
     <section className="space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('portalAdmin.title')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('portalAdmin.description')}</p>
-      </div>
+      <PageHeader title={t('portalAdmin.title')} description={t('portalAdmin.description')} />
       {permissions.can(Perm.ORGANIZATION_MANAGE) ? <SettingsSection organizationId={organizationId} /> : null}
       {permissions.canAnywhere(Perm.CUSTOMER_LINK) ? <LinksSection organizationId={organizationId} /> : null}
       {permissions.can(Perm.PRIVACY_MANAGE) ? <ConsentSection organizationId={organizationId} /> : null}
@@ -67,8 +65,11 @@ function SettingsSection({ organizationId }: { organizationId: string }) {
     }
   }
   return (
-    <section aria-labelledby="settings-heading" className="space-y-3 rounded-xl border p-4">
-      <h2 id="settings-heading" className="text-base font-medium">
+    <section aria-labelledby="settings-heading" className="reveal space-y-3 rounded-2xl border bg-card p-5 shadow-card">
+      <h2
+        id="settings-heading"
+        className="flex items-center gap-2 text-base font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']"
+      >
         {t('portalAdmin.settings')}
       </h2>
       <form className="max-w-md space-y-3" onSubmit={(event) => void save(event)}>
@@ -114,15 +115,18 @@ function LinksSection({ organizationId }: { organizationId: string }) {
     }
   }
   return (
-    <section aria-labelledby="links-heading" className="space-y-3 rounded-xl border p-4">
-      <h2 id="links-heading" className="text-base font-medium">
+    <section aria-labelledby="links-heading" className="reveal space-y-3 rounded-2xl border bg-card p-5 shadow-card">
+      <h2
+        id="links-heading"
+        className="flex items-center gap-2 text-base font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']"
+      >
         {t('portalAdmin.links')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('portalAdmin.linksHelp')}</p>
       {requests.data?.length === 0 ? <p className="text-sm text-muted-foreground">{t('portalAdmin.noLinks')}</p> : null}
       <ul className="space-y-3">
         {requests.data?.map((r) => (
-          <li key={r.id} className="space-y-2 rounded-lg border p-3 text-sm">
+          <li key={r.id} className="space-y-2 rounded-xl bg-muted/40 p-3 text-sm ring-1 ring-border">
             <p className="font-medium">
               {r.requester_name ?? t('portalAdmin.unnamed')} · {r.requester_email}
             </p>
@@ -199,8 +203,14 @@ function ConsentSection({ organizationId }: { organizationId: string }) {
     })
   }
   return (
-    <section aria-labelledby="consent-admin-heading" className="space-y-3 rounded-xl border p-4">
-      <h2 id="consent-admin-heading" className="text-base font-medium">
+    <section
+      aria-labelledby="consent-admin-heading"
+      className="reveal space-y-3 rounded-2xl border bg-card p-5 shadow-card"
+    >
+      <h2
+        id="consent-admin-heading"
+        className="flex items-center gap-2 text-base font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']"
+      >
         {t('portalAdmin.consent')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('portalAdmin.consentHelp')}</p>
@@ -209,7 +219,7 @@ function ConsentSection({ organizationId }: { organizationId: string }) {
       ) : null}
       <ul className="space-y-2">
         {versions.data?.map((v) => (
-          <li key={v.id} className="space-y-1 rounded-lg border p-3 text-sm">
+          <li key={v.id} className="space-y-1 rounded-xl bg-muted/40 p-3 ring-1 ring-border text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
                 {v.title} · {v.purpose} v{v.version}
@@ -279,8 +289,14 @@ function PrivacySection({ organizationId, canDecide }: { organizationId: string;
   const requests = useResource((signal) => portalAdminApi.privacyRequests(organizationId, signal), [organizationId])
   const [deciding, setDeciding] = useState<{ request: PrivacyRequestItem; status: string } | null>(null)
   return (
-    <section aria-labelledby="privacy-admin-heading" className="space-y-3 rounded-xl border p-4">
-      <h2 id="privacy-admin-heading" className="text-base font-medium">
+    <section
+      aria-labelledby="privacy-admin-heading"
+      className="reveal space-y-3 rounded-2xl border bg-card p-5 shadow-card"
+    >
+      <h2
+        id="privacy-admin-heading"
+        className="flex items-center gap-2 text-base font-semibold before:h-4 before:w-1 before:rounded-full before:bg-[var(--copper)] before:content-['']"
+      >
         {t('portalAdmin.privacy')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('portalAdmin.privacyHelp')}</p>
@@ -289,7 +305,7 @@ function PrivacySection({ organizationId, canDecide }: { organizationId: string;
       ) : null}
       <ul className="space-y-2">
         {requests.data?.map((r) => (
-          <li key={r.id} className="space-y-1 rounded-lg border p-3 text-sm">
+          <li key={r.id} className="space-y-1 rounded-xl bg-muted/40 p-3 ring-1 ring-border text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
                 {r.customer_name} · {t(`cportal.kind.${r.kind}`)}

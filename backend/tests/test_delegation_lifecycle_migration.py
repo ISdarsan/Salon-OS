@@ -114,7 +114,7 @@ def test_0009_fixes_orphans_keeps_s1_intact_and_is_reversible(scratch_url: str) 
     audit_before = int(str(_scalar(scratch_url, "SELECT count(*) FROM salonos.audit_logs")))
 
     # ---- upgrade
-    command.upgrade(config, "head")
+    command.upgrade(config, "0009_delegation_lifecycle")
     assert (
         _scalar(scratch_url, "SELECT version_num FROM salonos_alembic.alembic_version")
         == "0009_delegation_lifecycle"
@@ -176,7 +176,7 @@ def test_0009_fixes_orphans_keeps_s1_intact_and_is_reversible(scratch_url: str) 
     }
 
     # ---- and it applies again
-    command.upgrade(config, "head")
+    command.upgrade(config, "0009_delegation_lifecycle")
     assert {t[0] for t in _query(scratch_url, TRIGGERS)} >= NEW_TRIGGERS
     assert _squash(str(_scalar(scratch_url, GUARD))) == guard_0008
     assert _query(scratch_url, POLICIES) == policies_0008

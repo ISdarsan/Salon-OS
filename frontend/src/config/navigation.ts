@@ -1,11 +1,12 @@
 import {
   Bell,
+  Bot,
+  ListChecks,
   Building2,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
   CalendarOff,
-  Calculator,
   BadgePercent,
   Banknote,
   Boxes,
@@ -25,7 +26,6 @@ import {
   Settings2,
   ClipboardCheck,
   Clock,
-  ConciergeBell,
   Crown,
   Footprints,
   Inbox,
@@ -37,6 +37,16 @@ import {
   UserRound,
   UsersRound,
   Users,
+  HandCoins,
+  IndianRupee,
+  Landmark,
+  MessageSquareWarning,
+  Star,
+  Tags,
+  Wallet,
+  Workflow,
+  Camera,
+  Gauge,
   type LucideIcon,
 } from 'lucide-react'
 import type { ParseKeys } from 'i18next'
@@ -51,6 +61,8 @@ export interface NavItem {
   roles?: readonly RoleKey[]
   /** Visible only when a grant in the current organization carries this permission. */
   permission?: string
+  /** Visible when any grant carries at least one of these permissions. */
+  anyPermission?: readonly string[]
 }
 
 /** Sidebar entries. Role/permission rules only decide visibility; routes and the API enforce access. */
@@ -62,20 +74,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: PORTAL_PATHS.branch_manager,
     icon: LayoutDashboard,
     roles: ['branch_manager'],
-  },
-  {
-    id: 'accountant',
-    labelKey: 'nav.portal.accountant',
-    to: PORTAL_PATHS.accountant,
-    icon: Calculator,
-    roles: ['accountant'],
-  },
-  {
-    id: 'reception',
-    labelKey: 'nav.portal.receptionist',
-    to: PORTAL_PATHS.receptionist,
-    icon: ConciergeBell,
-    roles: ['receptionist'],
   },
   { id: 'staff', labelKey: 'nav.portal.staff', to: PORTAL_PATHS.staff, icon: ShieldCheck, roles: ['staff'] },
   { id: 'customer', labelKey: 'nav.portal.customer', to: PORTAL_PATHS.customer, icon: UserRound, roles: ['customer'] },
@@ -107,15 +105,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: CalendarOff,
     permission: Perm.LEAVE_READ,
   },
-  { id: 'my-day', labelKey: 'nav.myDay', to: '/my/day', icon: CalendarCheck, roles: ['staff'] },
+  { id: 'my-day', labelKey: 'nav.myDay', to: '/my/day', icon: CalendarCheck, roles: ['staff', 'branch_manager', 'hr', 'accountant'] },
   {
     id: 'my-attendance',
     labelKey: 'nav.myAttendance',
     to: '/my/attendance',
     icon: Clock,
+    roles: ['staff', 'branch_manager', 'hr', 'accountant'],
     permission: Perm.ATTENDANCE_PUNCH,
   },
-  { id: 'my-leave', labelKey: 'nav.myLeave', to: '/my/leave', icon: CalendarOff, permission: Perm.LEAVE_REQUEST },
+  { id: 'my-leave', labelKey: 'nav.myLeave', to: '/my/leave', icon: CalendarOff, roles: ['staff', 'branch_manager', 'hr', 'accountant'], permission: Perm.LEAVE_REQUEST },
   { id: 'pos', labelKey: 'billing.nav.newBill', to: '/billing/new', icon: Receipt, permission: Perm.INVOICE_CREATE },
   {
     id: 'invoices',
@@ -243,14 +242,131 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: Settings2,
     permission: Perm.INVENTORY_CONFIGURE,
   },
-  { id: 'access', labelKey: 'access.nav.title', to: '/access', icon: KeyRound, permission: Perm.USER_MANAGE_STAFF },
   {
-    id: 'access-legacy',
-    labelKey: 'access.nav.legacy',
-    to: '/access/legacy',
-    icon: ShieldCheck,
-    permission: Perm.USER_MANAGE,
+    id: 'finance',
+    labelKey: 'finance.nav.dashboard',
+    to: '/finance',
+    icon: Landmark,
+    anyPermission: [Perm.EXPENSE_READ, Perm.PAYROLL_READ, Perm.ADVANCE_READ],
   },
+  {
+    id: 'expenses',
+    labelKey: 'finance.nav.expenses',
+    to: '/expenses',
+    icon: Receipt,
+    anyPermission: [Perm.EXPENSE_READ, Perm.EXPENSE_CREATE, Perm.EXPENSE_APPROVE, Perm.EXPENSE_APPROVE_ANY],
+  },
+  { id: 'payroll', labelKey: 'finance.nav.payroll', to: '/payroll', icon: Wallet, permission: Perm.PAYROLL_READ },
+  {
+    id: 'salaries',
+    labelKey: 'finance.nav.salaries',
+    to: '/payroll/salaries',
+    icon: IndianRupee,
+    anyPermission: [Perm.PAYROLL_READ, Perm.SALARY_MANAGE],
+  },
+  { id: 'advances', labelKey: 'finance.nav.advances', to: '/advances', icon: HandCoins, permission: Perm.ADVANCE_READ },
+  {
+    id: 'my-advances',
+    labelKey: 'finance.nav.myAdvances',
+    to: '/my/advances',
+    icon: HandCoins,
+    roles: ['staff', 'branch_manager', 'hr', 'accountant'],
+    permission: Perm.ADVANCE_REQUEST,
+  },
+  {
+    id: 'my-payslips',
+    labelKey: 'finance.nav.myPayroll',
+    to: '/my/payslips',
+    icon: ReceiptText,
+    roles: ['staff', 'branch_manager', 'hr', 'accountant'],
+    permission: Perm.PAYROLL_READ_OWN,
+  },
+  {
+    id: 'expense-categories',
+    labelKey: 'finance.nav.categories',
+    to: '/expenses/categories',
+    icon: Tags,
+    permission: Perm.EXPENSE_CATEGORY_MANAGE,
+  },
+  {
+    id: 'finance-settings',
+    labelKey: 'finance.nav.settings',
+    to: '/finance/settings',
+    icon: Settings2,
+    permission: Perm.FINANCE_CONFIGURE,
+  },
+  {
+    id: 'complaints',
+    labelKey: 'feedback.nav.complaints',
+    to: '/complaints',
+    icon: MessageSquareWarning,
+    anyPermission: [Perm.COMPLAINT_READ, Perm.COMPLAINT_READ_INVOLVED],
+  },
+  {
+    id: 'reviews',
+    labelKey: 'feedback.nav.reviews',
+    to: '/reviews',
+    icon: Star,
+    anyPermission: [Perm.REVIEW_READ, Perm.REVIEW_READ_ABOUT_ME],
+  },
+  {
+    id: 'feedback-settings',
+    labelKey: 'feedback.nav.settings',
+    to: '/feedback/settings',
+    icon: Settings2,
+    permission: Perm.FEEDBACK_CONFIGURE,
+  },
+  {
+    id: 'reports',
+    labelKey: 'reports.nav.overview',
+    to: '/reports',
+    icon: BarChart3,
+    anyPermission: [
+      Perm.REPORT_FINANCIAL,
+      Perm.REPORT_OPERATIONS,
+      Perm.REPORT_STAFF,
+      Perm.REPORT_INSIGHTS,
+      Perm.INVENTORY_REPORT,
+      Perm.REVIEW_READ,
+    ],
+  },
+  {
+    id: 'reports-mine',
+    labelKey: 'reports.nav.mine',
+    to: '/reports/me',
+    icon: UserRound,
+    permission: Perm.REPORT_READ_OWN,
+  },
+  {
+    id: 'agents',
+    labelKey: 'agents.nav.overview',
+    to: '/agents',
+    icon: Bot,
+    anyPermission: [Perm.AGENT_READ, Perm.AGENT_RUN],
+  },
+  {
+    id: 'agent-proposals',
+    labelKey: 'agents.nav.proposals',
+    to: '/agents/proposals',
+    icon: ListChecks,
+    permission: Perm.AGENT_APPROVE,
+  },
+  {
+    id: 'cases',
+    labelKey: 'demo.nav.cases',
+    to: '/cases',
+    icon: Workflow,
+    anyPermission: [Perm.AGENT_READ, Perm.AGENT_RUN],
+  },
+  { id: 'shelf', labelKey: 'demo.nav.shelf', to: '/shelf', icon: Camera, permission: Perm.INVENTORY_READ },
+  {
+    id: 'kpis',
+    labelKey: 'demo.nav.kpis',
+    to: '/kpis',
+    icon: Gauge,
+    anyPermission: [Perm.AGENT_READ, Perm.AGENT_RUN],
+  },
+  { id: 'access', labelKey: 'access.nav.title', to: '/access', icon: KeyRound, permission: Perm.USER_MANAGE_STAFF },
   {
     id: 'customer-portal',
     labelKey: 'nav.customerPortal',
@@ -266,3 +382,60 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permission: Perm.NOTIFICATION_READ,
   },
 ]
+
+export type NavGroupKey = 'home' | 'salon' | 'mine' | 'sales' | 'inventory' | 'finance' | 'care' | 'insights' | 'admin'
+
+/** Display order of the sidebar groups. */
+export const NAV_GROUP_ORDER: readonly NavGroupKey[] = [
+  'home',
+  'mine',
+  'salon',
+  'sales',
+  'inventory',
+  'finance',
+  'care',
+  'insights',
+  'admin',
+]
+
+const GROUP_BY_ID: Record<string, NavGroupKey> = {
+  owner: 'home',
+  branch: 'home',
+  staff: 'home',
+  customer: 'home',
+  'my-day': 'mine',
+  'my-attendance': 'mine',
+  'my-leave': 'mine',
+  'my-advances': 'mine',
+  'my-payslips': 'mine',
+  'reports-mine': 'mine',
+  pos: 'sales',
+  invoices: 'sales',
+  memberships: 'sales',
+  collections: 'sales',
+  'billing-settings': 'sales',
+  finance: 'finance',
+  expenses: 'finance',
+  payroll: 'finance',
+  salaries: 'finance',
+  advances: 'finance',
+  'expense-categories': 'finance',
+  'finance-settings': 'finance',
+  complaints: 'care',
+  reviews: 'care',
+  'feedback-settings': 'care',
+  reports: 'insights',
+  agents: 'insights',
+  'agent-proposals': 'insights',
+  cases: 'insights',
+  shelf: 'insights',
+  kpis: 'insights',
+  access: 'admin',
+  notifications: 'admin',
+}
+
+/** The sidebar group an entry belongs to; inventory entries share the `inv-` prefix, everything else defaults to Salon. */
+export function navGroupOf(id: string): NavGroupKey {
+  if (id.startsWith('inv-')) return 'inventory'
+  return GROUP_BY_ID[id] ?? 'salon'
+}

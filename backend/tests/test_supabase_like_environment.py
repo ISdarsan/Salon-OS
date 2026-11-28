@@ -91,8 +91,9 @@ def hosted_like(admin_server_url: str) -> Iterator[dict[str, str]]:
         )
         created_roles.append(SB_OWNER)
         # Mirror a project where the role already exists (other databases in this test cluster).
-        if "salonos_app" in existing:
-            admin.execute(f"GRANT salonos_app TO {SB_OWNER} WITH ADMIN OPTION")
+        for shared in ("salonos_app", "salonos_public"):
+            if shared in existing:
+                admin.execute(f"GRANT {shared} TO {SB_OWNER} WITH ADMIN OPTION")
         admin.execute(f'CREATE DATABASE "{database}" OWNER {SB_OWNER}')
 
     db_super = _plain(server_url.set(database=database))

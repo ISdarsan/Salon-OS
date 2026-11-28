@@ -25,6 +25,7 @@ import {
   startOfWeek,
 } from '@/lib/datetime'
 import { cn } from '@/lib/utils'
+import { PageHeader } from '@/components/ui/page-header'
 import { Perm } from '@/lib/permissions'
 import { appointmentApi } from '@/services/phase4Service'
 import type { Appointment } from '@/types/api'
@@ -144,95 +145,95 @@ export function SchedulePage() {
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('calendar.title')}</h1>
-          <p className="text-muted-foreground">
-            {selectedBranch ? t('calendar.forBranch', { name: selectedBranch.name }) : t('calendar.allBranches')}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {permissions.canAnywhere(Perm.APPOINTMENT_CREATE) ? (
+      <PageHeader
+        title={t('calendar.title')}
+        description={
+          selectedBranch ? t('calendar.forBranch', { name: selectedBranch.name }) : t('calendar.allBranches')
+        }
+        actions={
+          permissions.canAnywhere(Perm.APPOINTMENT_CREATE) ? (
             <>
               <Button onClick={() => setCreating('appointment')}>{t('calendar.newAppointment')}</Button>
               <Button variant="outline" onClick={() => setCreating('walk-in')}>
                 {t('calendar.newWalkIn')}
               </Button>
             </>
-          ) : null}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {isDeviceZone ? (
-        <p role="note" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+        <p role="note" className="rounded-xl border border-[var(--copper)]/40 bg-[var(--copper)]/10 p-3 text-sm">
           {t('calendar.deviceZone')}
         </p>
       ) : (
         <p className="text-xs text-muted-foreground">{t('calendar.timesIn', { zone: timeZone })}</p>
       )}
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div role="group" aria-label={t('calendar.view')} className="flex rounded-lg border p-0.5">
-          {VIEWS.map((option) => (
-            <Button
-              key={option}
-              size="sm"
-              variant={view === option ? 'default' : 'ghost'}
-              aria-pressed={view === option}
-              onClick={() => setView(option)}
-            >
-              {t(`calendar.views.${option}`)}
+      <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-card">
+        <div className="flex flex-wrap items-end gap-3">
+          <div role="group" aria-label={t('calendar.view')} className="flex rounded-xl bg-muted p-1">
+            {VIEWS.map((option) => (
+              <Button
+                key={option}
+                size="sm"
+                variant={view === option ? 'default' : 'ghost'}
+                aria-pressed={view === option}
+                onClick={() => setView(option)}
+              >
+                {t(`calendar.views.${option}`)}
+              </Button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="outline" aria-label={t('calendar.previous')} onClick={() => step(-1)}>
+              <ChevronLeft className="size-4" aria-hidden="true" />
             </Button>
-          ))}
+            <Button size="sm" variant="outline" onClick={() => setAnchor(dateKey(new Date(), timeZone))}>
+              {t('calendar.today')}
+            </Button>
+            <Button size="icon" variant="outline" aria-label={t('calendar.next')} onClick={() => step(1)}>
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+          <p className="min-w-40 text-sm font-medium" aria-live="polite">
+            {label}
+          </p>
         </div>
-        <div className="flex items-center gap-1">
-          <Button size="icon" variant="outline" aria-label={t('calendar.previous')} onClick={() => step(-1)}>
-            <ChevronLeft className="size-4" aria-hidden="true" />
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setAnchor(dateKey(new Date(), timeZone))}>
-            {t('calendar.today')}
-          </Button>
-          <Button size="icon" variant="outline" aria-label={t('calendar.next')} onClick={() => step(1)}>
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-        <p className="min-w-40 text-sm font-medium" aria-live="polite">
-          {label}
-        </p>
-      </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <SelectField
-          label={t('calendar.filterStylist')}
-          value={staffId}
-          disabled={!selectedBranchId || !stylists.data}
-          onChange={(event) => setStaffId(event.target.value)}
-          help={selectedBranchId ? undefined : t('calendar.pickBranchForStylists')}
-        >
-          <option value="">{t('calendar.everyone')}</option>
-          {stylists.data?.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t('calendar.filterStatus')}
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          <option value="">{t('calendar.allStatuses')}</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t(`apptStatus.${s}`)}
-            </option>
-          ))}
-        </SelectField>
-        <div className="space-y-1.5">
-          <label htmlFor="calendar-search" className="text-sm font-medium">
-            {t('calendar.search')}
-          </label>
-          <Input id="calendar-search" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <SelectField
+            label={t('calendar.filterStylist')}
+            value={staffId}
+            disabled={!selectedBranchId || !stylists.data}
+            onChange={(event) => setStaffId(event.target.value)}
+            help={selectedBranchId ? undefined : t('calendar.pickBranchForStylists')}
+          >
+            <option value="">{t('calendar.everyone')}</option>
+            {stylists.data?.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label={t('calendar.filterStatus')}
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="">{t('calendar.allStatuses')}</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`apptStatus.${s}`)}
+              </option>
+            ))}
+          </SelectField>
+          <div className="space-y-1.5">
+            <label htmlFor="calendar-search" className="text-sm font-medium">
+              {t('calendar.search')}
+            </label>
+            <Input id="calendar-search" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </div>
         </div>
       </div>
 

@@ -1,0 +1,250 @@
+[
+ {
+  "scenario": "S2-pending-leave",
+  "temperature": "cold",
+  "vision_model_running": false,
+  "seconds": 25.3,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0,
+    "issues": []
+   },
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 1,
+    "issues": []
+   },
+   "_oversight": {
+    "trace": 8,
+    "conflicts": [
+     "reassign_vs_pending_leave"
+    ],
+    "escalations": [
+     "decide_leave_first"
+    ]
+   }
+  }
+ },
+ {
+  "scenario": "S2-pending-leave",
+  "temperature": "warm",
+  "vision_model_running": false,
+  "seconds": 17.12,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0,
+    "issues": []
+   },
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 1,
+    "issues": []
+   },
+   "_oversight": {
+    "trace": 8,
+    "conflicts": [
+     "reassign_vs_pending_leave"
+    ],
+    "escalations": [
+     "decide_leave_first"
+    ]
+   }
+  }
+ },
+ {
+  "scenario": "S2-clash",
+  "temperature": "cold",
+  "vision_model_running": false,
+  "seconds": 21.29,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0,
+    "issues": []
+   },
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0,
+    "issues": []
+   },
+   "_oversight": {
+    "trace": 9,
+    "conflicts": [
+     "no_cover_vs_customer_notice"
+    ],
+    "escalations": [
+     "no_cover",
+     "no_proposal"
+    ]
+   }
+  }
+ },
+ {
+  "scenario": "S2-clash",
+  "temperature": "warm",
+  "vision_model_running": false,
+  "seconds": 16.87,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0,
+    "issues": []
+   },
+   "customer_experience": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 1,
+    "issues": []
+   },
+   "_oversight": {
+    "trace": 9,
+    "conflicts": [
+     "no_cover_vs_customer_notice"
+    ],
+    "escalations": [
+     "no_cover",
+     "no_proposal"
+    ]
+   }
+  }
+ },
+ {
+  "scenario": "S4-limit",
+  "temperature": "cold",
+  "vision_model_running": false,
+  "seconds": 21.52,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0,
+    "issues": []
+   },
+   "inventory": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 0,
+    "drafts": 0,
+    "issues": [
+     "unsupported_number",
+     "unsupported_number"
+    ]
+   },
+   "_oversight": {
+    "trace": 8,
+    "conflicts": [
+     "reorder_limit_not_set"
+    ],
+    "escalations": [
+     "reorder_needs_admin"
+    ]
+   }
+  }
+ },
+ {
+  "scenario": "S4-limit",
+  "temperature": "warm",
+  "vision_model_running": false,
+  "seconds": 17.64,
+  "case_status": "ready",
+  "steps": [
+   [
+    "orchestrator",
+    "completed"
+   ]
+  ],
+  "model_use": {
+   "scheduling": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 1,
+    "drafts": 0,
+    "issues": []
+   },
+   "inventory": {
+    "calls": 1,
+    "mode": "llm",
+    "items": 1,
+    "model_text": 0,
+    "drafts": 0,
+    "issues": [
+     "unsupported_number",
+     "unsupported_number"
+    ]
+   },
+   "_oversight": {
+    "trace": 8,
+    "conflicts": [
+     "reorder_limit_not_set"
+    ],
+    "escalations": [
+     "reorder_needs_admin"
+    ]
+   }
+  }
+ }
+]

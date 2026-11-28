@@ -2,6 +2,8 @@ import { CalendarCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DataBoundary } from '@/components/DataBoundary'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionHeading } from '@/components/ui/surface'
 import { AppointmentSheet } from '@/components/scheduling/AppointmentSheet'
 import { AppointmentStatusBadge } from '@/components/scheduling/AppointmentStatusBadge'
 import { useBranch } from '@/features/branch/useBranch'
@@ -50,18 +52,22 @@ export function MyDayPage() {
 
   return (
     <section className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('myDay.title')}</h1>
-        <p className="text-muted-foreground">{t('myDay.description')}</p>
-      </div>
+      <PageHeader title={t('myDay.title')} description={t('myDay.description')} />
 
-      <DataBoundary resource={me} isEmpty={() => false} emptyTitle="" loadFailed={t('myDay.noStaffRecord')}>
+      <DataBoundary
+        resource={me}
+        isEmpty={() => false}
+        notFoundAsEmpty
+        emptyTitle={t('myDay.noStaffTitle')}
+        emptyDescription={t('myDay.noStaffRecord')}
+        loadFailed={t('errors.generic')}
+      >
         {() => (
           <>
-            <section aria-labelledby="my-appointments" className="space-y-2">
-              <h2 id="my-appointments" className="text-base font-medium">
-                {t('myDay.upcoming')}
-              </h2>
+            <section aria-labelledby="my-appointments" className="space-y-3">
+              <SectionHeading>
+                <span id="my-appointments">{t('myDay.upcoming')}</span>
+              </SectionHeading>
               <DataBoundary
                 resource={appointments}
                 isEmpty={(page) => page.items.length === 0}
@@ -71,23 +77,31 @@ export function MyDayPage() {
                 loadFailed={t('calendar.loadFailed')}
               >
                 {(page) => (
-                  <ul className="space-y-2">
-                    {page.items.map((item) => (
-                      <li key={item.id}>
+                  <ul className="grid gap-3 lg:grid-cols-2">
+                    {page.items.map((item, index) => (
+                      <li key={item.id} className="reveal" style={{ ['--i' as string]: Math.min(index, 6) }}>
                         <button
                           type="button"
                           onClick={() => setSelectedId(item.id)}
-                          className="flex min-h-14 w-full flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-left text-sm hover:bg-muted"
+                          className="lift press flex min-h-20 w-full items-stretch gap-4 rounded-2xl border bg-card p-3 text-left text-sm shadow-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="font-medium">
-                              {formatDayIn(item.starts_at, zone.timeZone, i18n.language)},{' '}
+                          <span className="flex w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-accent px-1 py-2 text-center text-accent-foreground">
+                            <span className="text-[0.62rem] font-semibold tracking-wider uppercase">
+                              {formatDayIn(item.starts_at, zone.timeZone, i18n.language)}
+                            </span>
+                            <span className="text-lg leading-tight font-semibold tabular-nums">
                               {formatTimeIn(item.starts_at, zone.timeZone, i18n.language)}
                             </span>
-                            <AppointmentStatusBadge status={item.status} />
                           </span>
-                          <span>{item.customer?.full_name}</span>
-                          <span className="text-muted-foreground">{item.services.map((s) => s.name).join(', ')}</span>
+                          <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+                            <span className="flex items-center justify-between gap-2">
+                              <span className="truncate text-base font-medium">{item.customer?.full_name}</span>
+                              <AppointmentStatusBadge status={item.status} />
+                            </span>
+                            <span className="truncate text-muted-foreground">
+                              {item.services.map((s) => s.name).join(', ')}
+                            </span>
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -96,25 +110,33 @@ export function MyDayPage() {
               </DataBoundary>
             </section>
 
-            <section aria-labelledby="my-schedule" className="space-y-2">
-              <h2 id="my-schedule" className="text-base font-medium">
-                {t('myDay.schedule')}
-              </h2>
+            <section aria-labelledby="my-schedule" className="space-y-3">
+              <SectionHeading>
+                <span id="my-schedule">{t('myDay.schedule')}</span>
+              </SectionHeading>
               {mine && mine.rows.filter((r) => r.effective_to === null).length > 0 ? (
-                <ul className="divide-y rounded-xl border text-sm">
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {mine.rows
                     .filter((r) => r.effective_to === null)
-                    .map((row) => (
-                      <li key={row.id} className="flex justify-between px-4 py-2">
-                        <span>{t(`weekdays.d${row.weekday}` as never)}</span>
-                        <span>
+                    .map((row, index) => (
+                      <li
+                        key={row.id}
+                        className="reveal rounded-2xl border bg-card p-4 shadow-card"
+                        style={{ ['--i' as string]: Math.min(index, 6) }}
+                      >
+                        <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                          {t(`weekdays.d${row.weekday}` as never)}
+                        </p>
+                        <p className="mt-1 text-lg font-semibold tabular-nums">
                           {shortTime(row.start_time)}–{shortTime(row.end_time)}
-                        </span>
+                        </p>
                       </li>
                     ))}
                 </ul>
               ) : (
-                <p className="rounded-xl border p-4 text-sm text-muted-foreground">{t('myDay.noSchedule')}</p>
+                <p className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">
+                  {t('myDay.noSchedule')}
+                </p>
               )}
             </section>
           </>

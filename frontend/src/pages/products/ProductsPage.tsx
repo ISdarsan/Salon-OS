@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-header'
 import { FlaskConical } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +22,7 @@ import type { FieldError } from '@/lib/forms'
 import { trimDecimal } from '@/lib/money'
 import { Perm } from '@/lib/permissions'
 import { productApi } from '@/services/phase3Service'
-import type { Product, Unit } from '@/types/api'
+import type { Product, ProductGroup, Unit } from '@/types/api'
 
 const PAGE_SIZE = 25
 const UNITS: Unit[] = ['g', 'ml', 'piece', 'kit']
@@ -39,6 +40,7 @@ export function ProductsPage() {
   const [tab, setTab] = useState<Tab>('products')
   const [query, setQuery] = useState('')
   const [offset, setOffset] = useState(0)
+  const [editing, setEditing] = useState<ProductGroup | null>(null)
   const [sheet, setSheet] = useState<Tab | null>(null)
 
   const products = useResource(
@@ -55,16 +57,13 @@ export function ProductsPage() {
   const allProducts = useResource(
     (signal) => productApi.list(organizationId, { status: 'active', limit: 200 }, signal),
     [organizationId, sheet],
-    !!organizationId && sheet === 'groups',
+    !!organizationId && (sheet === 'groups' || editing !== null),
   )
 
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('products.title')}</h1>
-          <p className="text-muted-foreground">{t('products.description')}</p>
-        </div>
+        <PageHeader title={t('products.title')} description={t('products.description')} />
         {canManage ? (
           <Button onClick={() => setSheet(tab)}>
             {tab === 'products' ? t('products.newProduct') : t('products.newGroup')}
@@ -167,7 +166,7 @@ export function ProductsPage() {
       ) : !groups.data || groups.data.length === 0 ? (
         <EmptyState icon={FlaskConical} title={t('products.emptyTitle')} description={t('products.emptyGroups')} />
       ) : (
-        <ul className="divide-y rounded-xl border">
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
           {groups.data.map((group) => (
             <li key={group.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div>
@@ -176,7 +175,14 @@ export function ProductsPage() {
                   {t('products.members', { count: group.product_ids.length })} · {t(`units.${group.base_unit}`)}
                 </p>
               </div>
-              <StatusBadge status={group.status} />
+              <div className="flex items-center gap-3">
+                <StatusBadge status={group.status} />
+                {canManage ? (
+                  <Button variant="outline" size="sm" onClick={() => setEditing(group)}>
+                    {t('products.form.editMembers')}
+                  </Button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
@@ -189,6 +195,18 @@ export function ProductsPage() {
           onSaved={() => {
             setSheet(null)
             products.reload()
+          }}
+        />
+      ) : null}
+      {editing ? (
+        <GroupSheet
+          organizationId={organizationId}
+          products={allProducts.data?.items ?? []}
+          group={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            groups.reload()
           }}
         />
       ) : null}
@@ -316,19 +334,22 @@ function ProductSheet({
 function GroupSheet({
   organizationId,
   products,
+  group,
   onClose,
   onSaved,
 }: {
   organizationId: string
   products: Product[]
+  /** When given, only the group's products are edited (name, unit and status stay as they are). */
+  group?: ProductGroup
   onClose: () => void
   onSaved: () => void
 }) {
   const { t } = useTranslation()
-  const [name, setName] = useState('')
-  const [unit, setUnit] = useState<Unit>('g')
-  const [status, setStatus] = useState('draft')
-  const [members, setMembers] = useState<string[]>([])
+  const [name, setName] = useState(group?.name ?? '')
+  const [unit, setUnit] = useState<Unit>((group?.base_unit as Unit | undefined) ?? 'g')
+  const [status, setStatus] = useState<string>(group?.status ?? 'draft')
+  const [members, setMembers] = useState<string[]>(group?.product_ids ?? [])
   const [nameError, setNameError] = useState<FieldError>(null)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<unknown>(null)
@@ -342,7 +363,14 @@ function GroupSheet({
     setSaving(true)
     setFailure(null)
     try {
-      await productApi.createGroup(organizationId, { name: name.trim(), base_unit: unit, status, product_ids: members })
+      if (group) await productApi.setGroupMembers(organizationId, group.id, members)
+      else
+        await productApi.createGroup(organizationId, {
+          name: name.trim(),
+          base_unit: unit,
+          status,
+          product_ids: members,
+        })
       onSaved()
     } catch (error) {
       setFailure(error)
@@ -355,16 +383,20 @@ function GroupSheet({
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
-          <SheetTitle>{t('products.form.groupTitle')}</SheetTitle>
+          <SheetTitle>
+            {group ? `${t('products.form.editMembersTitle')}: ${group.name}` : t('products.form.groupTitle')}
+          </SheetTitle>
         </SheetHeader>
         <form className="space-y-4 px-4 pb-6" onSubmit={(e) => void submit(e)} noValidate>
-          <FormField
-            label={t('products.form.name')}
-            value={name}
-            error={nameError}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
+          {group ? null : (
+            <FormField
+              label={t('products.form.name')}
+              value={name}
+              error={nameError}
+              onChange={(e) => setName(e.target.value)}
+            />
+          )}
+          <div className={group ? 'hidden' : 'grid gap-4 sm:grid-cols-2'}>
             <SelectField
               label={t('products.form.unit')}
               value={unit}
@@ -387,7 +419,7 @@ function GroupSheet({
               ))}
             </SelectField>
           </div>
-          <fieldset className="space-y-2 rounded-lg border p-3">
+          <fieldset className="space-y-2 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
             <legend className="px-1 text-sm font-medium">{t('products.form.members')}</legend>
             <p className="text-xs text-muted-foreground">{t('products.form.membersHelp')}</p>
             {candidates.length === 0 ? (
@@ -407,7 +439,7 @@ function GroupSheet({
           <FormError error={failure} />
           <div className="flex gap-2">
             <Button type="submit" disabled={saving}>
-              {saving ? t('actions.saving') : t('products.form.create')}
+              {saving ? t('actions.saving') : group ? t('products.form.saveMembers') : t('products.form.create')}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('actions.cancel')}

@@ -390,10 +390,12 @@ export interface LeaveType {
   id: string
   name: string
   requires_attachment: boolean
+  /** Phase 8: approved leave of an unpaid type reduces salary. */
+  is_paid?: boolean
   status: string
 }
 
-export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+export type LeaveStatus = 'PENDING' | 'MANAGER_APPROVED' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
 
 export interface LeaveRequest {
   id: string
@@ -410,6 +412,12 @@ export interface LeaveRequest {
   decided_at: string | null
   manager_comment: string | null
   created_at: string
+  /** Two-step leave: the Manager's first approval, then HR or the Admin decides finally. */
+  first_decided_by?: string | null
+  first_decided_at?: string | null
+  first_comment?: string | null
+  /** Open bookings of this person inside the dates (null when not shown to this viewer). */
+  booking_clashes?: number | null
 }
 
 export interface AppNotification {

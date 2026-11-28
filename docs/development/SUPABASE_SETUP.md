@@ -2,7 +2,11 @@
 
 How to point SalonOS at a Supabase project. **Use a separate project for development (synthetic data only) and another for production**, created in the region you intend to keep: a Supabase project's region cannot be changed later.
 
-> **Status (2026-11-19):** migrations 0001 to 0009 (head `0009_delegation_lifecycle`, 67 tables) are verified against PostgreSQL 16 (embedded and CI), including a database shaped like Supabase (non-superuser owner with CREATEROLE and BYPASSRLS, `auth`/`storage`/`public` left untouched; `tests/test_supabase_like_environment.py`). The hosted project has **not** been connected: the credentials shared earlier were exposed in a chat, and their rotation (§2) is **DEFERRED BY USER** to the end of the project, so hosted credential readiness is **BLOCKED** until then. `python scripts/configure_env.py --dry-run` reports it. The step-by-step acceptance procedure is in [INTEGRATION_ACCEPTANCE.md](INTEGRATION_ACCEPTANCE.md).
+> **Local head is now 0025 (2026-11-27, Stage 4; 100 tables).** `0024_booking_integrity` adds the REJECTED/EXPIRED states, `appointments.expires_at` and the overlap-guard trigger; `0025_public_booking` adds the table-less `salonos_public` role (the migration grants it to the connecting role with the SET option, like `salonos_app`), 17 `public_*` functions, `otp_challenges`, `public_rate_events` and `notification_outbox`. Neither has been applied to the hosted project (D-017). Public booking stays off (`PUBLIC_BOOKING_ENABLED=false`) and cannot be enabled in production while only the fake provider exists (D-038). Earlier note: **Local head was 0023 (2026-11-27, Stages 2-3).** Migration `0022_branch_readiness` adds branch closures and three read-only helper functions; `0023_role_model` (97 tables) adds HR/Accountant roles, single-holder rules, one branch per staff member and permission switches. It exists **locally only**: the hosted project is still at 0021 and was not touched (decision D-017). It will be applied to the new, separate production project after credential rotation, with the owner's approval.
+>
+> **Status (2026-11-26):** migrations 0001 to 0021 (head `0021_app_role_set_option`, 95 tables in `salonos`, 243 policies) are verified against PostgreSQL 16 (embedded and CI), including a database shaped like Supabase (non-superuser owner with CREATEROLE and BYPASSRLS; `tests/test_supabase_like_environment.py`, `tests/test_app_role_set_option.py`). The hosted project **`kszkfcmhjslstkphizia`** (PostgreSQL 17.12, reached through the Session pooler) is migrated to head 0021: RLS is enabled and forced on all 95 tables, `anon`/`authenticated`/`service_role` hold no privilege on the `salonos` schemas, and `backend/sql/verify_rls.sql` blocks A and B pass. It holds **no data yet** (0 organizations, branches, users). The earlier credentials were exposed in chat; their rotation (§2) is still the owner's open task. The step-by-step acceptance procedure is in [INTEGRATION_ACCEPTANCE.md](INTEGRATION_ACCEPTANCE.md) (written for the earlier head; the commands still apply).
+>
+> **"I see no tables":** the Supabase Table Editor opens on the `public` schema, which is empty by design. Choose the `salonos` schema in its schema dropdown. SalonOS is not exposed through the Data API.
 
 ## 1. What SalonOS uses from Supabase
 
@@ -72,18 +76,19 @@ Encoding example: password `p@ss!word` → `p%40ss%21word`.
 cd D:\SalonOS\backend
 .\.venv\Scripts\python.exe -m alembic upgrade head
 ```
-This applies migrations 0001 to 0009 in one transaction and creates schemas `salonos`, `salonos_private`, `salonos_alembic`, the restricted role `salonos_app`, all 67 application tables, policies, grants, the audit and membership triggers (access hardening, delegation lifecycle) and the seed roles/permissions (Owner, Manager, Staff, Customer, the retired Receptionist and Accountant, and the technical delegation role). **Take a manual backup first** (the free tier has no point-in-time recovery) and never run `alembic downgrade` on the hosted database. Preview the SQL offline first (INTEGRATION_ACCEPTANCE.md §4.3). It does not touch Supabase-managed schemas. If the `postgres` role cannot `CREATE ROLE`/`GRANT`, the migration fails fast with a clear error and nothing is left half-applied (it runs in one transaction).
+This applies migrations 0001 to 0021 and creates schemas `salonos`, `salonos_private`, `salonos_alembic`, the restricted role `salonos_app`, all 95 application tables, 243 policies, grants, the audit and membership triggers, append-only guards and the seed roles/permissions (111 permissions, 13 roles, 305 role-permission links). Migration 0021 lets the owner role `SET ROLE salonos_app` on PostgreSQL 16+; Supabase's `postgres` is not a superuser and without it every API request fails with "permission denied to set role". **Take a manual backup first** (the free tier has no point-in-time recovery) and never run `alembic downgrade` on the hosted database. Preview the SQL offline first (INTEGRATION_ACCEPTANCE.md §4.3). It does not touch Supabase-managed schemas. If the `postgres` role cannot `CREATE ROLE`/`GRANT`, the migration fails fast with a clear error and nothing is left half-applied (it runs in one transaction).
 
 **After the first hosted migration, verify:**
 ```sql
 select rolname, rolbypassrls, rolsuper from pg_roles where rolname = 'salonos_app';   -- false, false
 select relname, relrowsecurity, relforcerowsecurity from pg_class where relnamespace = 'salonos'::regnamespace and relkind = 'r';  -- all true/true
 select grantee, privilege_type from information_schema.role_table_grants where table_schema = 'salonos' and grantee in ('anon','authenticated','service_role');  -- no rows
-select version_num from salonos_alembic.alembic_version;   -- 0009_delegation_lifecycle
-select count(*) from pg_class where relnamespace = 'salonos'::regnamespace and relkind = 'r';   -- 67
+select version_num from salonos_alembic.alembic_version;   -- 0021_app_role_set_option
+select count(*) from pg_class where relnamespace = 'salonos'::regnamespace and relkind = 'r';   -- 95
+select pg_has_role(current_user, 'salonos_app', 'SET');   -- true (PostgreSQL 16+; migration 0021)
 select rolname, rolbypassrls from pg_roles where rolname = current_user;   -- the owner role: bypassrls = true is what the SECURITY DEFINER triggers rely on
 ```
-Then run the four blocks (A to D) of `backend/sql/verify_rls.sql` one at a time (INTEGRATION_ACCEPTANCE.md §4.5).
+Then run the blocks of `backend/sql/verify_rls.sql` one at a time (INTEGRATION_ACCEPTANCE.md §4.5). Blocks A (structure, 13 checks) and B (isolation, negative) need no edits and write nothing. Block C needs the id of an existing owner (run it after §6), and block D is an optional read-only listing. On 2026-11-26 blocks A and B passed on the hosted project (13/13 and PASS).
 
 ## 6. Create the first organization and owner
 
@@ -118,4 +123,6 @@ curl http://localhost:8000/api/v1/ready     # {"status":"ready","checks":{"datab
 | `permission denied for table …` | the request ran without the restricted role being granted — re-run migrations as the owner role |
 | `permission denied to grant role "salonos_app"` | the role already existed (created by someone else) and the connecting role has no ADMIN option on it: as a database admin run `GRANT salonos_app TO <connecting role> WITH ADMIN OPTION`, or drop the stray role if unused |
 | `must be able to SET ROLE "salonos_app"` | the connecting role is not a member of `salonos_app`; run `GRANT salonos_app TO <connecting role>` as an admin |
+| `permission denied to set role "salonos_app"` | PostgreSQL 16+/Supabase: the connecting role is a member but lacks the SET option. Migration 0021 fixes it (`alembic upgrade head`); `verify_rls.sql` block A check 3 detects it |
+| Tables "missing" in the dashboard | the Table Editor shows `public`; switch its schema selector to `salonos` |
 | Frontend shows "not configured" | `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` missing |

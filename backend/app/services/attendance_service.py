@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.context import AuthContext
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
-from app.core.permissions import Perm
+from app.core.permissions import Perm, RoleKey
 from app.models import AttendanceCorrection, AttendanceRecord, Branch, StaffMember
 from app.repositories.scheduling import AppointmentRepository, AttendanceRepository
 from app.schemas.scheduling import AttendanceCorrect, AttendanceManualCreate, AttendanceRead
@@ -151,6 +151,17 @@ def correct(
     if record is None:
         raise NotFoundError()
     require(ctx, Perm.ATTENDANCE_CORRECT, org, record.branch_id)
+    own = own_staff(session, ctx, org)
+    is_admin = any(
+        grant.organization_id == org and grant.branch_id is None and grant.role_key == RoleKey.OWNER
+        for grant in ctx.grants
+    )
+    if record.staff_id == own.id and not is_admin:
+        raise ForbiddenError("You cannot edit your own attendance record.")
+    if record.staff_id != own.id and not is_admin:
+        raise ForbiddenError("Only an Admin may edit another person's attendance.")
+    if not is_admin:
+        raise ForbiddenError("Only an Admin may override attendance.")
     before = _snapshot(record)
     changes = data.model_dump(exclude_unset=True, exclude={"reason", "clear_punch_out"})
     if not changes and not data.clear_punch_out:
@@ -201,6 +212,15 @@ def create_manual(
 ) -> AttendanceRecord:
     """A manager records an absence, leave day or a missed punch for someone, with a reason."""
     require(ctx, Perm.ATTENDANCE_CORRECT, org, data.branch_id)
+    own = own_staff(session, ctx, org)
+    is_admin = any(
+        grant.organization_id == org and grant.branch_id is None and grant.role_key == RoleKey.OWNER
+        for grant in ctx.grants
+    )
+    if data.staff_id == own.id and not is_admin:
+        raise ForbiddenError("You cannot edit your own attendance record.")
+    if data.staff_id != own.id and not is_admin:
+        raise ForbiddenError("Only an Admin may create another person's attendance record.")
     if not AppointmentRepository(session).assigned_to_branch(org, data.staff_id, data.branch_id):
         raise UnprocessableError("That staff member is not assigned to this branch.")
     record = AttendanceRecord(

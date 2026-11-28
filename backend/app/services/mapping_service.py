@@ -26,6 +26,7 @@ from app.schemas.product import (
     ResolvedComponentRead,
 )
 from app.services.audit_service import record_audit_event
+from app.services.business_date import current_business_date
 from app.services.db_helpers import run_or_conflict
 from app.services.mapping_resolution import resolve_mapping
 
@@ -98,7 +99,7 @@ def create_mapping(
         quantity_min=data.quantity_min,
         quantity_max=data.quantity_max,
         unit=unit,
-        effective_from=data.effective_from or date.today(),
+        effective_from=data.effective_from or current_business_date(session, org, data.branch_id),
         effective_to=data.effective_to,
         status="draft",
         source=source,
@@ -267,7 +268,7 @@ def effective_mapping(
         raise NotFoundError()
     if variant_id is not None and not any(v.id == variant_id for v in service.variants):
         raise UnprocessableError("The variant does not belong to that service.")
-    day = on or date.today()
+    day = on or current_business_date(session, org, branch_id)
     lines = MappingRepository(session).for_service(org, service_id)
     components = resolve_mapping(lines, branch_id=branch_id, variant_id=variant_id, on=day)
     return EffectiveMappingRead(

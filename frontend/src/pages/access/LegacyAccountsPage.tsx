@@ -17,6 +17,7 @@ import type { LegacyReport } from '@/types/access'
 
 interface Choice {
   confirm: boolean
+  accept: boolean
   branches: string[]
 }
 
@@ -36,7 +37,7 @@ export function LegacyAccountsPage() {
   const [result, setResult] = useState<LegacyReport | null>(null)
   const apply = useAction()
 
-  const choice = (id: string): Choice => choices[id] ?? { confirm: false, branches: [] }
+  const choice = (id: string): Choice => choices[id] ?? { confirm: false, accept: false, branches: [] }
   const patch = (id: string, next: Partial<Choice>) => setChoices((c) => ({ ...c, [id]: { ...choice(id), ...next } }))
   const toggleBranch = (id: string, branch: string) => {
     const c = choice(id)
@@ -47,8 +48,13 @@ export function LegacyAccountsPage() {
 
   const submit = (data: LegacyReport) => {
     const mappings = data.rows
-      .filter((r) => r.status !== 'revoked' && choice(r.membership_id).confirm)
-      .map((r) => ({ membership_id: r.membership_id, branch_ids: choice(r.membership_id).branches, confirm: true }))
+      .filter((r) => r.convertible && r.status === 'active' && choice(r.membership_id).confirm)
+      .map((r) => ({
+        membership_id: r.membership_id,
+        branch_ids: choice(r.membership_id).branches,
+        confirm: true,
+        accept_added_permissions: choice(r.membership_id).accept,
+      }))
     void apply.run(async () => {
       const done = await accessApi.applyLegacy(org, mappings)
       setResult(done)
@@ -71,14 +77,19 @@ export function LegacyAccountsPage() {
         loadFailed={t('access.legacy.loadFailed')}
       >
         {(data) => {
-          const ready = data.rows.filter((r) => r.status !== 'revoked' && choice(r.membership_id).confirm)
-          const incomplete = ready.some((r) => r.needs_branch_choice && choice(r.membership_id).branches.length === 0)
+          const ready = data.rows.filter(
+            (r) => r.convertible && r.status === 'active' && choice(r.membership_id).confirm,
+          )
+          const incomplete =
+            ready.some((r) => r.needs_branch_choice && choice(r.membership_id).branches.length === 0) ||
+            ready.some((r) => r.permissions_added.length > 0 && !choice(r.membership_id).accept)
           return (
             <div className="space-y-4">
-              <ul className="divide-y rounded-xl border">
+              <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
                 {data.rows.map((r) => {
                   const c = choice(r.membership_id)
                   const revoked = r.status === 'revoked'
+                  const inactive = r.status !== 'active' || !r.convertible
                   return (
                     <li key={r.membership_id} className="grid gap-3 p-3 md:grid-cols-2">
                       <div className="min-w-0">
@@ -93,11 +104,37 @@ export function LegacyAccountsPage() {
                           <Badge variant={revoked ? 'destructive' : 'secondary'}>{r.status}</Badge>
                         </div>
                         <p className="mt-1 text-sm text-muted-foreground">{r.suggestion_note}</p>
+                        {r.convertible && r.target_roles.length > 0 ? (
+                          <dl className="mt-2 space-y-1 text-xs">
+                            <div>
+                              <dt className="inline font-medium">{t('access.legacy.becomes')}: </dt>
+                              <dd className="inline">{r.target_roles.join(' + ')}</dd>
+                            </div>
+                            <div>
+                              <dt className="inline font-medium">
+                                {t('access.legacy.gained')} ({r.permissions_added.length}):{' '}
+                              </dt>
+                              <dd className="inline break-words">
+                                {r.permissions_added.join(', ') || t('access.legacy.none')}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="inline font-medium">
+                                {t('access.legacy.lost')} ({r.permissions_lost.length}):{' '}
+                              </dt>
+                              <dd className="inline break-words">
+                                {r.permissions_lost.join(', ') || t('access.legacy.none')}
+                              </dd>
+                            </div>
+                          </dl>
+                        ) : null}
                       </div>
                       <div className="min-w-0 space-y-2">
                         {revoked ? (
                           <span className="text-sm text-muted-foreground">{t('access.legacy.revokedRow')}</span>
-                        ) : r.needs_branch_choice ? (
+                        ) : !r.convertible ? (
+                          <span className="text-sm text-muted-foreground">{t('access.legacy.neverConverted')}</span>
+                        ) : r.status !== 'active' ? null : r.needs_branch_choice ? (
                           <fieldset className="space-y-1">
                             <legend className="text-xs font-medium text-muted-foreground">
                               {t('access.legacy.branches')}
@@ -114,11 +151,18 @@ export function LegacyAccountsPage() {
                         ) : (
                           <span className="text-sm">{r.branch_name}</span>
                         )}
-                        {revoked ? null : (
+                        {inactive ? null : (
                           <CheckField
                             label={t('access.legacy.confirmPerson')}
                             checked={c.confirm}
                             onChange={(event) => patch(r.membership_id, { confirm: event.target.checked })}
+                          />
+                        )}
+                        {inactive || r.permissions_added.length === 0 ? null : (
+                          <CheckField
+                            label={t('access.legacy.acceptAdded')}
+                            checked={c.accept}
+                            onChange={(event) => patch(r.membership_id, { accept: event.target.checked })}
                           />
                         )}
                       </div>
@@ -140,7 +184,10 @@ export function LegacyAccountsPage() {
         }}
       </DataBoundary>
       {result ? (
-        <section aria-labelledby="legacy-result" className="space-y-1 rounded-lg border p-4 text-sm">
+        <section
+          aria-labelledby="legacy-result"
+          className="space-y-1 rounded-xl bg-muted/40 p-4 ring-1 ring-border text-sm"
+        >
           <h2 id="legacy-result" className="font-semibold">
             {t('access.legacy.resultTitle')}
           </h2>

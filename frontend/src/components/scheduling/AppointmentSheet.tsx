@@ -146,7 +146,7 @@ export function AppointmentSheet({ organizationId, appointment, onClose, onChang
           </dl>
 
           {appointment.needs_manual_scheduling ? (
-            <p role="note" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+            <p role="note" className="rounded-lg border border-[var(--copper)]/40 bg-[var(--copper)]/10 p-3 text-sm">
               {t('calendar.manualScheduling')}
             </p>
           ) : null}
@@ -211,7 +211,7 @@ export function AppointmentSheet({ organizationId, appointment, onClose, onChang
           </div>
 
           {panel === 'confirm' || panel === 'assign' ? (
-            <div className="space-y-3 rounded-lg border p-3">
+            <div className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
               <StylistChoice
                 organizationId={organizationId}
                 branchId={appointment.branch_id}
@@ -250,7 +250,7 @@ export function AppointmentSheet({ organizationId, appointment, onClose, onChang
           ) : null}
 
           {panel === 'reschedule' ? (
-            <div className="space-y-3 rounded-lg border p-3">
+            <div className="space-y-3 rounded-xl bg-muted/40 p-3 ring-1 ring-border">
               <FormField
                 label={t('booking.startsAt')}
                 type="datetime-local"

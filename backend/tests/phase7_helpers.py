@@ -208,6 +208,7 @@ def appointment_service(
     variant: str | None = None,
     status: str = "COMPLETED",
     hour: int | None = None,
+    stylist: uuid.UUID | None = None,
 ) -> tuple[dict[str, Any], str]:
     """An appointment at branch A1 in the wanted status and the id of its (single) appointment service."""
     h = hour if hour is not None else 8 + next(_HOURS) % 12
@@ -222,14 +223,22 @@ def appointment_service(
             "customer_id": str(p4.customer),
             "services": [svc],
             "starts_at": at(DAY, h % 24),
-            "staff_id": str(p4.stylist1),
+            "staff_id": str(stylist or p4.stylist1),
         },
     )
     assert created.status_code == 201, created.text
     appointment = dict(created.json())
     path = f"/appointments/{appointment['id']}"
     if appointment["status"] == "PENDING":
-        assert api.post(p4.reception, f"{path}/confirm", {}).status_code == 200
+        assert (
+            api.post(
+                p4.reception,
+                f"{path}/confirm",
+                # Stage 4: confirming needs a known end; some of these services have no duration
+                {"staff_id": str(stylist or p4.stylist1), "ends_at": at(DAY, min(h % 24 + 1, 23))},
+            ).status_code
+            == 200
+        )
     if status in ("IN_PROGRESS", "COMPLETED"):
         assert (
             api.post(p4.reception, f"{path}/status", {"status": "IN_PROGRESS"}).status_code == 200

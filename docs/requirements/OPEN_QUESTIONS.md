@@ -128,10 +128,25 @@ Status after the Phase 7 build: **none of these is answered.** The product is ne
 | P9-02 | Written complaint/refund/redo policy for the CX agent to use | Q-CX-4 |
 | P9-03 | Google review link per branch; when to ask customers for feedback | Q-CX-2 |
 
+Resolved by the owner for Phase 9 (decisions D1-D12, `OWNER_DECISIONS.md` T-75..T-86): who assigns, prioritises, resolves and reopens, no automatic closure, no branch transfers, compensation/refund/redo outside this module, the same external review link for every customer (configurable, empty until chosen), staff visibility, customer edit/withdraw rules, staff-logged complaints for walk-ins, a stored but inactive `due_at`, no deletion, evidence uploads deferred.
+
+| ID | Still open | Current behaviour |
+|---|---|---|
+| P9-01 | Complaint SLA, escalation chain, compensation limits | **Unresolved.** `due_at` is stored; no timers, escalation or breach alerts; compensation stays in the Phase 6 approval flow |
+| P9-02 | Written complaint / refund / redo policy | **Unresolved.** No policy text exists in the system; resolution notes are free text |
+| P9-03 | Where public reviews go (provider, per-branch links) and when to ask | **Unresolved.** The link settings exist and are empty; nothing is sent or requested automatically |
+| P9-04 | Customer-visible wording of complaint statuses | English labels only |
+| P9-05 | Evidence (photos) with consent | Deferred (D12): no upload |
+| P9-06 | **Review moderation policy** (when to hide, flag or reject) | **Unresolved.** Mechanism only; reasons are mandatory and audited |
+
 ## Phase 10 — Reports
 | ID | Decision needed | Old ID |
 |---|---|---|
 | P10-01 | KPI definitions/targets the owner actually uses in monthly review; statutory reports needed | Q-RPT-1..3 |
+| P10-02 | ~~Goods-receipt `unit_cost` meaning~~ **Decided D1 (delegated, 2026-11-22):** the cost of ONE selected entered unit (2 kg at 400 per kg = 800 for the line). Implemented and labelled in the stock forms; no revaluation. Client confirmation recommended (`PHASE_10_DECISION_LOG.md`) | Q-RPT-4 |
+| P10-03 | HR scope: may HR create and edit employee records and branch assignments (`staff.manage`) and manage salary structures (`salary.manage`)? Both are Owner-only today. Should HR approve or pay salary advances? (HR has advance.read only) | Q-HR-1 |
+| P10-04 | Accountant scope: may the Accountant approve expenses (`expense.approve`, Owner and Manager today), see the audit log (`audit.read`, which the legacy Accountant had), or reconcile payroll (no such permission exists; `cash.reconcile` is held)? | Q-ACC-1 |
+| P10-05 | Approve a per-person migration of the legacy Accountant to Staff + `addon_accountant`? Until then the legacy role stays exactly as it is | Q-ACC-2 |
 
 ## Phase 11 — Retail computer vision
 | ID | Decision needed | Old ID |
@@ -183,3 +198,18 @@ Still open (need the owner or an external service):
 | RR-03 | Ending an already issued session on suspension or revocation | Next API request is blocked; an existing token stays valid at the identity provider until it expires. Needs the identity provider. |
 | RR-04 | Migrating real Receptionist/Accountant accounts | Tooling is ready (Legacy accounts screen, `legacy-report`, `legacy-apply`). Which person becomes a Manager, at which branches, is the owner's call. Nothing was applied anywhere. |
 | RR-05 | D-04 follow-up: should Manager financial overrides ever be limited by amount? | Not limited (as decided); documented as a limitation. |
+
+## Phase 8 — decisions from the Phase 8 brief and what remains open
+Resolved by the owner's Phase 8 brief: P8-01 (monthly fixed salary, no mandatory commissions/incentives), P8-02 (no statutory deductions in this system), P8-03 (advance workflow; recovery only of paid amounts; no instalment plan), P8-04 (monthly cycle; Owner-configured processing day; payment recorded, not paid out by the system), P8-05 (eight default categories, Manager limit ₹5,000 configurable, Owner above it), D-A (a dedicated restricted Receptionist (front desk) role).
+
+| ID | Still open | Current behaviour |
+|---|---|---|
+| P8-06 | ~~Half-day deduction policy~~ **Resolved by the owner (final policy reconciliation):** an unpaid half-day absence deducts half the daily salary; paid half-day leave deducts nothing | Implemented and shown on payslips |
+| P8-07 | ~~Calendar or working days for unpaid leave?~~ **Resolved:** calendar days; divisor and rounding documented (`PHASE8_DESIGN.md` section 3) | Implemented (absences: scheduled working days) |
+| P8-08 | ~~Default front-desk discount/refund limits~~ **Resolved:** separate Owner-configurable limits, no hard-coded value (₹1,000 is not used); until a limit is configured the Receptionist cannot independently approve that type of transaction (T-52 kept) | Implemented; **the Owner still has to enter the actual values** in Billing settings / Financial settings |
+| P8-09 | ~~Front desk creates appointments/customers?~~ **Resolved:** yes, within the assigned branch only; no organization-wide access | Implemented and tested |
+| P8-10 | Receipt file storage | **Decided for Phase 8:** text references only; secure file uploads are a documented future enhancement (nothing partial or insecure was built) |
+| P8-11 | ~~Payroll payment per employee~~ **Resolved:** individual employee payments; a run is PARTIALLY_PAID until every employee is paid in full (migration 0011) | Implemented and tested |
+
+## Phase 10 (reports) — status
+All of D1–D27 and Q1–Q7 were answered by the owner (`OWNER_DECISIONS.md` T-87..T-92). Still open and **not** invented: **P10-01** targets (the catalogue has no targets; an owner KPI list can be added later); the stock-cost reading (a goods-receipt unit cost is read as the price **per entered unit**; confirm with the owner); per-unit costs of stock that was never received through the purchasing module (such stock stays uncosted and is listed as such); `expiry_alert_days` and reorder quantities (P7) stay unset, so no "expiring soon" window and no order quantity are shown.

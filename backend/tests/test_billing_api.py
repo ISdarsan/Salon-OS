@@ -35,6 +35,14 @@ def api(api6: Api) -> Api:
 @pytest.fixture
 def ready(api: Api, world: World, p6: P6) -> P6:
     configure_tax(api, world)
+    # Role consolidation (T-96): the discount and refund limits bind everyone but the Owner and, with none configured,
+    # a non-Owner cannot discount or refund. These scenarios are about billing mechanics, so generous limits are set;
+    # the tests about the limits themselves set their own (and test_role_addons.py covers "no limit configured").
+    api.put(
+        world.owner_a,
+        "/billing/settings",
+        {"discount_limit_percent": "100.00", "refund_limit_amount": "100000.00"},
+    )
     return p6
 
 
@@ -228,11 +236,13 @@ def test_changing_a_published_price_needs_the_override_permission(
     )
     refused = issue(api, p4.reception, world.branch_a1, body, expect=403)
     assert refused.json()["error"]["issues"][0]["code"] == "price_override_not_permitted"
-    allowed = issue(api, world.manager_a1, world.branch_a1, body).json()
+    # only the Owner holds the price override now (T-96); a Manager is refused like the receptionist
+    issue(api, world.manager_a1, world.branch_a1, body, expect=403)
+    allowed = issue(api, world.owner_a, world.branch_a1, body).json()
     assert allowed["lines"][0]["price_basis"] == "manual"
 
 
-def test_branch_price_override_and_unavailable_service(
+def test_retired_branch_overrides_are_ignored_one_price_and_one_menu(
     api: Api, world: World, p4: P4, ready: P6, admin: Connection
 ) -> None:
     admin.execute(
@@ -250,13 +260,12 @@ def test_branch_price_override_and_unavailable_service(
         {"o": world.org_a, "b": world.branch_a1, "v": ready.cheap},
     )
     admin.commit()
+    # Stage 2 rule (3.1): overrides are retired, so legacy rows change neither the price nor the availability.
     assert (
-        _issue_cash(api, world, p4, ready.short, "1400.00")["lines"][0]["unit_price"] == "1400.00"
+        _issue_cash(api, world, p4, ready.short, "1500.00")["lines"][0]["unit_price"] == "1500.00"
     )
-    body = inv_body(p4.customer, [line(ready.cheap)])
-    assert (
-        error_code(issue(api, p4.reception, world.branch_a1, body, expect=422)) == "invoice_blocked"
-    )
+    body = inv_body(p4.customer, [line(ready.cheap)], [pay("cash", "100.00")])
+    assert issue(api, p4.reception, world.branch_a1, body).status_code == 201
 
 
 def test_quantity_and_several_services(api: Api, world: World, p4: P4, ready: P6) -> None:
@@ -440,6 +449,7 @@ def test_percent_discount_and_validation(api: Api, world: World, p4: P4, ready: 
         issue(api, p4.reception, world.branch_a1, body).json()["lines"][0]["discount_amount"]
         == "150.00"
     )
+    # validation is checked as the Owner: a discount above the line total would otherwise hit the limit first (T-96)
     for bad in (
         line(ready.short, discount_amount="10.00"),  # no reason
         line(ready.short, discount_amount="10.00", discount_percent="5", discount_reason="both"),
@@ -447,7 +457,7 @@ def test_percent_discount_and_validation(api: Api, world: World, p4: P4, ready: 
     ):
         assert (
             issue(
-                api, p4.reception, world.branch_a1, inv_body(p4.customer, [bad]), expect=None
+                api, world.owner_a, world.branch_a1, inv_body(p4.customer, [bad]), expect=None
             ).status_code
             == 422
         )
@@ -479,7 +489,9 @@ def test_a_configurable_discount_limit_escalates_to_a_manager(
     )
     refused = issue(api, p4.reception, world.branch_a1, big, expect=403)
     assert refused.json()["error"]["issues"][0]["code"] == "discount_limit_exceeded"
-    assert issue(api, world.manager_a1, world.branch_a1, big).status_code == 201
+    # the limit binds the Manager too; only the Owner can go past it (T-96)
+    assert issue(api, world.manager_a1, world.branch_a1, big, expect=None).status_code == 403
+    assert issue(api, world.owner_a, world.branch_a1, big).status_code == 201
     small = inv_body(
         p4.customer,
         [line(ready.short, discount_percent="10", discount_reason="within limit")],
@@ -487,7 +499,10 @@ def test_a_configurable_discount_limit_escalates_to_a_manager(
     )
     assert issue(api, p4.reception, world.branch_a1, small).status_code == 201
     api.put(world.owner_a, "/billing/settings", {"clear_discount_limit": True})
-    assert issue(api, p4.reception, world.branch_a1, big).status_code == 201
+    # with no limit configured a non-Owner cannot discount at all (T-96); the Owner still can
+    blocked = issue(api, p4.reception, world.branch_a1, big, expect=403)
+    assert blocked.json()["error"]["issues"][0]["code"] == "discount_limit_not_configured"
+    assert issue(api, world.owner_a, world.branch_a1, big).status_code == 201
 
 
 # --------------------------------------------------------------------------- refunds and cancellation
@@ -573,7 +588,10 @@ def test_a_configurable_refund_limit_escalates(api: Api, world: World, p4: P4, r
         refused.status_code == 403
         and refused.json()["error"]["issues"][0]["code"] == "refund_limit_exceeded"
     )
-    assert post_with_key(api, world.manager_a1, path, big).status_code == 201
+    assert (
+        post_with_key(api, world.manager_a1, path, big).status_code == 403
+    )  # the limit binds a Manager too
+    assert post_with_key(api, world.owner_a, path, big).status_code == 201
     assert (
         post_with_key(
             api, p4.reception, path, {"method": "cash", "amount": "50.00", "reason": "within limit"}
@@ -961,7 +979,12 @@ def _appointment(api: Api, world: World, p4: P4, p6: P6, *, status: str | None) 
     if status:
         if appointment["status"] == "PENDING":
             assert (
-                api.post(p4.reception, f"/appointments/{appointment['id']}/confirm", {}).status_code
+                api.post(
+                    p4.reception,
+                    f"/appointments/{appointment['id']}/confirm",
+                    # Stage 4: confirming needs a known end; this service's duration is not known
+                    {"staff_id": str(p4.stylist1), "ends_at": at(DAY, 12)},
+                ).status_code
                 == 200
             )
         if status != "CONFIRMED":
@@ -1294,6 +1317,12 @@ def test_pdf_marks_cancelled_invoices_and_missing_gst_number(
         {"tax_rate_percent": "0.00"},  # a deliberate zero rate needs no registration number
     )
     assert r.status_code == 200
+    # Role consolidation (T-96): limits bind everyone but the Owner; generous ones keep these scenarios about mechanics.
+    api.put(
+        world.owner_a,
+        "/billing/settings",
+        {"discount_limit_percent": "100.00", "refund_limit_amount": "100000.00"},
+    )
     invoice = _issue_cash(api, world, p4, p6.cheap, "100.00")
     post_with_key(
         api,
@@ -1360,16 +1389,17 @@ def test_financial_actions_are_audited_with_actor_branch_and_details(
         ),
         {"r": invoice["id"]},
     ).all()
+    # invoice.created and payment.recorded are written in one transaction and share its timestamp, so their relative
+    # order is not defined by the database; every event with its own timestamp keeps its position.
     actions = [r[0] for r in rows]
-    assert actions == [
-        "invoice.created",
-        "payment.recorded",
-        "refund.recorded",
-        "invoice.pdf_generated",
-    ]
+    assert sorted(actions[:2]) == ["invoice.created", "payment.recorded"]
+    assert actions[2:] == ["refund.recorded", "invoice.pdf_generated"]
     assert all(r[1] == p4.reception.profile_id and r[2] == world.branch_a1 for r in rows)
-    created = rows[0][3]
-    assert created["discounts"] == [{"amount": "50.00", "reason": "loyal customer"}]
-    assert rows[2][3]["reason"] == "damaged product" and rows[2][3]["amount"] == "50.00"
+    by_action = {r[0]: r[3] for r in rows}
+    assert by_action["invoice.created"]["discounts"] == [
+        {"amount": "50.00", "reason": "loyal customer"}
+    ]
+    refund = by_action["refund.recorded"]
+    assert refund["reason"] == "damaged product" and refund["amount"] == "50.00"
     # card numbers and tokens never enter the audit trail
-    assert "reference" not in str(rows[1][3])
+    assert "reference" not in str(by_action["payment.recorded"])

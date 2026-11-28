@@ -39,12 +39,17 @@ from app.api.deps import get_verifier
 from app.api.v1.endpoints.health import get_optional_database
 from app.db.session import Database, get_database
 from app.main import create_app
+from tests.agent_helpers import ag  # noqa: F401  (registers the fixture for the Phase 12 tests)
+from tests.feedback_helpers import fb  # noqa: F401  (registers the fixture for the Phase 9 tests)
+from tests.finance_helpers import fapi, fin  # noqa: F401  (registers the fixtures for the Phase 8 tests)
 from tests.helpers import KeyPair, World, make_verifier, new_key_pair, seed_world
+from tests.llm_sim import sim  # noqa: F401  (autouse: every test gets a simulated model, never a real one)
 from tests.phase3_seed import seed  # noqa: F401  (registers the fixture for the Phase 3 tests)
-from tests.phase4_helpers import p4  # noqa: F401  (registers the fixture for the Phase 4 tests)
+from tests.phase4_helpers import p4, ready_a1  # noqa: F401  (registers the fixture for the Phase 4 tests)
 from tests.phase5_helpers import p5  # noqa: F401  (registers the fixture for the Phase 5 tests)
 from tests.phase6_helpers import api6, p6  # noqa: F401  (registers the fixtures for the Phase 6 tests)
 from tests.phase7_helpers import api7, p7  # noqa: F401  (registers the fixtures for the Phase 7 tests)
+from tests.reports_helpers import rp  # noqa: F401  (registers the fixture for the Phase 10 tests)
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -134,6 +139,27 @@ def admin(database: Database) -> Iterator[Connection]:
 
 
 @pytest.fixture
+def legacy_seats(database: Database) -> Iterator[None]:
+    """Opt in for tests whose seed data has several managers at one branch (the shape older data has).
+
+    The single-holder trigger (migration 0023) guards new writes only, so existing data keeps working; this switches it
+    off for the whole test so those tests keep exercising their own subject. Tests of the rule itself never use it."""
+    with database.admin_connection() as connection:
+        connection.execute(
+            text("ALTER TABLE salonos.memberships DISABLE TRIGGER trg_memberships_single_holder")
+        )
+        connection.commit()
+    try:
+        yield
+    finally:
+        with database.admin_connection() as connection:
+            connection.execute(
+                text("ALTER TABLE salonos.memberships ENABLE TRIGGER trg_memberships_single_holder")
+            )
+            connection.commit()
+
+
+@pytest.fixture
 def world(database: Database) -> World:
     with database.admin_connection() as connection:
         created = seed_world(connection)
@@ -153,6 +179,14 @@ def plain_client() -> Iterator[TestClient]:
         yield test_client
 
 
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits() -> None:
+    """Rate-limit counters are process-wide; every test starts with empty ones."""
+    from app.core.ratelimit import reset_rate_limits
+
+    reset_rate_limits()
+
+
 @pytest.fixture
 def client(database: Database, keys: KeyPair) -> Iterator[TestClient]:
     """App wired to the isolated test database and a test JWT key."""
@@ -162,3 +196,15 @@ def client(database: Database, keys: KeyPair) -> Iterator[TestClient]:
     app.dependency_overrides[get_verifier] = lambda: make_verifier(keys)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def _orchestrator_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run the orchestrator tests on the engine named by TEST_ORCHESTRATOR_ENGINE (the default engine, graph, when unset).
+
+    The same scenario tests run on both engines (`classic` loop and `graph` LangGraph): see docs/master/orchestrator-graph.md.
+    """
+    engine = os.environ.get("TEST_ORCHESTRATOR_ENGINE", "graph")
+    from app.services.agents.business import orchestrator
+
+    monkeypatch.setattr(orchestrator, "current_engine", lambda: engine)

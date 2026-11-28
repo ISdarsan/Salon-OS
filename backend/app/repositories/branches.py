@@ -44,6 +44,7 @@ class BranchRepository:
         city: str | None,
         state: str | None,
         country: str | None,
+        timezone: str | None = None,
     ) -> Branch:
         statement = (
             pg_insert(Branch)
@@ -55,6 +56,7 @@ class BranchRepository:
                 city=city,
                 state=state,
                 country=country,
+                timezone=timezone,
             )
             .returning(Branch)
         )

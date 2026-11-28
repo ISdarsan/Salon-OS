@@ -5,7 +5,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.permissions import Grant
-from app.models import Membership, Organization, Permission, Role, RolePermission
+from app.models import (
+    Membership,
+    Organization,
+    Permission,
+    Role,
+    RolePermission,
+    RolePermissionSwitch,
+)
 
 
 class MembershipRepository:
@@ -36,6 +43,28 @@ class MembershipRepository:
             bucket = permissions[(organization_id, branch_id, role_key)]
             if permission_key is not None:
                 bucket.add(permission_key)
+        # The Admin's permission switches (migration 0023): a switched-off permission is removed, a switched-on one added.
+        # The database functions read the same switches, so both enforcement layers agree.
+        orgs = {key[0] for key in permissions}
+        if orgs:
+            switches = self._session.execute(
+                select(
+                    RolePermissionSwitch.organization_id,
+                    Role.key,
+                    Permission.key,
+                    RolePermissionSwitch.enabled,
+                )
+                .join(Role, Role.id == RolePermissionSwitch.role_id)
+                .join(Permission, Permission.id == RolePermissionSwitch.permission_id)
+                .where(RolePermissionSwitch.organization_id.in_(orgs))
+            ).all()
+            for switch_org, switch_role, switch_permission, enabled in switches:
+                for (grant_org, _branch, grant_role), bucket in permissions.items():
+                    if grant_org == switch_org and grant_role == switch_role:
+                        if enabled:
+                            bucket.add(switch_permission)
+                        else:
+                            bucket.discard(switch_permission)
         return [
             Grant(
                 organization_id=org, branch_id=branch, role_key=role, permissions=frozenset(perms)
